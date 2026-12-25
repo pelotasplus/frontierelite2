@@ -3,7 +3,8 @@
 This project brings *Frontier: Elite II* (David Braben, GameTek, 1993) to modern platforms. The rules are written anew in
 Kotlin from a complete description of the DOS version, and checked against what the original does, number by number.
 
-**In the making.** There is no game to play yet. What works: the app reads your own copy of the game and shows its
+**In the making.** There is no game to play yet. What works: the app reads your own copy of the game, plays the whole
+opening in 3D, and shows the three places where a game can start, from each side. Behind that is a library with its
 225 pictures, its texts in its own font, and every star system of its galaxy with all bodies.
 
 ## Getting the game data
@@ -37,12 +38,27 @@ Other releases (Amiga, CD32, translations) are refused, not guessed at.
 On the page *Systems*, type a star's name (`Sol`, `Barnards Star`), a place (`0,0` is Sol's) or a place with a star's
 number (`0,0,3`).
 
+### Keys
+
+| Where | Key | |
+|---|---|---|
+| Opening | `1` `2` `3`, or a click on the box | Ross 154, Mars, Lave |
+| | any other key or a click elsewhere | the choice of a start; once more: start 1 |
+| Start | `F1` `F2` `F3` | ahead, behind, from outside |
+| | arrows, `-` and `+` | from outside: around the ship, nearer and farther |
+| | `Esc`, or *Back* | the opening |
+| Everywhere | `Tab`, or *Library* | the library, and back |
+
+`4` and `5` load a saved game in the original; they do nothing yet.
+
 ### Modules
 
 - `sharedLogic` — files, numbers, texts, galaxy, drawing. No Compose. Its packages build on each other in one direction:
-  `data`, `numbers`, `texts`, `galaxy`, `draw`
+  `data`, `numbers`, `texts`, `galaxy`, `draw`, `rules`, `screens`. In `draw`: `paint` fills shapes, `model` turns a 3D
+  model into shapes, `view` puts the things of a scene before the camera
 - `sharedUI` — the Compose screens
 - `desktopApp`, `webApp`, `androidApp` — start-up, and finding and keeping the player's files
+- `measure` — how long pictures take on the desktop and in a browser; part of no other module
 
 ### Tests
 
