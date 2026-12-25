@@ -15,7 +15,7 @@ private class Picture(val name: String, val world: () -> World, val draw: (World
 
 private const val PASSES = 15
 
-/** Times every picture of the pack that tools/appcheck.py made: after one round of all, each [PASSES] times. */
+/** Times every picture of the pack that tools/appcheck.py made: after one round of all, each [PASSES] times. Then, if the pack says so, whole passes. */
 fun measure(pack: ByteArray) {
     val data = Bytes(pack)
     val files = HashMap<String, ByteArray>()
@@ -26,6 +26,7 @@ fun measure(pack: ByteArray) {
         files[name.decodeToString()] = data.copy(at + 4, data.i32(at))
         at += 4 + data.i32(at)
     }
+    val isPlayed = files.remove("flights") != null
     val views = readViews(Bytes(files.remove("views")!!))
     val program = GameFiles.open(files)
     val scenery = Scenery(program)
@@ -56,6 +57,7 @@ fun measure(pack: ByteArray) {
         took.sort()
         println("${picture.name} median ${took[PASSES / 2]} us slowest ${took.last()} us")
     }
+    if (isPlayed) Flights(program, scenery).measure()
     if (kept == Int.MIN_VALUE) println("nothing was done")
     println("measured")
 }

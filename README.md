@@ -71,6 +71,8 @@ What the buttons of the panel do can be clicked as well.
 
 `4` and `5` in the opening load a saved game in the original; they do nothing yet.
 
+Only the ship of start 1 has an autopilot; at the other two `F7` turns the engines on and off.
+
 **A first flight.** Start 1. `F4`, `F7`: the ship lifts off. `F9`, hold `A` for a moment and then `Enter`, and climb to some 60 km:
 lower down the autopilot flies into the ground, as the original's does. `F1` shows the port behind you: click it, then
 press `F7` until the panel says *Autopilot*. `]` makes the way shorter; slow down again with `[` when the ship goes round and round.
@@ -124,7 +126,9 @@ the original hangs or crashes there:
 - a surface with every corner behind the eye is not drawn (`Surfaces.kt`);
 - an outline that crosses a row of the screen more than ten times loses the crossings after that (`Outline.kt`);
 - a model with a step, a point or a model in it that does not exist ends there (`Models.kt`);
-- a ray does not see a thing whose model has no sizes in its head (`Ray.kt`).
+- a ray does not see a thing whose model has no sizes in its head (`Ray.kt`);
+- a system without a station in space gets no ships beside one, where the original looks for a station for ever (`Traffic.kt`);
+- a ship too heavy for the sum of its fuel can not jump, where the original divides by nought (`Reach.kt`).
 
 One is mended, since it hides what the makers drew: the stone with the commander's name that comes at the end of a game was
 never seen by anybody (`Gravestone.kt`).
