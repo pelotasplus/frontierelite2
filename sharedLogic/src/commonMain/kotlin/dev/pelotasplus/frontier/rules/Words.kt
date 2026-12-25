@@ -99,6 +99,11 @@ class Law(data: Fields) {
     /** DS:2243: whose system this is, and DS:5175: what each of the others still has against us. */
     var allegiance by data.u16(0x2243)
     val fines = data.longs(0x5175, 3)
+    /** DS:2016: the letter that the policeman waits for, 0 for none, and the word it is of. In the original that lies on the stack, and no save has it. */
+    var letter by data.u8(0x2016)
+    var question: Question? = null
+    /** DS:219e: no once we are to be taken away for wrong letters; some advertisements are changed by it. */
+    var isBelieved by data.flag(0x219E)
 }
 
 /** DS:2056: what the player was told already, or is not to be told now. */
@@ -139,6 +144,7 @@ class PortList(private val bytes: ByteArray) {
 class Port(private val bytes: ByteArray, val at: Int) {
     internal fun u8(place: Int) = bytes[at + place].toInt() and 0xFF
     internal fun u16(place: Int) = u8(place) or (u8(place + 1) shl 8)
+    internal fun i32(place: Int) = u16(place) or (u16(place + 2) shl 16)
     internal fun put8(place: Int, value: Int) { bytes[at + place] = value.toByte() }
     internal fun put16(place: Int, value: Int) { put8(place, value); put8(place + 1, value shr 8) }
     internal fun put32(place: Int, value: Int) { put16(place, value); put16(place + 2, value shr 16) }

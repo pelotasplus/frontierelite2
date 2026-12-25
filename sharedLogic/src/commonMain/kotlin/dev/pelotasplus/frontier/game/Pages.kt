@@ -20,7 +20,7 @@ internal class Pages(private val rules: Rules) : Screens {
     private val write = Writer(state, scenery.art, scenery.font)
     private val panel = Panel(state, write, Scanner(state, scenery.art), rules.reach)
     private val over = Over(state, write)
-    private val turner = PageTurner(state)
+    private val turner = rules.turner
     private val side = MapSide(state, scenery, write, panel, rules.middle, rules.jumps, turner) { rules.messages.message }
     private val orbits = OrbitMap(side, rules.orbits)
     private val stars = StarMap(side, GalaxyMap(side), SystemPages2D(side, orbits), orbits)

@@ -63,6 +63,7 @@ class State(val program: Program, val world: World) {
     val devices = Devices(data)
     val maps = MapWords(data)
     val orbitMap = OrbitWords(data)
+    val desk = DeskWords(data)
     val names by lazy { Names(program) }
     val texts by lazy { Texts(program, names) }
 
@@ -190,6 +191,20 @@ class State(val program: Program, val world: World) {
         said.addLast(Said(text, false, values, sender, world.state != Doing.GONE, kind))
     }
 
+    /** A number for a text; when it points to a name, that is the text. */
+    internal fun argument(value: Int): Argument {
+        val at = value and 0xFFFF
+        val from = when (value ushr 16) {
+            DATA -> world.data
+            POOL -> things.firstOrNull { (World.pointerTo(it.slot) and 0xFFFF).let { start -> at >= start && at < start + sizeOf(it) } }
+                ?.let { return Argument(value, it.bytes.untilZero(at - (World.pointerTo(it.slot) and 0xFFFF))) }
+            else -> null
+        }
+        return Argument(value, from?.untilZero(at))
+    }
+
+    private fun ByteArray.untilZero(from: Int) = (from..<size).asSequence().map { this[it] }.takeWhile { it.toInt() != 0 }.toList().toByteArray()
+
     /** The same from a station or a ship: the third value is the seed of its looks. */
     internal fun sayFrom(who: SpaceObject, text: Int, isSlowing: Boolean = true, b: Int? = null, e: Int? = null) =
         say(text, isSlowing, Values(b = b, c = who.seed.rotateLeft(16), e = e?.let { Argument(it) }), who.name)
@@ -200,6 +215,8 @@ class State(val program: Program, val world: World) {
     companion object {
         const val SNAPSHOT = 50_360
         private const val FLAGS = 0x74
+        private const val DATA = 0x1792
+        private const val POOL = 0x2AC1
         private const val FIRST = 0x60
         const val PASSING = 0x20
         private const val NUMBER = 0x5D

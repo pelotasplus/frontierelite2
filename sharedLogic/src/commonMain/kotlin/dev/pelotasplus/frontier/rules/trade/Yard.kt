@@ -35,7 +35,7 @@ class Yard(private val state: State, private val trade: Trade, private val machi
     // ------------------------------------------------------------------ upgrades
 
     /** el2m12:18ca: the richer the system, the cheaper, in tenths. */
-    private val factor get() = state.here.population.let { if (it < 0xB3) 12 else if (it < 0xCC) 11 else if (it < 0xEE) 10 else 9 }
+    val factor get() = state.here.population.let { if (it < 0xB3) 12 else if (it < 0xCC) 11 else if (it < 0xEE) 10 else 9 }
 
     /** el2m12:18e8: the rows there are here. */
     fun onSale(): List<Int> = (0..<MANY).filter { state.here.population and 0xFF >= Fitting(it).level }
@@ -86,7 +86,7 @@ class Yard(private val state: State, private val trade: Trade, private val machi
         return FITTING
     }
 
-    private val mountings get() = ship.u8(MOUNTINGS)
+    val mountings get() = ship.u8(MOUNTINGS)
 
     /** el2m12:19d9, the same the other way round. */
     fun remove(row: Int, mounting: Int? = null): Int? {
@@ -140,6 +140,9 @@ class Yard(private val state: State, private val trade: Trade, private val machi
         if (ship.drive != 0) for (n in 0..5) if (cockpit.pushes[n] == 0) add(Repair(THRUSTER, PUSH_NAMES + n, 100))
         for (n in 31 downTo 0) if (ship.broken ushr (n xor 0x10) and 1 != 0) add(Repair(PART, n, tables.s16(PART_PRICES + 4 * n)))
     }
+
+    /** The text of a part that broke. */
+    fun partName(what: Int) = tables.u16(PART_NAMES + 4 * what)
 
     /** el2m12:256e, 25b7 and 25d6, once it is paid; what is said, null for nothing. */
     fun repair(text: Int, what: Int?): Int? {
@@ -241,7 +244,7 @@ class Yard(private val state: State, private val trade: Trade, private val machi
     }
 
     /** DS:4fdf: the usual drive of the ship that was bought last. */
-    private var driveThere by state.data.u16(0x4FDF)
+    internal var driveThere by state.data.u16(0x4FDF)
 
     companion object {
         // What a fitting is.
@@ -258,6 +261,7 @@ class Yard(private val state: State, private val trade: Trade, private val machi
         const val MANY = 45
         private const val DRIVE_WORTH = 0x6E9
         private const val DRIVE_TONNES = 0x725
+        private const val PART_NAMES = 0x743
         private const val PART_PRICES = 0x745
         private const val PRICE = 0x0A
         private const val NAME = 0x0E
@@ -277,8 +281,8 @@ class Yard(private val state: State, private val trade: Trade, private val machi
         private const val SHIPS = 0x1A0
         private const val A_TONNE = 0x20000000
         private const val NEW = 500
-        private const val PLATE = 0x4A0D
-        private const val PLATE_NAME = 0x0F
+        const val PLATE = 0x4A0D
+        const val PLATE_NAME = 0x0F
         private const val PUSH_NAMES = 0x9997
 
         const val PART = 0x9812
@@ -300,8 +304,8 @@ class Yard(private val state: State, private val trade: Trade, private val machi
         private const val NOT_THERE = 0x98E3
         private const val DRIVE_BUILT_IN = 0x98E4
         private const val CABINS_IN_USE = 0x98E5
-        private const val MOUNTING_TAKEN = 0x98E6
-        private const val NO_MOUNTING = 0x98E8
+        const val MOUNTING_TAKEN = 0x98E6
+        const val NO_MOUNTING = 0x98E8
         private const val FITTING = 0x98E9
         private const val REMOVING = 0x98EA
         private const val NO_SCOOP = 0x98EC

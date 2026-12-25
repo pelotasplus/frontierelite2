@@ -22,7 +22,7 @@ class NewGame(private val rules: Rules) {
         state.program["el2m10"].copy(DEFAULTS, SWITCHES.count()).copyInto(data, SWITCHES.first)
         state.time.set(TimeWords.NORMAL, 0)
         state.law.trust = 0x5555370
-        put8(ANSWERED, 0xFF)
+        state.law.isBelieved = true
     }
 
     /** The [choice] 1, 2 or 3: Ross 154, Mars or Lave. */
@@ -218,8 +218,6 @@ class NewGame(private val rules: Rules) {
         const val DEFAULTS = 0x917
         /** DS:4629: from how fine the picture is to which music there is, a byte each. */
         val SWITCHES = 0x4629..0x4649
-        /** DS:219e: 0 after a wrong word of the manual; some advertisements are changed by it. */
-        const val ANSWERED = 0x219E
         const val NEVER = -0x100000000L
         const val MODULES = 18
         /** DS:0396: 8 bytes for each module; its own two words come from its head. */

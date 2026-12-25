@@ -165,6 +165,8 @@ class Career(private val data: Fields) {
     var money by data.i32(0x2093)
     /** DS:20ed: a rank for each 65,536. */
     var score by data.i32(0x20ED)
+    /** DS:2119: our name with those who place advertisements, from bad to 5. */
+    var reputation by data.s16(0x2119)
     /** DS:20f1 and 20f3: what we did for the forces of the Federation and of the Empire. */
     var forFederation by data.u16(0x20F1)
     var forEmpire by data.u16(0x20F3)

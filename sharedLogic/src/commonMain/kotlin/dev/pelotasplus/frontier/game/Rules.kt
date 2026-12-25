@@ -4,6 +4,7 @@ import dev.pelotasplus.frontier.draw.view.Ray
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.galaxy.Orbits
 import dev.pelotasplus.frontier.rules.State
+import dev.pelotasplus.frontier.rules.desk.*
 import dev.pelotasplus.frontier.rules.flight.Contact
 import dev.pelotasplus.frontier.rules.flight.Courses
 import dev.pelotasplus.frontier.rules.flight.Hurts
@@ -12,6 +13,7 @@ import dev.pelotasplus.frontier.rules.own.*
 import dev.pelotasplus.frontier.rules.ships.*
 import dev.pelotasplus.frontier.rules.trade.*
 import dev.pelotasplus.frontier.rules.travel.*
+import dev.pelotasplus.frontier.screens.PageTurner
 
 /** All rules of one game, each given to those that ask it. */
 class Rules(val state: State, val scenery: Scenery) {
@@ -51,6 +53,20 @@ class Rules(val state: State, val scenery: Scenery) {
     val messages = Messages(state, middle)
     val orders = Orders(state, berths, ourShip, middle, messages, days)
     val timeControl = TimeControl(state)
+    /** Which screen is open; the rules may open another. */
+    internal val turner = PageTurner(state)
+    private val counter = Counter(state)
+    private val police = PoliceDesk(counter, trade)
+    val desk = Desk(
+        counter,
+        Trading(counter, trade, ports, police).talks + YardTalk(counter, trade, yard).talks + Board(counter, trade).talks + police.talks +
+            (Desk.LAUNCH to Talk { _, _, _ -> if (orders.mayStart()) counter.isOver = true }),
+        says = {
+            messages.put()
+            messages.ended() && days.prison()
+        },
+        screen = turner::to,
+    )
     val events = Events(state, reach, jumps, market, traffic, days)
 
     /** UNTIL STEP 5: nobody hunts us, and who cannot pay is not fined. */
@@ -62,6 +78,7 @@ class Rules(val state: State, val scenery: Scenery) {
         }
 
     init {
+        turner.whenClosed(Desk.MODULE, desk::close)
         endings.lost = stages
         stages.jumps = jumps
         orders.jumps = jumps

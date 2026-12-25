@@ -13,7 +13,7 @@ class TimeWords(private val state: State) {
     var plainStep by state.data.i32(0x56EF)
     var plainGathered by state.data.i32(0x56F3)
     /** DS:204f: how long the machine has been on, which only the question about the manual asks. It stands still in the app. */
-    val sinceStart by state.data.i32(0x204F)
+    var sinceStart by state.data.i32(0x204F)
     /** DS:2009: how many things may be dropped when there is no room. */
     var passing by state.data.s16(0x2009)
 

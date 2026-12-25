@@ -72,10 +72,10 @@ class Messages(private val state: State, private val middle: Middle) {
 
     private var isDistrusted = false
 
-    /** el2m12:13c8: after the last message. By then the messages have made a fine. */
-    private fun ended(): Boolean {
+    /** el2m12:13c8: after the last message, and when the desk closes. Yes: who has lost all trust is to be taken away; by then the messages have made a fine. */
+    fun ended(): Boolean {
         if (state.world.state == Doing.GONE || panel.isMessageHidden) return false
-        if (!isDistrusted) middle.ask(false, Middle.MESSAGES)
+        if (isDistrusted) state.law.isBelieved = false else middle.ask(false, Middle.MESSAGES)
         return isDistrusted
     }
 

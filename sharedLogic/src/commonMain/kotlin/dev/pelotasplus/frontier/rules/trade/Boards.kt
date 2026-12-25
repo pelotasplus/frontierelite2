@@ -175,8 +175,8 @@ class Boards(private val state: State, private val galaxy: Galaxy, private val p
         const val FEWEST = 3
         /** The first day of the year 3200. */
         const val EPOCH = 0x11D5A0
-        private const val LIST = 0x7E
-        private const val SIZE = 0x10
+        const val LIST = 0x7E
+        const val SIZE = 0x10
         private const val MOST = 0x12
         private const val ILLEGAL_SOLD = 1
         private const val ILLEGAL_TRAP = 2

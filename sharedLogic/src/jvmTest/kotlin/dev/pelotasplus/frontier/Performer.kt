@@ -3,6 +3,7 @@ package dev.pelotasplus.frontier
 import dev.pelotasplus.frontier.game.Rules
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.Port
+import dev.pelotasplus.frontier.rules.Question
 import dev.pelotasplus.frontier.rules.Said
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.flight.Hurts
@@ -47,6 +48,9 @@ class Performer {
     /** The calls that wanted something of a later task. */
     val heldBack = ArrayList<Call>()
 
+    /** Visits in which the police would have noted something. */
+    var noted = 0
+
     /** What it was that they wanted. */
     val wanted = HashMap<String, Int>()
 
@@ -65,7 +69,7 @@ class Performer {
         isReal = call.call in REAL
         areTold = call.call !in NOTED
         val gives = try {
-            if (call.call == "walk") askToDock(call, call.after.over(before)) else perform(call.call, call.args)
+            if (isAsked(call)) askToDock(call, call.after.over(before)) else perform(call.call, call.args)
         } catch (e: NotYet) {
             heldBack += call
             wanted.merge(e.message.orEmpty(), 1, Int::plus)
@@ -76,14 +80,53 @@ class Performer {
             return@mapNotNull "$call: ${e.stackTraceToString().take(600)}"
         }
         val told = mapOf("gives" to gives, "said" to state.said.map { it.text.toLong() }, "hurts" to hurts, "offences" to offences, "events" to events)
-        val found = differences(state.snapshot(), call.after.over(before), set.skipped + call.left + if (call.call == "walk") RADIO else emptyList()) +
-            call.told.filterKeys { call.call != "walk" || it != "gives" }.mapNotNull { (key, value) -> if (told[key] == value) null else "$key ${told[key]}, not $value" }
+        val found = differences(state.snapshot(), call.after.over(before), set.skipped + call.left + if (isAsked(call)) RADIO else if (call.call == "walk" && offences.isNotEmpty()) NOTED_OFFENCE else emptyList()) +
+            call.told.filterKeys { (!isAsked(call) || it != "gives") && (call.call != "walk" || it != "offences") }.mapNotNull { (key, value) -> if (told[key] == value) null else "$key ${told[key]}, not $value" }
         // Every message can be read: it has the values that its text asks for.
+        if (call.call == "walk" && offences.isNotEmpty()) noted++
         for (said in state.said) {
             state.texts.expand(said.text, said.values)
             hears(said, before)
         }
         if (found.isEmpty()) null else "$call: ${found.take(6).joinToString("; ")}"
+    }
+
+    private fun isAsked(call: Call) = call.call == "walk" && call.args[0] as Boolean
+
+    /** A visit to a port: what was chosen, what was said to it, and whether the game was over. */
+    private fun visit(asked: IntArray, steps: List<*>): Any {
+        val told = ArrayList<Any>()
+        fun tell(what: Int) {
+            val (below, others) = state.said.partition { it.isBelow }
+            told.add(listOf(what.toLong(), below.map { state.texts.expand(it.text, it.values).toString(Charsets.ISO_8859_1) }))
+            state.said.clear()
+            state.said.addAll(others)
+        }
+        state.law.question = Question(asked[0], asked[1], asked[2])
+        rules.desk.isOver = false
+        rules.desk.open()
+        tell(0)
+        for (step in steps) {
+            val how = (step as List<*>)[0]
+            val what = step.drop(1).map { (it as Long).toInt() }
+            val text = if (how == "choose") rules.desk.rows[what[0]].text else 0
+            when (how) {
+                "choose" -> rules.desk.choose(what[0], what[1], what[2])
+                "turn" -> rules.desk.turn(what[0])
+                "back" -> rules.desk.back()
+                "again" -> rules.desk.again()
+                "new_day" -> rules.market.newDay()
+                "key" -> rules.desk.key(what[0], 0xFFFF)
+                "letter" -> if (!rules.desk.key(what[0])) {
+                    // Slot 01c0: the key waits for others.
+                    state.loop.waitingKey = what[0]
+                    state.devices.refusal = 0
+                }
+                else -> error("No step $how")
+            }
+            tell(text)
+        }
+        return listOf(told, rules.desk.isOver)
     }
 
     /** The radio itself comes in step 4: which station was chosen is read from the rows that it left. */
@@ -177,13 +220,14 @@ class Performer {
             "exchange" -> yard.exchange(Port(state.world.data, int(0)), int(1), int(2)).toLong()
             "jettison" -> { cargo.jettison(int(0)); written() }
             "refuel" -> { cargo.refuel(); written() }
+            "walk" -> visit(ints(1), args[2] as List<*>)
             else -> error("No call $name")
         } }
     }
 
     /** What was said, in words, as the calls about contracts have it. */
     private fun written(): Any = listOf(null, state.said.map { said ->
-        listOf(said.sender?.decodeToString().orEmpty(), state.texts.expand(said.text, said.values).decodeToString())
+        listOf(said.sender?.decodeToString().orEmpty(), state.texts.expand(said.text, said.values).toString(Charsets.ISO_8859_1))
     })
 
     private fun IntArray.longs() = map { it.toLong() }
@@ -197,6 +241,8 @@ class Performer {
 
         /** What the radio writes besides: that it is open, its rows, its time, how many rows there are, and the button that was held. */
         private val RADIO = listOf(0x3FD..0x3FD, ROWS..<ROWS + 46 * ROW, 0x4B2B..0x4B32, 0x4B37..0x4B38)
+        /** UNTIL STEP 5: an offence is not written down: its points, its kind and the station. */
+        private val NOTED_OFFENCE = listOf(0x20E7..0x20EC, 0x516B..0x5174)
         private const val POOL = 0x74 + 0x60 + 114 * 286
 
         /** From, and how many bytes, in the data segment; behind the things in a snapshot. */

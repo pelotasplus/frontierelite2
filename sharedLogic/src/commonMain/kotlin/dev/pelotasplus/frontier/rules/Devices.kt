@@ -7,7 +7,8 @@ class Devices(data: Fields) {
     /** DS:8707: the key that went down last, 80h more for a grey one. */
     var lastKey by data.u8(0x8707)
     /** DS:8909: no key is taken from the keyboard now. */
-    var isKeyRefused by data.flag(0x8909)
+    var refusal by data.u8(0x8909)
+    val isKeyRefused get() = refusal != 0
     /** DS:890a and 890b: what the last click meant, and the one before; DS:890c and 890d: how many ticks went by since each. */
     var click by data.u8(0x890A)
     var clickBefore by data.u8(0x890B)
