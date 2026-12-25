@@ -32,7 +32,7 @@ fun letters(data: ByteArray, x: Int, y: Int, colour: Int, inks: ByteArray, font:
                 if (atY > 0xBF && !shadow) return out
                 atX = x
             }
-            1 -> ink = inks[byte(i++)].toInt() and 0xFF
+            1 -> ink = inks.getOrElse(byte(i++)) { 0 }.toInt() and 0xFF
         }
     }
     return out
