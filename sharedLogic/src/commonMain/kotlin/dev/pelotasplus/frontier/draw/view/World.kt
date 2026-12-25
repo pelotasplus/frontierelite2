@@ -112,6 +112,10 @@ class World(val data: ByteArray, val things: Array<SpaceObject>, val colours: Co
     /** DS:56dd: the side a ray met last. */
     var lastSide by fields.array(0x56DD, 3)
 
+    /** DS:56a7 and 56a1: the direction of the side a ray was stopped by, along the axes of the space it began in and along those of the stars. */
+    var ownSide by fields.array(0x56A7, 3)
+    var outerSide by fields.array(0x56A1, 3)
+
     val self: SpaceObject get() = things[ship]
 
     /** Who is where a far pointer in the data segment points. */

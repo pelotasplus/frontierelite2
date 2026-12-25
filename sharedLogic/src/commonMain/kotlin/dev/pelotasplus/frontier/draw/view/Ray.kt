@@ -219,7 +219,7 @@ class Ray(private val world: World, private val numbers: Numbers, private val sh
             var inside = hit.inside
             val side = if (hit.place != null) {
                 val way = if (inside) way else outer.way
-                numbers.unit(IntArray(3) { s16((hit.place[it] shr 1) + times(way[it], hit.twice) shr 16) })
+                numbers.unit(IntArray(3) { s16((hit.place[it] shr 1) + partOf(way[it], hit.twice) shr 16) })
             } else if (thing.turns && !inside) spread(thing.s16s(0x46, 9), hit.normal!!)
             else spread(thing.axes, hit.normal!!).also { inside = inside && thing.turns }
             if (inside) {
@@ -230,6 +230,8 @@ class Ray(private val world: World, private val numbers: Numbers, private val sh
                 if (wants and SIDE != 0) normal = if (ship.turns) turn(side, around.axes) else side
             }
         }
+        normal?.let { world.ownSide = it }
+        outerNormal?.let { world.outerSide = it }
         val shift = 0x0F - hit.exponent and 0x3F
         fun gone(way: IntArray) = LongArray(3) { right(way[it] * s16(hit.short), shift).toLong() }
         val place = if (wants and PLACE != 0) start + gone(way) else null
@@ -360,13 +362,6 @@ class Ray(private val world: World, private val numbers: Numbers, private val sh
             v = v shl 1
         }
         return v
-    }
-
-    /** A part of a direction times a number of 32 bits without sign. */
-    private fun times(part: Int, size: Int): Int {
-        val a = size(part)
-        val out = a * (size ushr 16) + (a * (size and 0xFFFF) ushr 16) shl 1
-        return if (part < 0) -out else out
     }
 
     companion object {

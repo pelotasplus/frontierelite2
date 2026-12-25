@@ -2,15 +2,17 @@ package dev.pelotasplus.frontier.rules
 
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.draw.Colours
+import dev.pelotasplus.frontier.draw.model.Shapes
 import dev.pelotasplus.frontier.draw.view.World
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.galaxy.takeModel
+import dev.pelotasplus.frontier.numbers.Numbers
 
 /** A text of the game with its values: a message, or with [isBelow] a line under the page that is open. */
 class Said(val text: Int, val isBelow: Boolean, val values: Map<Int, Any>)
 
 /** What the rules know of the game besides the [world]: the flags and slots of the things, and what is said to the player. */
-class State(private val program: Program, val world: World) {
+class State(val program: Program, val world: World) {
     val data get() = world.fields
     val things get() = world.things
     val dice get() = world.dice
@@ -25,7 +27,9 @@ class State(private val program: Program, val world: World) {
     /** Slot 0048: who hears that something happened. */
     var events: (Int, SpaceObject) -> Unit = { _, _ -> }
 
-    private val time = TimeWords(this)
+    val numbers = Numbers(program)
+    val shapes = Shapes(program)
+    val time = TimeWords(this)
 
     /** The time as one number: days, and 32 bits of a day. */
     var now: Long

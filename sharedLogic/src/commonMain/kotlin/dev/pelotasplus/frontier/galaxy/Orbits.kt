@@ -186,12 +186,16 @@ class Orbits(private val program: Program, private val numbers: Numbers) {
         if (was != now) if (was shr 16 == now shr 16 && now > was) creep(it, (now - was).toInt()) else toOrbit(it)
         val spin = it.u8(0x9E)
         if (spin == 0) return
-        // ORIGINAL BUG: the halves of the old date stand the wrong way round, so nearly every step counts as a turn.
+        if (!turns(oldFraction, to.fraction, spin)) return
         val turn = turned(to.fraction, spin - 1)
-        if (turned(oldFraction.rotateLeft(16), spin - 1) shr 4 == turn shr 4) return
         val lean = it.u16(0xA2)
         it.put16s(0, if (it.u8(0x118) and 0x10 != 0) numbers.spun(turn, lean) else numbers.spun(lean, turn))
     }
+
+    /** Whether a body with this [spin] turns by a step between two fractions of the day. */
+    fun turns(old: Int, new: Int, spin: Int): Boolean =
+        // ORIGINAL BUG: the halves of the old date stand the wrong way round, so nearly every step counts as a turn.
+        spin != 0 && turned(old.rotateLeft(16), spin - 1) shr 4 != turned(new, spin - 1) shr 4
 
     private companion object {
         val PER_PERIOD = Num(0x5460, -18)

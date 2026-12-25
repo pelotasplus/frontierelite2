@@ -4,10 +4,10 @@ package dev.pelotasplus.frontier.rules
 class TimeWords(private val state: State) {
     /** DS:5709: the units of time in a quarter tick of the timer, and as a power of two. */
     var pace by state.data.i32(0x5709)
-    var paceShift by state.data.u16(0x570D)
+    var paceShift by state.data.s16(0x570D)
     /** DS:4623: the same as it was chosen, for when a pause ends. */
     private var chosen by state.data.i32(0x4623)
-    private var chosenShift by state.data.u16(0x4627)
+    var chosenShift by state.data.s16(0x4627)
     /** DS:56eb: what the timer has gathered for the next step, and DS:56ef and 56f3: the step and what is gathered as if time went at its normal pace. */
     var gathered by state.data.i32(0x56EB)
     var plainStep by state.data.i32(0x56EF)

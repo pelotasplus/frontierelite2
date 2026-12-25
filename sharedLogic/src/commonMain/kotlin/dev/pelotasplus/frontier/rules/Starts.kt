@@ -13,13 +13,14 @@ import dev.pelotasplus.frontier.galaxy.Systems
 import dev.pelotasplus.frontier.galaxy.takeModel
 import dev.pelotasplus.frontier.numbers.Dice
 import dev.pelotasplus.frontier.numbers.Moment
+import dev.pelotasplus.frontier.rules.flight.Contact
+import dev.pelotasplus.frontier.rules.flight.Laws
 
 /** The starts of a game (el2m03:0895): the system, and our ship in its port. The ships of others come with later steps. */
 class Starts(private val program: Program, private val scenery: Scenery) {
     val orbits = Orbits(program, scenery.numbers)
     private val systems = with(scenery) { Systems(Galaxy(program, numbers, texts, names), SystemBuilder(program, numbers, names)) }
     private val template = program["el2m03"].copy(0xA3, SpaceObject.SIZE)
-    private val ground = Ground(scenery.numbers, scenery.shapes)
     private val berths = Berths(program)
 
     /** What is different: the [star], our model, the [plate]'s seed, what our ship is in the space of, its port, and what is fitted. */
@@ -36,7 +37,8 @@ class Starts(private val program: Program, private val scenery: Scenery) {
         val slot = things.indices.last { things[it].flag == 0 }
         val ship = ship(s, slot)
         things[slot] = ship
-        return World(things, colours, dice).apply {
+        val world = World(things, colours, dice)
+        return world.apply {
             this.ship = slot
             clock = NOON.fraction
             day = NOON.day
@@ -53,7 +55,7 @@ class Starts(private val program: Program, private val scenery: Scenery) {
                 things[s.port].put8(BERTHS, slot)
             } else {
                 state = IN_THE_PORT
-                pad = intoPort(ship, things[s.port], things[s.space])
+                pad = intoPort(world, ship, things[s.port])
             }
         }
     }
@@ -82,14 +84,15 @@ class Starts(private val program: Program, private val scenery: Scenery) {
     }
 
     /** el2m03:0a4d: into a free berth, never number 1, and down onto the ground. The number of the berth. */
-    private fun intoPort(ship: SpaceObject, port: SpaceObject, on: SpaceObject): Int {
+    private fun intoPort(world: World, ship: SpaceObject, port: SpaceObject): Int {
         ship.put16s(0, port.axes)
         port.put8(BERTHS + 1, 0xFF)
         val berth = checkNotNull(berths.take(port, ship.slot))
         port.put8(BERTHS + 1, 0)
         val away = berths.place(port, berth)
         ship.putPlaces(0x2C, LongArray(3) { port.place[it] + away[it] })
-        ground.settle(ship, on)
+        val state = State(program, world)
+        Contact(state, Laws(state)).touching(ship, isHard = false)
         return berth
     }
 
