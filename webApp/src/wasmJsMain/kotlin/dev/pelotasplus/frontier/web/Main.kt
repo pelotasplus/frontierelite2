@@ -26,9 +26,6 @@ import org.w3c.xhr.ARRAYBUFFER
 import org.w3c.xhr.XMLHttpRequest
 import org.w3c.xhr.XMLHttpRequestResponseType
 
-/** No file of the game comes near this; a wrong choice must not fill the memory. */
-private const val LARGEST = 16 * 1024 * 1024
-
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     val screen = document.createElement("div") as HTMLElement
@@ -41,10 +38,13 @@ fun main() {
         canvas.focus()
         // Browsers take the graphics away from tabs in the background, and Compose would stay blank for good.
         canvas.addEventListener("webglcontextlost", {
-            isShown = false
-            whenVisible {
-                screen.remove()
-                main()
+            // It can come more than once.
+            if (isShown) {
+                isShown = false
+                whenVisible {
+                    screen.remove()
+                    main()
+                }
             }
         })
     }
@@ -122,28 +122,26 @@ private fun readKept(onDone: (JsArray<JsString>?, JsArray<Int8Array>?) -> Unit):
 }"""
 )
 
-/** The development server has the game in game-data/ (webpack.config.d); elsewhere this finds nothing. */
-private fun served(onDone: (Map<String, ByteArray>?) -> Unit) {
+/** The development server names what is in game-data/ (webpack.config.d); elsewhere this finds nothing. */
+private fun served(onDone: (Map<String, ByteArray>?) -> Unit) = fetch("game-data/files.txt") { list ->
+    // Some servers answer a missing file with their start page: no line of it is such a name.
+    val names = list?.decodeToString().orEmpty().lines().filter(GameFiles::mayHold)
     val files = LinkedHashMap<String, ByteArray>()
     fun next(at: Int) {
-        val name = GameFiles.needed.getOrNull(at) ?: return onDone(files)
-        fetch(name) { small ->
-            fun use(data: ByteArray?) {
-                if (data != null) files[name] = data
-                // Without the first there is no such folder. Some servers answer a missing file with their start page.
-                if (at == 0 && (data == null || !isProgram(data))) onDone(null) else next(at + 1)
-            }
-            if (small != null && (at > 0 || isProgram(small))) use(small) else fetch(name.uppercase(), ::use)
+        val name = names.getOrNull(at) ?: return onDone(files.ifEmpty { null })
+        fetch("game-data/" + encoded(name)) { data ->
+            if (data != null) files[name] = data
+            next(at + 1)
         }
     }
     next(0)
 }
 
-private fun isProgram(data: ByteArray) = data.size > 2 && data[0] == 'M'.code.toByte() && data[1] == 'Z'.code.toByte()
+private fun encoded(name: String): String = js("encodeURIComponent(name)")
 
-private fun fetch(name: String, onDone: (ByteArray?) -> Unit) {
+private fun fetch(address: String, onDone: (ByteArray?) -> Unit) {
     val request = XMLHttpRequest()
-    request.open("GET", "game-data/$name")
+    request.open("GET", address)
     request.responseType = XMLHttpRequestResponseType.ARRAYBUFFER
     request.onload = { onDone(if (request.status.toInt() == 200) (request.response as ArrayBuffer).toByteArray() else null) }
     request.onerror = { onDone(null) }
@@ -157,7 +155,7 @@ private fun pickFiles(onFiles: (Map<String, ByteArray>?) -> Unit) {
     input.multiple = true
     input.onchange = {
         val chosen = input.files?.let { list -> (0 until list.length).mapNotNull { list[it] } }.orEmpty()
-            .filter { it.size.toDouble() <= LARGEST }
+            .filter { GameFiles.mayHold(it.name) }
         read(chosen, onFiles)
     }
     input.click()
@@ -173,7 +171,8 @@ private fun read(chosen: List<File>, onFiles: (Map<String, ByteArray>?) -> Unit)
             next(at + 1)
         }
         reader.onerror = { onFiles(null) }
-        reader.readAsArrayBuffer(file)
+        // A wrong choice must not fill the memory.
+        reader.readAsArrayBuffer(file.slice(0, GameFiles.MOST + 1))
     }
     next(0)
 }

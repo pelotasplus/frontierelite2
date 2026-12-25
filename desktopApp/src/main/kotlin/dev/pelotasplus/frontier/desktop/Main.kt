@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import dev.pelotasplus.frontier.data.GameFiles
 import dev.pelotasplus.frontier.ui.App
 import dev.pelotasplus.frontier.ui.GameStore
 import java.io.File
@@ -33,18 +34,13 @@ internal fun dataDirArg(args: Array<String>): String {
 /** The files as the player has put them into a folder. Nothing is ever written there. */
 internal class FolderStore(private val folder: File) : GameStore {
     override fun load(onDone: (Map<String, ByteArray>?) -> Unit) {
-        val files = folder.listFiles().orEmpty().filter { it.isFile && !it.isHidden && it.length() <= MOST }
+        val files = folder.listFiles().orEmpty().filter { it.isFile && !it.isHidden && GameFiles.mayHold(it.name) }
         onDone(try {
-            files.associate { it.name to it.readBytes() }.ifEmpty { null }
+            files.associate { file -> file.name to file.inputStream().use { it.readNBytes(GameFiles.MOST + 1) } }.ifEmpty { null }
         } catch (_: IOException) {
             null
         })
     }
 
     override fun save(files: Map<String, ByteArray>, onDone: (Boolean) -> Unit) = onDone(false)
-
-    private companion object {
-        /** No file of the game is as large, and nobody shall wait for a film to load. */
-        const val MOST = 16L shl 20
-    }
 }

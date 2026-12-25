@@ -1,5 +1,8 @@
 package dev.pelotasplus.frontier.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -48,6 +51,9 @@ class LibraryTest {
         onNodeWithTag("search").performTextInput("autopilot")
         assertTrue(onAllNodesWithText("utopilot", substring = true).fetchSemanticsNodes().isNotEmpty())
         shoot("texts")
+        onNodeWithTag("search").performTextClearance()
+        onNodeWithTag("search").performTextInput("8A01")
+        onNodeWithText("8a01").assertExists()
         onNodeWithText("Systems").performClick()
         onNode(hasSetTextAction()).performTextClearance()
         onNode(hasSetTextAction()).performTextInput("Sol")
@@ -83,6 +89,22 @@ class LibraryTest {
         assertEquals(Original.files.keys, store.saved?.keys)
     }
 
+    /** As on Android, where the app may be started anew while the player chooses. */
+    @Test fun filesThatComeWithoutBeingAskedFor() = runComposeUiTest {
+        val store = Store(null)
+        var picked by mutableStateOf<Picked?>(null)
+        setContent { App(store, {}, picked = picked) }
+        onNodeWithText("Choose the files or a zip").assertExists()
+        picked = Picked(null)
+        onNodeWithText("The files could not be read.").assertExists()
+        picked = Picked(mapOf("a.txt" to ByteArray(3)))
+        onNodeWithText("frontier.exe is missing.").assertExists()
+        assertEquals(null, store.saved)
+        picked = Picked(Original.files)
+        onNodeWithText("Systems").assertExists()
+        assertEquals(Original.files.keys, store.saved?.keys)
+    }
+
     @Test fun everyPictureAndTextCanBeShown() {
         val library = Original.library
         for (picture in library.pictures) assertEquals(picture.width * picture.height, library.argb(picture).size)
@@ -94,7 +116,7 @@ class LibraryTest {
 
     @Test fun solAsAPageSaysIt() {
         val library = Original.library
-        val rows = library.system(library.galaxy.find("Sol")!!)
+        val rows = library.system(library.galaxy.find("Sol")!!).bodies
         val earth = rows.single { it.name == "Earth" }
         assertEquals(1, earth.depth)
         assertTrue(earth.kind.startsWith("World with"), earth.kind)

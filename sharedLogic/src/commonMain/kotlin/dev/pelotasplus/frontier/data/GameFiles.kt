@@ -34,6 +34,12 @@ object GameFiles {
     /** Names of the files the app reads. */
     val needed: List<String> = KNOWN.keys.toList()
 
+    /** No file of the game, packed or not, comes near this many bytes. Of a larger one, one byte more is enough to refuse it. */
+    const val MOST = 16 shl 20
+
+    /** Whether a file is worth reading, by its name: one of the game's, or a zip. */
+    fun mayHold(path: String): Boolean = path.split('/', '\\').last().lowercase().let { it in KNOWN || it.endsWith(".zip") }
+
     /** Whether [data] is the file [name] of the DOS version of 1993. */
     fun isKnown(name: String, data: ByteArray): Boolean = KNOWN[name] == sha1(if (name == "el2m12.ovl") ownPart(data) ?: return false else data)
 

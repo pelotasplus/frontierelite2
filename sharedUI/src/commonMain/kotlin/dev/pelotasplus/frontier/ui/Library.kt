@@ -5,11 +5,13 @@ import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.Palettes
 import dev.pelotasplus.frontier.draw.Picture
 import dev.pelotasplus.frontier.draw.readPictures
+import dev.pelotasplus.frontier.galaxy.Facts
 import dev.pelotasplus.frontier.galaxy.Galaxy
 import dev.pelotasplus.frontier.galaxy.GalaxyPages
 import dev.pelotasplus.frontier.galaxy.PlacedText
 import dev.pelotasplus.frontier.galaxy.SOL_SQUARE
 import dev.pelotasplus.frontier.galaxy.StarNumber
+import dev.pelotasplus.frontier.galaxy.StarSystem
 import dev.pelotasplus.frontier.galaxy.SystemBuilder
 import dev.pelotasplus.frontier.galaxy.SystemPages
 import dev.pelotasplus.frontier.galaxy.Systems
@@ -23,6 +25,9 @@ import dev.pelotasplus.frontier.texts.readable
 
 /** One body in the list of a system. */
 class BodyRow(val name: String, val depth: Int, val kind: String, val facts: List<String>)
+
+/** A system as the page shows it: what the star map tells, line by line, and its bodies. */
+class SystemRows(val about: List<String>, val bodies: List<BodyRow>)
 
 /** What the pages show, made from the player's files. */
 class Library(program: Program) {
@@ -73,16 +78,17 @@ class Library(program: Program) {
         return "${hundredths / 100}.${(hundredths % 100).toString().padStart(2, '0')}"
     }
 
-    /** What the star map tells of a system, line by line. */
-    fun about(number: StarNumber): List<String> {
-        val facts = galaxy.facts(number)!!
+    fun system(number: StarNumber): SystemRows {
         val system = systems.at(number)!!
+        return SystemRows(about(galaxy.facts(number)!!, system), bodies(system))
+    }
+
+    private fun about(facts: Facts, system: StarSystem): List<String> {
         val told = if (facts.population == 0) emptyList() else asLines(galaxyPages.government(facts))
         return listOf(readable(texts.expand(facts.description))) + told + asLines(galaxyPages.overview(facts, system.majorBodies))
     }
 
-    fun system(number: StarNumber): List<BodyRow> {
-        val system = systems.at(number)!!
+    private fun bodies(system: StarSystem): List<BodyRow> {
         val depths = IntArray(system.bodies.size)
         return system.bodies.mapIndexed { i, body ->
             depths[i] = if (body.parent == 0) 0 else depths[body.parent - 1] + 1

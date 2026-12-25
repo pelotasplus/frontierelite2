@@ -1,6 +1,8 @@
 package dev.pelotasplus.frontier.desktop
 
+import dev.pelotasplus.frontier.data.GameFiles
 import java.io.File
+import java.io.RandomAccessFile
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,7 +34,11 @@ class FolderTest {
             assertNull(load(folder))
             File(folder, "FRONTIER.EXE").writeText("MZ")
             File(folder, "game.zip").writeText("PK")
-            assertEquals(setOf("FRONTIER.EXE", "game.zip"), load(folder)?.keys)
+            File(folder, "film.avi").writeText("x")
+            RandomAccessFile(File(folder, "large.zip"), "rw").use { it.setLength(40L shl 20) }
+            val found = load(folder)!!
+            assertEquals(setOf("FRONTIER.EXE", "game.zip", "large.zip"), found.keys)
+            assertEquals(GameFiles.MOST + 1, found.getValue("large.zip").size)
         } finally {
             folder.deleteRecursively()
         }

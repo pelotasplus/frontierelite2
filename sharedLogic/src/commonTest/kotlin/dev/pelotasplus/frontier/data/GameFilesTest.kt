@@ -27,6 +27,13 @@ class GameFilesTest {
         assertTrue("game.zip" in problem(mapOf("game.zip" to ByteArray(30))))
     }
 
+    @Test fun aLargeZipIsNamed() = assertEquals("film.zip: The zip is too large to be the game.", problem(mapOf("a/film.zip" to ByteArray(GameFiles.MOST + 1))))
+
+    @Test fun whatIsWorthReading() {
+        val names = listOf("frontier.exe", "C:\\X\\EL2G.GRF", "a/Game.Zip", "film.avi", "zip", "frontier.exe.txt", "", "el2setup.ovl")
+        assertEquals(names.take(3), names.filter { GameFiles.mayHold(it) })
+    }
+
     @Test fun aShortEl2m12IsRefused() {
         for (size in listOf(0, 1, 0x200, 0x4E6F)) assertTrue(!GameFiles.isKnown("el2m12.ovl", ByteArray(size)))
     }

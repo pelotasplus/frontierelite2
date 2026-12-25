@@ -62,14 +62,13 @@ fun SystemsPage(library: Library, typed: MutableState<String>) {
 
 @Composable
 private fun SystemList(library: Library, number: StarNumber, modifier: Modifier) {
-    val about = remember { library.about(number) }
-    val bodies = remember { library.system(number) }
+    val system = remember { library.system(number) }
     LazyColumn(modifier) {
         item {
             Text("${library.name(number)}   ${library.lightYears(number)} light years from Sol", style = MaterialTheme.typography.titleMedium)
-            for (line in about) Text(line, style = MaterialTheme.typography.bodyMedium)
+            for (line in system.about) Text(line, style = MaterialTheme.typography.bodyMedium)
         }
-        items(bodies) { body ->
+        items(system.bodies) { body ->
             Column(Modifier.padding(start = (24 * body.depth).dp, top = 10.dp)) {
                 Text(body.name, color = MaterialTheme.colorScheme.primary)
                 Text(body.kind, style = MaterialTheme.typography.bodyMedium)

@@ -34,7 +34,7 @@ fun TextsPage(library: Library, words: MutableState<String>, chosen: MutableIntS
     val lines = remember { library.texts.numbers.map { it to library.line(it) } }
     val found = remember(search) {
         val wanted = search.trim()
-        lines.filter { (number, line) -> wanted in hex(number) || line.contains(wanted, ignoreCase = true) }
+        lines.filter { (number, line) -> hex(number).contains(wanted, ignoreCase = true) || line.contains(wanted, ignoreCase = true) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().testTag("search"), label = { Text("Search ${lines.size} texts") }, singleLine = true)

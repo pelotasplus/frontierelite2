@@ -21,12 +21,16 @@ private sealed interface Showing {
     class Pages(val library: Library) : Showing
 }
 
+/** Files that a player chose, or null when they cannot be read. */
+class Picked(val files: Map<String, ByteArray>?)
+
 /**
  * The whole app. [pick] lets the player choose files, where the platform can, and answers null when they cannot be read;
- * [problem] says where the platform has looked for them.
+ * [problem] says where the platform has looked for them. [picked] are files that come without the call of [pick], as on
+ * Android, where the app may be started anew while the player chooses.
  */
 @Composable
-fun App(store: GameStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) -> Unit)?, problem: String? = null) {
+fun App(store: GameStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) -> Unit)?, problem: String? = null, picked: Picked? = null) {
     var showing by remember { mutableStateOf<Showing>(Showing.Nothing) }
 
     /** Whether they are the game. */
@@ -39,15 +43,17 @@ fun App(store: GameStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) ->
         return showing is Showing.Pages
     }
 
-    LaunchedEffect(store) { store.load { open(it, null) } }
+    // The game goes on whether they can be kept or not.
+    fun take(files: Map<String, ByteArray>?) {
+        if (open(files, "The files could not be read.")) store.save(files!!) {}
+    }
+
+    LaunchedEffect(store, picked) { if (picked != null) take(picked.files) else store.load { open(it, null) } }
     MaterialTheme(darkColorScheme(background = Color.Black, surface = Color.Black)) {
         Surface(Modifier.fillMaxSize()) {
             when (val now = showing) {
                 Showing.Nothing -> {}
-                is Showing.Files -> FilesScreen(now.message, problem, pick?.let { choose ->
-                    // The game goes on whether they can be kept or not.
-                    { choose { files -> if (open(files, "The files could not be read.")) store.save(files!!) {} } }
-                })
+                is Showing.Files -> FilesScreen(now.message, problem, pick?.let { choose -> { choose(::take) } })
                 is Showing.Pages -> LibraryScreen(now.library)
             }
         }

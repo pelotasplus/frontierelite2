@@ -2,15 +2,17 @@ package dev.pelotasplus.frontier.data
 
 /** Zip files, stored or deflated. */
 object Zip {
-    private const val MOST = 16 shl 20
     private const val END = 0x06054B50
     private const val ENTRY = 0x02014B50
     private const val LOCAL = 0x04034B50
 
     private fun broken(): Nothing = throw ImportException("The zip is damaged.")
 
+    private fun tooLarge(): Nothing = throw ImportException("The zip is too large to be the game.")
+
     /** The files by their paths, folders left out. */
     fun read(data: ByteArray): Map<String, ByteArray> {
+        if (data.size > GameFiles.MOST) tooLarge()
         try {
             return entries(Bytes(data))
         } catch (e: ImportException) {
@@ -24,12 +26,12 @@ object Zip {
         var at = zip.i32(end + 16)
         if (zip.i32(end + 4) != 0 || zip.u16(end + 8) != many || at < 0 || at.toLong() + zip.i32(end + 12) != end.toLong()) broken()
         val out = LinkedHashMap<String, ByteArray>()
-        var room = MOST
+        var room = GameFiles.MOST
         repeat(many) {
             if (zip.i32(at) != ENTRY) broken()
             val packed = zip.i32(at + 20)
             val size = zip.i32(at + 24)
-            if (size < 0 || size > room) throw ImportException("The zip is too large to be the game.")
+            if (size < 0 || size > room) tooLarge()
             room -= size
             val name = zip.copy(at + 46, zip.u16(at + 28)).decodeToString()
             if (zip.u16(at + 8) and 1 != 0) throw ImportException("The zip asks for a password.")
