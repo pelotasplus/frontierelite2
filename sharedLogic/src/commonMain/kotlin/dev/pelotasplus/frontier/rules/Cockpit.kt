@@ -38,6 +38,8 @@ class Cockpit(private val data: Fields) {
     var portSlot by data.u8(0x2055)
     /** DS:2078: counts from 6 until there is a fine for being in a door without leave. */
     var warning by data.u8(0x2078)
+    /** DS:207a: the target was chosen anew. */
+    var isTargetNew by data.flag(0x207A)
     /** DS:207b: the start is allowed. */
     var mayGo by data.u8(0x207B)
     /** DS:207e: there is no berth to give back. */
@@ -70,6 +72,7 @@ class Cockpit(private val data: Fields) {
 
     /** DS:8708: a byte for each key, 0 while it is down. */
     fun isHeld(code: Int) = data.bytes[KEYS + code] == 0.toByte()
+    fun setHeld(code: Int, isDown: Boolean) { data.bytes[KEYS + code] = (if (isDown) 0 else 0x80).toByte() }
 
     companion object {
         private const val KEYS = 0x8708
@@ -117,6 +120,8 @@ class PanelWords(private val data: Fields) {
     val textInks get() = data.bytes.copyOfRange(TEXT_INKS, TEXT_INKS + 32)
     fun setTextInk(n: Int, colour: Byte) { data.bytes[TEXT_INKS + n] = colour }
 
+    /** DS:0390: the module whose screen is open. */
+    var screen by data.u16(0x390)
     /** DS:213f: the module that has it, 0 for the scanner, and DS:2141: whether the scanner is drawn. */
     var owner by data.u16(0x213F)
     var isScannerOn by data.flag(0x2141)
@@ -137,6 +142,10 @@ class PanelWords(private val data: Fields) {
         const val SPOKEN = 3
         const val PLAIN = 4
         const val WEAPONS = 5
+        /** On the pages: a headline, a title in the text, and marks on the map of the orbits. */
+        const val HEAD = 1
+        const val TITLE = 2
+        const val MARK = 10
     }
 }
 

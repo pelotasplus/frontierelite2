@@ -39,12 +39,15 @@ internal object Room {
     const val FOR_STAGE = 0xF726
     const val BEFORE_HALL = 0xF724
     const val FOR_CLOUDS = 0xF72E
+    const val FOR_BODY = 0xF83E
+    const val FOR_SIGN = 0xF834
+    const val FOR_ORBIT = 0xF71E
 }
 
 /** One view on its way: all of its things go into one list. */
-internal class ViewPass(private val tools: Tools, private val world: World, private val leftovers: Leftovers) {
+internal class ViewPass(internal val tools: Tools, private val world: World, private val leftovers: Leftovers) {
     val list = DrawList(world.listTop, Room.OPEN)
-    private val hour = world.clock ushr 10 and 0xFFFF
+    internal val hour = world.clock ushr 10 and 0xFFFF
 
     /** Slot 00ec: a model that stands ready before the camera. */
     fun ready(record: SpaceObject, room: Int) {
@@ -64,9 +67,9 @@ internal class ViewPass(private val tools: Tools, private val world: World, priv
     }
 
     /** main:3810: whether it moved the camera's record, and whether a model in it did. */
-    private class Moved(val looked: Boolean, val inner: Boolean)
+    internal class Moved(val looked: Boolean, val inner: Boolean)
 
-    private fun draw(thing: SpaceObject, eye: SpaceObject, room: Int = Room.OPEN): Moved {
+    internal fun draw(thing: SpaceObject, eye: SpaceObject, room: Int = Room.OPEN): Moved {
         if (!tools.shapes.has(ModelTable.GAME, thing.model)) return Moved(looked = false, inner = false)
         list.stack = room
         val shape = tools.shapes[ModelTable.GAME, thing.model]

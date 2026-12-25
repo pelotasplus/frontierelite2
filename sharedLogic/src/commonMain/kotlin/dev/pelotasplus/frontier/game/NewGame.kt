@@ -4,6 +4,7 @@ import dev.pelotasplus.frontier.galaxy.Facts
 import dev.pelotasplus.frontier.galaxy.Place
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.own.Middle
 
 /** A new game (main:0c63): entry 0 of each module, one after the other. */
 class NewGame(private val rules: Rules) {
@@ -58,9 +59,10 @@ class NewGame(private val rules: Rules) {
         state.here.x = place.x
         state.here.y = place.y
         state.here.z = place.z
-        put32(LOOKED_AT, place.x)
-        put32(LOOKED_AT + 4, place.y)
-        put32(LOOKED_FROM, 100_000)
+        val maps = state.maps
+        maps.x = place.x
+        maps.y = place.y
+        maps.away = 100_000
         // ORIGINAL BUG: the table gives the three starts the kind of the Sun, so the goal of the other two is told wrong until
         // another star is chosen. The system is a known one and does not mind.
         val star = checkNotNull(rules.scenery.galaxy.facts(checkNotNull(Starts.STARTS[choice]).star))
@@ -69,9 +71,9 @@ class NewGame(private val rules: Rules) {
         rules.jumps.choose(
             Facts(star.number, star.name, kind, variant, star.place, star.seed, rules.scenery.galaxy.mass(kind, variant), star.description, star.story, star.population),
         )
-        put16(SHOWN_ON_MAP, 0x61)
-        put16(ZOOM, 1)
-        put8(ZOOM - 1, 0)
+        maps.shown = 0x61
+        maps.zoom = 1
+        maps.isChoosing = 0
     }
 
     /** el2m03:0895: our ship in its berth. */
@@ -170,7 +172,7 @@ class NewGame(private val rules: Rules) {
 
     /** The view is open (el2m03:0d55). */
     private fun view() {
-        put16(SCREEN, VIEW)
+        state.panel.screen = Middle.VIEW
         rules.middle.asBefore()
         state.cockpit.scene = 0xFF
         state.cockpit.isLive = true
@@ -188,9 +190,8 @@ class NewGame(private val rules: Rules) {
 
     /** The map of the orbits. */
     private fun orbits(start: Starts.Start) {
-        put8(ORBIT_SWITCHES, 0)
-        put32(ORBIT_TIME, world.clock)
-        put32(ORBIT_TIME + 4, world.day)
+        state.orbitMap.clear()
+        state.orbitMap.time = state.now
         state.travel.orbitMapAway = 0x2A7FFF
         state.travel.orbitMapBody = start.space
     }
@@ -227,13 +228,6 @@ class NewGame(private val rules: Rules) {
         const val WANTS = 0x6A
         const val STARS = 0x20F8
         const val START = 0x207F
-        /** The maps: where the galactic map looks and from how far, what it shows, and how many squares are a point. */
-        const val LOOKED_AT = 0x2147
-        const val LOOKED_FROM = 0x214F
-        const val SHOWN_ON_MAP = 0x215B
-        const val ZOOM = 0x2199
-        const val ORBIT_SWITCHES = 0x2203
-        const val ORBIT_TIME = 0x2209
         const val TEMPLATE = 0xA3
         const val FIRST_BERTH = 0xA6
         const val TOWN_READY = 0x2132
@@ -241,8 +235,6 @@ class NewGame(private val rules: Rules) {
         const val SHIELDS = 0x20E9
         /** DS:211f: the days on which the ship was looked after. */
         const val SERVICED = 0x211F
-        const val SCREEN = 0x390
-        const val VIEW = 3
         const val MIDDLE = 0xF5
         const val INKS = 0xA2
         const val COMMANDER = 0xB2D

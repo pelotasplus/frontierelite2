@@ -20,8 +20,14 @@ object Key {
     const val OTHER = 0xFF
 }
 
-/** What the player did since the last pass: [keys] that went down, those that are [held], and [clicks] on the 320 by 200 points. */
-class Input(val keys: List<Int> = emptyList(), val held: Set<Int> = emptySet(), val clicks: List<Pair<Int, Int>> = emptyList())
+/**
+ * What the player did since the last pass: [keys] that went down, those that are [held], and [clicks] on the 320 by 200 points.
+ * The [motion] of the mouse and its [buttons], 1 left and 2 right, are for the [Pointer].
+ */
+class Input(
+    val keys: List<Int> = emptyList(), val held: Set<Int> = emptySet(), val clicks: List<Pair<Int, Int>> = emptyList(),
+    val motion: Pair<Int, Int> = 0 to 0, val buttons: Int = 0,
+)
 
 /** The whole picture, 320 by 200, each point the number of a colour. */
 class Shown(val pixels: ByteArray, val palette: Palette)

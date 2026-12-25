@@ -9,8 +9,9 @@ import dev.pelotasplus.frontier.texts.Values
 
 /** Pictures and texts by their numbers, as every page of the game puts them on the screen. */
 class Writer(private val state: State, private val art: Art, private val font: Font) {
-    fun picture(number: Int, x: Int, y: Int, on: Framebuffer) {
-        art.picture(number)?.let { on.picture(it, x, y) }
+    /** Only what lies above the line [height] is drawn. */
+    fun picture(number: Int, x: Int, y: Int, on: Framebuffer, height: Int = Framebuffer.HEIGHT) {
+        art.picture(number)?.let { on.picture(it, x, y, height = height) }
     }
 
     fun text(number: Int, values: Values, x: Int, y: Int, on: Framebuffer, colour: Int = WHITE, hasShadow: Boolean = true, width: Int = 0) =

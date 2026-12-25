@@ -53,15 +53,28 @@ class Galaxy(program: Program, private val numbers: Numbers, private val texts: 
         return value * grain ushr 16
     }
 
-    /** The galactic map around a square, 320 by 168 colours, before the labels (el2m02:360c). */
-    fun picture(x: Int, y: Int, zoom: Int): ByteArray {
-        val left = x - (zoom shr 1) - 159 * zoom
-        val top = y + (zoom shr 1) + 83 * zoom
-        return ByteArray(320 * 168) { i ->
-            val full = density(low(left + i % 320 * zoom), low(top - i / 320 * zoom), zoom)
-            map.u8(0x217A + (full shr 9 and 0x7E)).toByte()
+    /** The galactic map around a square, 320 by 168 colours in blocks of [size] by [size], before the labels (el2m02:360c). */
+    fun picture(x: Int, y: Int, zoom: Int, size: Int = 1): ByteArray {
+        val step = size * zoom
+        val columns = 320 / size
+        val rows = 168 / size
+        val left = x - (step shr 1) + (160 / size - columns + 1) * step
+        val top = y + (step shr 1) - (84 / size - rows + 1) * step
+        val out = ByteArray(320 * 168)
+        for (row in 0..<rows) for (column in 0..<columns) {
+            val full = density(low(left + column * step), low(top - row * step), zoom)
+            val colour = map.u8(0x217A + (full shr 9 and 0x7E)).toByte()
+            val at = size * (320 * row + column)
+            for (line in 0..<size) out.fill(colour, at + 320 * line, at + 320 * line + size)
         }
+        return out
     }
+
+    /** Whether the stars of a square come from a list. */
+    fun isListed(square: Square) = names.listed(square.x, square.y) != null
+
+    /** The model of what the star map shows of a listed square besides its stars, or 0. */
+    fun landmark(square: Square): Int = named.indexOfLast { it == square }.let { if (it < 0) 0 else map.u16(0x1CF2 + 2 * it) }
 
     /** How many stars a square has. */
     fun count(square: Square): Int = names.listed(square.x, square.y)?.count() ?: minOf(density(square.x, square.y) shr 10, MOST)

@@ -27,6 +27,24 @@ class Panel(private val state: State, private val write: Writer, private val sca
         controls(on)
     }
 
+    /** The panel beside a page of this [name]. What stands in the middle comes over it. */
+    fun beside(name: Int, on: Framebuffer) {
+        write.picture(0x50, 0, TOP, on)
+        write.picture(0x54, 0, TOP + 1, on)
+        viewButton(on)
+        clock(on)
+        write.picture(0x4E, 0x40, TOP, on)
+        date(on)
+        write.picture(0x51, 0x100, TOP, on)
+        doing(name, on)
+    }
+
+    /** An empty middle, for what is written there. */
+    fun plain(on: Framebuffer) {
+        write.picture(0x4F, 0x40, TOP, on)
+        date(on)
+    }
+
     /** The scanner's frame, or the weapons. */
     fun middle(on: Framebuffer) {
         val isArmed = cockpit.areWeaponsShown
@@ -138,8 +156,7 @@ class Panel(private val state: State, private val write: Writer, private val sca
     fun message(said: Said, on: Framebuffer) {
         val inks = state.panel
         for (n in 0..2) inks.setTextInk(2 + n, inks.ink(PanelWords.RED + n))
-        write.picture(0x4F, 0x40, TOP, on)
-        date(on)
+        plain(on)
         val kind = said.kind
         val values = said.values
         fun ink(n: Int) = inks.ink(n).toInt() and 0xFF

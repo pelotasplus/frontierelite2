@@ -12,7 +12,7 @@ import dev.pelotasplus.frontier.numbers.Numbers
 
 /** The whole 3D view, entry 3 of el2m03 and main:02fb. */
 class Views(program: Program, private val numbers: Numbers, private val shapes: Shapes, models: Models, private val painter: Painter) {
-    private val tools = Tools(program, numbers, shapes, models)
+    internal val tools = Tools(program, numbers, shapes, models)
 
     /**
      * What is to be drawn for the [world] in this [state], which may have changed already in this pass. Asks its dice and its

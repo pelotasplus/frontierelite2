@@ -8,6 +8,7 @@ import dev.pelotasplus.frontier.galaxy.Origin
 import dev.pelotasplus.frontier.galaxy.Place
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.galaxy.StarNumber
+import dev.pelotasplus.frontier.galaxy.StarSystem
 import dev.pelotasplus.frontier.galaxy.SystemBuilder
 import dev.pelotasplus.frontier.numbers.Moment
 import dev.pelotasplus.frontier.numbers.s16
@@ -36,6 +37,9 @@ class Hyperspace(
     /** What the maker of systems finds in its list; nothing in the app. */
     internal var leftovers = ByteArray(0)
 
+    /** How far the last jump and the hold leave us to go, in hundredths of a light year. */
+    val reachShown: Int get() = reach.shown
+
     private val deep get() = Place(here.x, here.y, here.z)
 
     // ------------------------------------------------------------- a new system
@@ -60,6 +64,20 @@ class Hyperspace(
         }
     }
 
+    /** Entry 7 of module 0: the bodies around the goal. The maker writes over an old [list], and what it counted stays in the memory. */
+    fun system(list: ByteArray = ByteArray(0), axis: Int = 0): StarSystem {
+        val star = StarNumber(goal.star)
+        val origin = Origin(star, goal.seed, goal.mass, goal.population, goal.variant and 7, scenery.names.star(star.square.x, star.square.y, star.n))
+        val old = world.data.copyOfRange(COUNTS, COUNTS + COUNTS_SIZE)
+        return builder.build(origin, Leftovers(list = list, state = old, axis = axis)).also { system ->
+            system.state.copyInto(world.data, COUNTS)
+            system.dice?.let { (a, b) ->
+                made[0] = a
+                made[1] = b
+            }
+        }
+    }
+
     /**
      * el2m16:03bd: the goal becomes the system where one is. ORIGINAL BUG: two things leak into a new system with one star. The
      * builder's list keeps old bytes ([leftovers]), and [axis], the last sum of a place, becomes the star's own orbit.
@@ -69,15 +87,7 @@ class Hyperspace(
         here.before2 = here.before
         here.before = here.star
         here.star = goal.star
-        val name = StarNumber(here.star).let { scenery.names.star(it.square.x, it.square.y, it.n) }
-        val origin = Origin(StarNumber(here.star), goal.seed, goal.mass, goal.population, goal.variant and 7, name)
-        val old = world.data.copyOfRange(COUNTS, COUNTS + COUNTS_SIZE)
-        val system = builder.build(origin, Leftovers(list = leftovers, state = old, axis = axis))
-        system.state.copyInto(world.data, COUNTS)
-        system.dice?.let { (a, b) ->
-            made[0] = a
-            made[1] = b
-        }
+        val system = system(leftovers, axis)
         here.stations = system.state[COUNTS_SIZE - 1].toInt() and 0xFF
         val free = (state.things.size - 1 downTo 1).filter { state.things[it].flag == 0 }
         for (body in orbits.objects(system, Moment(world.day, world.clock), free)) {

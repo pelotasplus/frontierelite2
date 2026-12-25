@@ -60,6 +60,9 @@ class State(val program: Program, val world: World) {
     val loop = LoopFlags(data)
     val panel = PanelWords(data)
     val career = Career(data)
+    val devices = Devices(data)
+    val maps = MapWords(data)
+    val orbitMap = OrbitWords(data)
     val names by lazy { Names(program) }
     val texts by lazy { Texts(program, names) }
 

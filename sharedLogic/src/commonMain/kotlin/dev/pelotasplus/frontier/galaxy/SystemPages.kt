@@ -40,7 +40,7 @@ class SystemPages(private val texts: Texts, private val numbers: Numbers, privat
         val period = Values(b = numbers.wholeUnsigned(numbers.mul(unit, b.period)))
         var axis = numbers.whole(numbers.mul(SUNS, b.axis))
         // Two stars go around the point between them, each at half the distance that is told.
-        val pair = bodies[b.parent - 1].type == 0 && index - b.parent + 1 <= 2
+        val pair = bodies.getOrNull(b.parent - 1)?.type == 0 && index - b.parent + 1 <= 2
         if (pair) axis *= 2
         val way = Values(axis, b.eccentricity, 3600 * b.tilt shr 16)
         return listOf(PlacedText(0x52, 0x87, texts.expand(text, period)), PlacedText(10, 0x87, texts.expand(if (pair) 0x84A3 else 0x84A2, way)))
