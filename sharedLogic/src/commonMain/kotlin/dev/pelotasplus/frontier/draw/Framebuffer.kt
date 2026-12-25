@@ -40,6 +40,20 @@ class Framebuffer(val pixels: ByteArray = ByteArray(WIDTH * HEIGHT)) {
         for (one in letters(data, x, y, colour, inks, font, shadow)) letter(one.code, one.x, one.y, one.colour, font)
     }
 
+    /** Slots 01ec and 01f0: right and bottom are drawn too, and one row at least. With [sparing] colours 28h to 2bh, the lines of the scanner, stay. */
+    fun box(left: Int, right: Int, top: Int, bottom: Int, colour: Int, sparing: Boolean = false) {
+        for (y in top..maxOf(bottom, top)) for (at in WIDTH * y + left..WIDTH * y + right) {
+            if (!sparing || at in pixels.indices && pixels[at].toInt() and 0xFC != 0x28) put(at, colour)
+        }
+    }
+
+    /** Slot 0210. The end point is left out. */
+    fun line(x1: Int, y1: Int, x2: Int, y2: Int, colour: Int) = runsOf(x1, y1, x2, y2) { x, y, many ->
+        val from = maxOf(x, 0)
+        val room = minOf(if (x < 0) many + x else many, WIDTH - from)
+        if (if (x < 0 || x + many > WIDTH) room > 0 else x < WIDTH) for (i in 0..<maxOf(room, 1)) put(WIDTH * y + from + i, colour)
+    }
+
     companion object {
         const val WIDTH = 320
         const val HEIGHT = 200

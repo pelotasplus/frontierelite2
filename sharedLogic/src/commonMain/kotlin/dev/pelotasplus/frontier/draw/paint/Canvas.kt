@@ -3,6 +3,7 @@ package dev.pelotasplus.frontier.draw.paint
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.draw.Picture
 import dev.pelotasplus.frontier.draw.readPictures
+import dev.pelotasplus.frontier.draw.runsOf
 
 /** What the fillers take from the player's files: the shapes of the beacons and the pictures. */
 class Art internal constructor(internal val beacons: ByteArray, private val pictures: List<Picture>) {
@@ -61,44 +62,7 @@ class Canvas(private val art: Art, val pixels: ByteArray = ByteArray(WIDTH * HEI
     }
 
     /** Slot 0210. The end point is left out. */
-    fun line(x1: Int, y1: Int, x2: Int, y2: Int, colour: Int) {
-        val wide = if (x2 < x1) x1 - x2 else x2 - x1
-        val high = if (y2 < y1) y1 - y2 else y2 - y1
-        val down = if (y2 >= y1) 1 else -1
-        val back = x2 < x1
-        var x = x1
-        var y = y1
-        var run = 0
-        if (high <= wide) {
-            var error = -(wide shr 1)
-            for (left in wide - 1 downTo 0) {
-                run++
-                if (back) x--
-                error += high
-                if (error > 0) {
-                    error -= wide
-                    run(x, y, run, colour)
-                    if (!back) x += run
-                    y += down
-                    run = 0
-                } else if (left == 0) run(x, y, run, colour)
-            }
-            return
-        }
-        var error = -(high shr 1)
-        repeat(high) {
-            error += wide
-            run = 0
-            if (error > 0) {
-                error -= high
-                run = 1
-                if (back) x--
-            }
-            run(x, y, run, colour)
-            if (!back) x += run
-            y += down
-        }
-    }
+    fun line(x1: Int, y1: Int, x2: Int, y2: Int, colour: Int) = runsOf(x1, y1, x2, y2) { x, y, many -> run(x, y, many, colour) }
 
     /** Slot 0264, 1b62. */
     fun triangle(corners: IntArray, colour: Int) = triangle(corners, colour, false)

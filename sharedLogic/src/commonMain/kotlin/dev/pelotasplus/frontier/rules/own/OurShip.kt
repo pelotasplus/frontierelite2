@@ -182,7 +182,7 @@ class OurShip(
         if (cockpit.warning != 0) return
         cockpit.warning = 6
         isAt(station)
-        state.say(CLEAR_FIRST)
+        state.sayFrom(station, CLEAR_FIRST)
     }
 
     /** el2m03:153b, entry 10, each second or so: it counts from 6, and long after the last word there is a fine. */
@@ -191,7 +191,7 @@ class OurShip(
         cockpit.warning--
         if (cockpit.warning == 0) {
             cockpit.warning = 0xFF
-            state.say(BE_SEATED)
+            state.sayFrom(port, BE_SEATED)
         } else if (cockpit.warning == 0xF8) state.offences(IN_THE_WAY, port)
     }
 

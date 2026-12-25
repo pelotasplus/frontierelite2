@@ -90,6 +90,9 @@ class Preferences(data: Fields) {
     var hasEffects by data.flag(0x4636)
     var hasEngineSound by data.flag(0x4637)
     var hasWind by data.flag(0x4639)
+    /** DS:4633 and 4634: squares about what is aimed at, and about ships too. */
+    var hasSquares by data.flag(0x4633)
+    var hasSquaresOnShips by data.flag(0x4634)
 }
 
 /** DS:200b. */
@@ -104,8 +107,16 @@ class LoopFlags(private val data: Fields) {
     fun newPass() { data.bytes[0x200B] = (data.bytes[0x200B].toInt() and 0xE3).toByte() }
 }
 
-/** What stands in the middle of the panel. */
-class PanelWords(data: Fields) {
+/** What stands in the middle of the panel, and its colours. */
+class PanelWords(private val data: Fields) {
+    /** DS:8934: the colours that the texts of a page or of the panel take. */
+    fun ink(n: Int) = data.bytes[INKS + n]
+    fun setInk(n: Int, colour: Int) { data.bytes[INKS + n] = colour.toByte() }
+
+    /** DS:09e8: the colours that code 1 of a text names. A message changes three of them. */
+    val textInks get() = data.bytes.copyOfRange(TEXT_INKS, TEXT_INKS + 32)
+    fun setTextInk(n: Int, colour: Byte) { data.bytes[TEXT_INKS + n] = colour }
+
     /** DS:213f: the module that has it, 0 for the scanner, and DS:2141: whether the scanner is drawn. */
     var owner by data.u16(0x213F)
     var isScannerOn by data.flag(0x2141)
@@ -117,6 +128,16 @@ class PanelWords(data: Fields) {
     var hasMessage by data.bit(0x3FD, 1)
     var messageText by data.u16(0x4B0F)
     var isMessageHidden by data.bit(0x4B35, 0)
+
+    companion object {
+        private const val INKS = 0x8934
+        private const val TEXT_INKS = 0x9E8
+        /** For [ink]: a warning, and what is said by somebody and by nobody. */
+        const val RED = 2
+        const val SPOKEN = 3
+        const val PLAIN = 4
+        const val WEAPONS = 5
+    }
 }
 
 /** What the player has made of it. */

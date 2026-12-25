@@ -5,6 +5,7 @@ import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.flight.Hurts
+import dev.pelotasplus.frontier.texts.Values
 
 /** What a hit does: shield, hull, what breaks, and what is left of a ship. */
 class Damage(private val state: State, private val loose: Loose, private val endings: Endings) : Hurts {
@@ -36,19 +37,20 @@ class Damage(private val state: State, private val loose: Loose, private val end
 
     // ------------------------------------------------------------- what breaks
 
-    /** main:1ec4: one of the 19 things that are fitted. Whether there was one. */
-    private fun breaks(ship: SpaceObject): Boolean {
+    /** main:1ec4: one of the 19 things that are fitted. The number of its name, or null when there was none. */
+    private fun breaks(ship: SpaceObject): Int? {
         val fitted = ship.fitted
-        if (fitted == 0) return false
+        if (fitted == 0) return null
         repeat(FITTINGS) {
-            val bit = dice.below(FITTINGS) xor 0x10
+            val n = dice.below(FITTINGS)
+            val bit = n xor 0x10
             if (fitted ushr bit and 1 != 0) {
                 ship.broken = ship.broken or (1 shl bit)
                 ship.fitted = fitted and (1 shl bit).inv()
-                return true
+                return main.u16(FITTED_NAMES + 2 * n).let { if (it == 0xFFFF) NO_NAME else it }
             }
         }
-        return false
+        return null
     }
 
     /** main:2540, slot 01cc: every 1a5e0h units something may break, the likelier the longer ago the ship was looked after. */
@@ -60,7 +62,7 @@ class Damage(private val state: State, private val loose: Loose, private val end
         ours.wearIn = left.toInt() + 0x1A5E0
         ours.partsAge--
         ours.driveAge--
-        if (dice.raw() and 0xFF > ours.partsAge && breaks(ship)) return state.say(SOMETHING_BROKEN)
+        if (dice.raw() and 0xFF > ours.partsAge) breaks(ship)?.let { return state.say(SOMETHING_BROKEN, values = Values(a = it)) }
         if (dice.raw() and 0xFF <= ours.driveAge || ship.drive == 0) return
         toScrap(state.driveMass(ship.drive))
         ship.drive = 0
@@ -86,19 +88,19 @@ class Damage(private val state: State, private val loose: Loose, private val end
     /** main:1cac. */
     private fun somethingBreaks(ship: SpaceObject) {
         val isOurs = ship.owner == PLAYERS
-        fun say(text: Int) { if (isOurs) state.say(text) }
+        fun say(text: Int, name: Int? = null) { if (isOurs) state.say(text, values = Values(a = name)) }
         if (isOurs) {
             val place = dice.below(state.flightWord(ship.model, 8))
             if (place < state.hold.room) return cargoBreaks(place)
         }
         val chance = dice.raw() and 0xFFFF
         if (chance >= 0x5555) {
-            if (breaks(ship)) say(FITTED_LOST)
+            breaks(ship)?.let { say(FITTED_LOST, it) }
         } else if (chance >= 0x1C71) {
             val n = dice.below(6)
             ship.put16(PUSHES + 2 * n, 0)
             if (isOurs) state.cockpit.pushes[n] = 0
-            say(PUSH_LOST)
+            say(PUSH_LOST, PUSH_NAMES + n)
         } else {
             driveBreaks(ship, if (chance >= 0x888) 1 else 0)
             say(DRIVE_LOST)
@@ -115,7 +117,7 @@ class Damage(private val state: State, private val loose: Loose, private val end
             if (left and 0x8000 == 0) continue
             hold.add(kind, -1)
             hold.add(Hold.RUBBISH, 1)
-            return state.say(CARGO_LOST)
+            return state.say(CARGO_LOST, values = Values(a = GOODS + kind))
         }
     }
 
@@ -140,13 +142,13 @@ class Damage(private val state: State, private val loose: Loose, private val end
         val ours = state.ourShip ?: state.ship
         val career = state.career
         if (ship.owner == HUNTER && ship.bounty != 0 && ours.fitted ushr MAPPER and 1 != 0) {
-            state.say(PAID)
+            state.say(PAID, values = Values(c = ship.bounty), kind = Said.FEDERATION)
             career.money += 10 * (ship.bounty and 0xFFFF)
         }
         if (!state.isShip(ship.model)) return
         val score = career.score
         career.score = score + s16(state.flightWord(ship.model, 0x16))
-        if (career.score ushr 16 != score ushr 16) state.say(HIGHER_RANK)
+        if (career.score ushr 16 != score ushr 16) state.say(HIGHER_RANK, values = Values(c = if (ship.owner == HUNTER) ship.bounty else 0), kind = Said.FEDERATION)
     }
 
     /**
@@ -194,7 +196,11 @@ class Damage(private val state: State, private val loose: Loose, private val end
         private const val WRECK_CARGO = 0x44
         private const val PUSHES = 0x92
         private const val NAME = 0xF6
-        private const val GOODS = 0x8E00
+        private const val FITTED_NAMES = 0x1E
+        /** The text of nothing: the last of the 19 has no name, for the game never fits it. */
+        private const val NO_NAME = 0x3000
+        private const val PUSH_NAMES = 0x9997
+        const val GOODS = 0x8E00
         private const val CARGO_LOST = 0x98B1
         private const val FITTED_LOST = 0x98B2
         private const val DRIVE_LOST = 0x98B3

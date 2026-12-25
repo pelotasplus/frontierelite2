@@ -3,6 +3,7 @@ package dev.pelotasplus.frontier
 import dev.pelotasplus.frontier.game.Rules
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.Port
+import dev.pelotasplus.frontier.rules.Said
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.flight.Hurts
 import dev.pelotasplus.frontier.rules.ships.Weapons
@@ -48,6 +49,9 @@ class Performer {
     /** What it was that they wanted. */
     val wanted = HashMap<String, Int>()
 
+    /** Who wants to know what was said, with the state before it. */
+    var hears: (Said, ByteArray) -> Unit = { _, _ -> }
+
     /** What is wrong with these calls. */
     fun wrong(set: Calls, calls: List<Call> = set.cases): List<String> = calls.mapNotNull { call ->
         base = set.bases[call.base]
@@ -73,6 +77,11 @@ class Performer {
         val told = mapOf("gives" to gives, "said" to state.said.map { it.text.toLong() }, "hurts" to hurts, "offences" to offences, "events" to events)
         val found = differences(state.snapshot(), call.after.over(before), set.skipped + call.left + if (call.call == "walk") RADIO else emptyList()) +
             call.told.filterKeys { call.call != "walk" || it != "gives" }.mapNotNull { (key, value) -> if (told[key] == value) null else "$key ${told[key]}, not $value" }
+        // Every message can be read: it has the values that its text asks for.
+        for (said in state.said) {
+            state.texts.expand(said.text, said.values)
+            hears(said, before)
+        }
         if (found.isEmpty()) null else "$call: ${found.take(6).joinToString("; ")}"
     }
 

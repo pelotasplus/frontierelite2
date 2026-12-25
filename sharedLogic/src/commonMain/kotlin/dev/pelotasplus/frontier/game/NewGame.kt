@@ -183,7 +183,7 @@ class NewGame(private val rules: Rules) {
         val inks = state.program["el2m04"]
         val colours = generateSequence(INKS) { it + 2 }.map { inks.u8(it) }.takeWhile { it != 0xFF }.toList()
         world.titled = true
-        for ((i, colour) in colours.withIndex()) put8(PANEL_COLOURS + i, colour)
+        for ((i, colour) in colours.withIndex()) state.panel.setInk(i, colour)
     }
 
     /** The map of the orbits. */
@@ -245,7 +245,6 @@ class NewGame(private val rules: Rules) {
         const val VIEW = 3
         const val MIDDLE = 0xF5
         const val INKS = 0xA2
-        const val PANEL_COLOURS = 0x8934
         const val COMMANDER = 0xB2D
         const val NAME = 0x55A5
         const val SHOUTED = 0x2109

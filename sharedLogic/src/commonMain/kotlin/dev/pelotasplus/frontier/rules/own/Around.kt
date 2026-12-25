@@ -11,6 +11,7 @@ import dev.pelotasplus.frontier.rules.flight.Laws
 import dev.pelotasplus.frontier.rules.flight.Touch
 import dev.pelotasplus.frontier.rules.ships.Berths
 import dev.pelotasplus.frontier.rules.ships.Loose
+import dev.pelotasplus.frontier.texts.Values
 
 /** What is around our ship: ground and air, fuel to scoop and heat, and what one sees going by. */
 class Around(
@@ -52,7 +53,7 @@ class Around(
             if (state.hold.used < state.hold.room) {
                 state.hold.used++
                 state.hold.add(Hold.HYDROGEN, 1)
-                state.say(SCOOPED)
+                state.say(SCOOPED, values = Values(a = state.hold.goods[Hold.HYDROGEN] and 0xFFFF))
                 state.events(A_TONNE_CAME, ship)
             }
         }

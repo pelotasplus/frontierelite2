@@ -93,7 +93,7 @@ class Orders(
         if (state.law.fine != 0) return days.prison()
         val ship = state.ship
         val station = port
-        fun no(text: Int): Boolean = false.also { state.say(text, isSlowing = false) }
+        fun no(text: Int): Boolean = false.also { state.sayFrom(station, text, isSlowing = false) }
         if (ship.drive == 0) return no(NO_DRIVE)
         if (cockpit.hands != cockpit.handsWanted) return no(NO_CREW)
         if (!berths.openDoor(station, ship.number)) return no(WAIT)

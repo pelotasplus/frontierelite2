@@ -8,12 +8,25 @@ import dev.pelotasplus.frontier.draw.view.World
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.galaxy.takeModel
 import dev.pelotasplus.frontier.numbers.Numbers
+import dev.pelotasplus.frontier.texts.Argument
 import dev.pelotasplus.frontier.texts.Names
 import dev.pelotasplus.frontier.texts.Texts
 import dev.pelotasplus.frontier.texts.Values
 
-/** A text of the game with its values and who [sender] is: a message, or with [isBelow] a line under the page that is open. After our end nobody hears it. */
-class Said(val text: Int, val isBelow: Boolean, val values: Values = Values(), val sender: ByteArray? = null, val isHeard: Boolean = true)
+/**
+ * A text of the game with its values and who [sender] is: a message, or with [isBelow] a line under the page that is open. After our
+ * end nobody hears it. The [kind] tells how it is shown: below 0 it is nobody's, bit 0 says that the text names who speaks.
+ */
+class Said(
+    val text: Int, val isBelow: Boolean, val values: Values = Values(), val sender: ByteArray? = null, val isHeard: Boolean = true,
+    val kind: Int = if (sender == null) NOBODY else SOMEBODY,
+) {
+    companion object {
+        const val NOBODY = -1
+        const val SOMEBODY = 0
+        const val FEDERATION = 0x39
+    }
+}
 
 /** What the rules know of the game besides the [world]: the flags and slots of the things, and what is said to the player. */
 class State(val program: Program, val world: World) {
@@ -104,6 +117,14 @@ class State(val program: Program, val world: World) {
 
     internal fun mass(model: Int) = flightWord(model, 6)
 
+    /** The same for any number, as the original reads it: one that is no model leads anywhere in the segment. */
+    internal fun massOfAny(number: Int): Int {
+        val models = program["seg_42aa"]
+        fun word(at: Int) = (at and 0xFFFF).let { if (it <= models.size - 2) models.u16(it) else 0 }
+        val head = MODELS + word(MODELS + number)
+        return word(head + word(head + FLIGHT) + 6)
+    }
+
     /** Only a ship has numbers to fly by; nothing else can be hurt. */
     internal fun isShip(model: Int) = shapes[ModelTable.GAME, model].headWord(FLIGHT) != 0
 
@@ -158,10 +179,17 @@ class State(val program: Program, val world: World) {
     // --------------------------------------------------------------- messages
 
     /** Entry 7 of module 12: a message to the player. It ends the fast time, except in hyperspace; a few of them do not. */
-    fun say(text: Int, isSlowing: Boolean = true, values: Values = Values(), sender: ByteArray? = null) {
+    fun say(
+        text: Int, isSlowing: Boolean = true, values: Values = Values(), sender: ByteArray? = null,
+        kind: Int = if (sender == null) Said.NOBODY else Said.SOMEBODY,
+    ) {
         if (isSlowing && world.state != Doing.JUMPING) normalSpeed()
-        said.addLast(Said(text, false, values, sender, world.state != Doing.GONE))
+        said.addLast(Said(text, false, values, sender, world.state != Doing.GONE, kind))
     }
+
+    /** The same from a station or a ship: the third value is the seed of its looks. */
+    internal fun sayFrom(who: SpaceObject, text: Int, isSlowing: Boolean = true, b: Int? = null, e: Int? = null) =
+        say(text, isSlowing, Values(b = b, c = who.seed.rotateLeft(16), e = e?.let { Argument(it) }), who.name)
 
     /** el2m10:0b4f: time goes at its normal pace again. */
     fun normalSpeed() = time.normal()
@@ -173,6 +201,7 @@ class State(val program: Program, val world: World) {
         const val PASSING = 0x20
         private const val NUMBER = 0x5D
         internal const val FLIGHT = 0x1C
+        private const val MODELS = 4
 
         /** From, and how many bytes, in the data segment. */
         private val PARTS = listOf(0x380 to 0x400, 0x1F78 to 0x1008, 0x4600 to 0x1600, 0x8700 to 0x400, 0x2F80 to 0x1680)

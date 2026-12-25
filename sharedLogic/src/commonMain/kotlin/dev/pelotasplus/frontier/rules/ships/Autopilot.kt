@@ -101,7 +101,7 @@ class Autopilot(
             laws.limited(ship, course.push)
             return courses.turnTowards(ship)
         }
-        if (state.isOurs(ship.goal)) state.say(HERE_IT_IS)
+        if (state.isOurs(ship.goal)) state.sayFrom(ship, HERE_IT_IS, e = ship.bounty)
         ship.order = Order.FOLLOW
     }
 

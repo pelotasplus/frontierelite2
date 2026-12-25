@@ -1,6 +1,6 @@
 package dev.pelotasplus.frontier
 
-import dev.pelotasplus.frontier.draw.Colours
+import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.game.MainLoop
 import dev.pelotasplus.frontier.game.Rules
 import dev.pelotasplus.frontier.game.Screens
@@ -26,6 +26,8 @@ class Flown(private val course: Course, private val draws: Boolean = false) {
 
     val state = State.of(Original.program)
     val rules = Rules(state, Recorded.scenery)
+    private val instruments = Instruments(state)
+    private val on = Framebuffer()
     private val loop = MainLoop(rules, NoScreens)
     private val theirs = State.of(Original.program)
     private val scratch = course.ranges("scratch")
@@ -101,6 +103,7 @@ class Flown(private val course: Course, private val draws: Boolean = false) {
                 take(listOf(CAMERA))
                 colours.free()
                 Recorded.scenery.views.build(state.world, state = scene)
+                instruments.panel.pass(on)
             }
         })
         if (draws) compare(pass)
@@ -108,6 +111,10 @@ class Flown(private val course: Course, private val draws: Boolean = false) {
         differences(pass.drawn, pass.left[1]).let { if (it.isNotEmpty()) return "drawn: $it" }
         take(words)
         loop.slow()
+        if (draws) {
+            colours.settle()
+            instruments.over.draw(on)
+        }
         if (loop.after() || isOver) return "the game ended"
         rules.ourShip.showSpeed()
         theirs.load(pass.next)
@@ -167,18 +174,11 @@ class FlightsTest {
     @Test fun everyJumpFlown() = all((1..6).map { "jump$it" }, 16, 396)
 
     /**
-     * The view drawn by us leaves the same dice, light and marks. Only the places among the stars that the cockpit asks for,
-     * the ship's and its target's, are not there yet.
+     * The view and the cockpit drawn by us leave the same dice, light and marks, and the same places among the stars.
      */
     @Test fun theDrawingThrowsTheSameDice() {
         val names = (1..15).map { "fly$it" } + (1..6).map { "jump$it" }
         val otherwise = names.flatMap { name -> Reference.courses(name).flatMap { course -> Flown(course, draws = true).also { it.fly() }.otherwise } }
-        val wrong = otherwise.filter { said -> PLACE.replace(said.substringAfter("["), "").isNotBlank() }
-        assertTrue(wrong.isEmpty(), "${wrong.size}\n" + wrong.take(8).joinToString("\n") { it.take(300) })
-        assertEquals(61, otherwise.size)
-    }
-
-    private companion object {
-        val PLACE = Regex("""thing \w+h \+ (1[3-9a-f]|2[0-9ab])h: \w+, not \w+(, |])""")
+        assertTrue(otherwise.isEmpty(), "${otherwise.size}\n" + otherwise.take(8).joinToString("\n") { it.take(300) })
     }
 }

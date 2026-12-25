@@ -48,7 +48,7 @@ class Berths(private val state: State) {
     /** el2m07:17bf: may it dock? */
     fun clearance(ship: SpaceObject, station: SpaceObject): Berth? {
         val isOurs = state.isOurs(ship.number)
-        fun say(text: Int) { if (isOurs) state.say(text) }
+        fun say(text: Int) { if (isOurs) state.sayFrom(station, text, b = state.world.pad + 1) }
         if (isOurs && (state.law.fine.toUInt() >= MOST_FINE || state.law.trust == 0)) return null.also { say(REFUSED) }
         if (!openDoor(station, ship.number)) return null.also { say(DOOR_BUSY) }
         val berth = reserve(ship.number, station)
@@ -100,7 +100,7 @@ class Berths(private val state: State) {
                 val who = station.u8(TURN)
                 if (state.isOurs(who)) {
                     if (state.world.state == Doing.AUTOPILOT) station.order = Order.START
-                    state.say(TOO_LATE)
+                    state.sayFrom(station, TOO_LATE)
                 }
                 leave(station, who)
             }

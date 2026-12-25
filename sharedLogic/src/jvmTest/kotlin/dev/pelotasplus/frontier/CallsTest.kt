@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier
 
+import dev.pelotasplus.frontier.rules.State
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -64,4 +65,38 @@ class CallsTest {
     @Test fun everyArrival() = of("jumps", "arrive", 297)
 
     @Test fun everyTraffic() = of("jumps", "ordinary", 255)
+
+    /** The recordings have only the numbers of the texts. That the values are right is seen by what happened. */
+    @Test fun aMessageTellsWhatHappened() {
+        val names = mapOf(0x10 to 0x987B, 0x12 to 0x987C, 0x13 to 0x987F, 0x14 to 0x9885, 0x15 to 0x9880, 0x16 to 0x987E, 0x1C to 0x988B, 0x1F to 0x988F, 0x00 to 0x987A)
+        val before = State.of(Original.program)
+        val now = performer.state
+        val met = HashMap<Int, Int>()
+        performer.hears = { said, snapshot ->
+            before.load(snapshot)
+            val ship = now.world.ship
+            val (a, b, c) = said.values.let { listOf(it.a, it.b, it.c) }
+            val isKnown = when (said.text) {
+                // A tonne of rubbish becomes one of rubbish.
+                0x98B1 -> (a!! - 0x8E00).let { good -> if (good != 30) assertEquals(before.hold.goods[good] - 1, now.hold.goods[good]); good != 30 }
+                0x98B2, 0x98B6 -> {
+                    val bit = (before.things[ship].i32(0x9E) xor now.things[ship].i32(0x9E)).countTrailingZeroBits()
+                    names[bit]?.let { assertEquals(it, a) } != null
+                }
+                0x98B4 -> { assertEquals(0, now.things[ship].u16(0x92 + 2 * (a!! - 0x9997))); true }
+                0x98A3 -> {
+                    assertEquals(now.world.pad + 1, b)
+                    val station = now.things.single { it.name.contentEquals(said.sender) && it.i32(0x76).rotateLeft(16) == c }
+                    assertEquals(ship, station.u8(0xA6 + now.world.pad))
+                    true
+                }
+                0x8635 -> { assertEquals(before.career.money + 10 * (c!! and 0xFFFF), now.career.money); true }
+                else -> false
+            }
+            if (isKnown) met.merge(said.text, 1, Int::plus)
+        }
+        for (set in listOf("damage", "passes", "asked")) Reference.calls(set).let { performer.wrong(it) }
+        performer.hears = { _, _ -> }
+        assertEquals(setOf(0x98B1, 0x98B2, 0x98B4, 0x98B6, 0x98A3, 0x8635), met.keys)
+    }
 }

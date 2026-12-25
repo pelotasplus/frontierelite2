@@ -4,6 +4,7 @@ import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.flight.Contact
 import dev.pelotasplus.frontier.rules.flight.Laws
+import dev.pelotasplus.frontier.texts.Values
 
 /** What nobody steers: smoke, dust, stones, tufts on the ground, the cloud of an end, and cargo. */
 class Loose(private val state: State, private val laws: Laws, private val contact: Contact, private val upkeep: Upkeep, private val endings: Endings) {
@@ -103,7 +104,7 @@ class Loose(private val state: State, private val laws: Laws, private val contac
         val hold = state.hold
         if (hold.used >= hold.room) return false
         if (thing.model == CARGO) {
-            state.say(TAKEN_IN)
+            state.say(TAKEN_IN, values = Values(a = Damage.GOODS + thing.u16(0x74)))
             hold.used++
             hold.add(thing.u16(0x74), 1)
             state.events(CARGO_CAME, thing)
