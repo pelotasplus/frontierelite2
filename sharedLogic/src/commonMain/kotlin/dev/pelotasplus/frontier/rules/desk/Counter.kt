@@ -47,12 +47,12 @@ class Counter(val state: State) {
         words.page = Desk.ANSWERS
     }
 
-    /** el2m07:15a4: the market of the port; for one that is not in the list what lies behind the first unused record. */
-    fun record(): Port {
-        val number = here.number
-        val n = (0..state.ports.count).firstOrNull { state.ports.slot(it) == number } ?: (state.ports.count + 1)
-        return state.ports.at(n).also { words.port = it.at }
-    }
+    /** el2m07:15a4: the market of a port; for one that is not in the list what lies behind the first unused record. */
+    fun recordOf(station: SpaceObject): Port =
+        state.ports.at((0..state.ports.count).firstOrNull { state.ports.slot(it) == station.number } ?: (state.ports.count + 1))
+
+    /** Of the one we are in. */
+    fun record(): Port = recordOf(here).also { words.port = it.at }
 
     /** The one that was looked up last. */
     val port get() = Port(state.world.data, words.port)

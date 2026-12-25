@@ -57,9 +57,10 @@ class Rules(val state: State, val scenery: Scenery) {
     internal val turner = PageTurner(state)
     private val counter = Counter(state)
     private val police = PoliceDesk(counter, trade)
+    val radio = Radio(counter, trade, orders)
     val desk = Desk(
         counter,
-        Trading(counter, trade, ports, police).talks + YardTalk(counter, trade, yard).talks + Board(counter, trade).talks + police.talks +
+        Trading(counter, trade, ports, police).talks + YardTalk(counter, trade, yard).talks + Board(counter, trade).talks + police.talks + radio.talks +
             (Desk.LAUNCH to Talk { _, _, _ -> if (orders.mayStart()) counter.isOver = true }),
         says = {
             messages.put()
@@ -78,6 +79,7 @@ class Rules(val state: State, val scenery: Scenery) {
         }
 
     init {
+        radio.choose = desk::choose
         turner.whenClosed(Desk.MODULE, desk::close)
         endings.lost = stages
         stages.jumps = jumps

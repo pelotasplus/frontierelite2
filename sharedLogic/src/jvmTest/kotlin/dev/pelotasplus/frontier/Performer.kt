@@ -69,7 +69,7 @@ class Performer {
         isReal = call.call in REAL
         areTold = call.call !in NOTED
         val gives = try {
-            if (isAsked(call)) askToDock(call, call.after.over(before)) else perform(call.call, call.args)
+            perform(call.call, call.args)
         } catch (e: NotYet) {
             heldBack += call
             wanted.merge(e.message.orEmpty(), 1, Int::plus)
@@ -79,9 +79,14 @@ class Performer {
         } catch (e: IndexOutOfBoundsException) {
             return@mapNotNull "$call: ${e.stackTraceToString().take(600)}"
         }
+        if (call.call == "walk" && PIRACY in offences) {
+            heldBack += call
+            wanted.merge("offence", 1, Int::plus)
+            return@mapNotNull null
+        }
         val told = mapOf("gives" to gives, "said" to state.said.map { it.text.toLong() }, "hurts" to hurts, "offences" to offences, "events" to events)
-        val found = differences(state.snapshot(), call.after.over(before), set.skipped + call.left + if (isAsked(call)) RADIO else if (call.call == "walk" && offences.isNotEmpty()) NOTED_OFFENCE else emptyList()) +
-            call.told.filterKeys { (!isAsked(call) || it != "gives") && (call.call != "walk" || it != "offences") }.mapNotNull { (key, value) -> if (told[key] == value) null else "$key ${told[key]}, not $value" }
+        val found = differences(state.snapshot(), call.after.over(before), set.skipped + call.left + if (call.call == "walk" && offences.isNotEmpty()) NOTED_OFFENCE else emptyList()) +
+            call.told.filterKeys { call.call != "walk" || it != "offences" }.mapNotNull { (key, value) -> if (told[key] == value) null else "$key ${told[key]}, not $value" }
         // Every message can be read: it has the values that its text asks for.
         if (call.call == "walk" && offences.isNotEmpty()) noted++
         for (said in state.said) {
@@ -91,10 +96,8 @@ class Performer {
         if (found.isEmpty()) null else "$call: ${found.take(6).joinToString("; ")}"
     }
 
-    private fun isAsked(call: Call) = call.call == "walk" && call.args[0] as Boolean
-
-    /** A visit to a port: what was chosen, what was said to it, and whether the game was over. */
-    private fun visit(asked: IntArray, steps: List<*>): Any {
+    /** A visit to a port, or a talk by radio: what was chosen, what was said to it, and whether the game was over. */
+    private fun visit(isByRadio: Boolean, asked: IntArray, steps: List<*>): Any {
         val told = ArrayList<Any>()
         fun tell(what: Int) {
             val (below, others) = state.said.partition { it.isBelow }
@@ -104,7 +107,7 @@ class Performer {
         }
         state.law.question = Question(asked[0], asked[1], asked[2])
         rules.desk.isOver = false
-        rules.desk.open()
+        if (isByRadio) rules.radio.open() else rules.desk.open()
         tell(0)
         for (step in steps) {
             val how = (step as List<*>)[0]
@@ -116,6 +119,7 @@ class Performer {
                 "back" -> rules.desk.back()
                 "again" -> rules.desk.again()
                 "new_day" -> rules.market.newDay()
+                "radio_passes" -> rules.radio.pass(what[0])
                 "key" -> rules.desk.key(what[0], 0xFFFF)
                 "letter" -> if (!rules.desk.key(what[0])) {
                     // Slot 01c0: the key waits for others.
@@ -127,18 +131,6 @@ class Performer {
             tell(text)
         }
         return listOf(told, rules.desk.isOver)
-    }
-
-    /** The radio itself comes in step 4: which station was chosen is read from the rows that it left. */
-    private fun askToDock(call: Call, after: ByteArray): Any? {
-        val step = (call.args[2] as List<*>).single() as List<*>
-        val row = (step[1] as Long).toInt() - if (step[0] == "choose") 0 else '1'.code
-        state.load(after)
-        val station by state.world.pointer(ROWS + ROW * row + WHO)
-        val slot = checkNotNull(station).slot
-        state.load(call.before.over(checkNotNull(base)))
-        rules.orders.askToDock(state.things[slot])
-        return null
     }
 
     private var base: ByteArray? = null
@@ -220,7 +212,7 @@ class Performer {
             "exchange" -> yard.exchange(Port(state.world.data, int(0)), int(1), int(2)).toLong()
             "jettison" -> { cargo.jettison(int(0)); written() }
             "refuel" -> { cargo.refuel(); written() }
-            "walk" -> visit(ints(1), args[2] as List<*>)
+            "walk" -> visit(args[0] as Boolean, ints(1), args[2] as List<*>)
             else -> error("No call $name")
         } }
     }
@@ -235,12 +227,9 @@ class Performer {
     companion object {
         private val REAL = setOf("hurt", "hit", "acts", "moves", "lost", "remains")
         private val NOTED = setOf("stage", "order", "may_start", "walk", "jettison")
-        private const val ROWS = 0x46CF
-        private const val ROW = 24
-        private const val WHO = 20
+        /** UNTIL STEP 5: a station that is told to surrender calls the police, when somebody sees it. */
+        private const val PIRACY = 0x0AL
 
-        /** What the radio writes besides: that it is open, its rows, its time, how many rows there are, and the button that was held. */
-        private val RADIO = listOf(0x3FD..0x3FD, ROWS..<ROWS + 46 * ROW, 0x4B2B..0x4B32, 0x4B37..0x4B38)
         /** UNTIL STEP 5: an offence is not written down: its points, its kind and the station. */
         private val NOTED_OFFENCE = listOf(0x20E7..0x20EC, 0x516B..0x5174)
         private const val POOL = 0x74 + 0x60 + 114 * 286

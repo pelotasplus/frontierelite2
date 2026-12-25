@@ -1,7 +1,8 @@
 package dev.pelotasplus.frontier.rules.desk
 
-import dev.pelotasplus.frontier.rules.Question
 import dev.pelotasplus.frontier.numbers.s16
+import dev.pelotasplus.frontier.rules.Doing
+import dev.pelotasplus.frontier.rules.Question
 
 /**
  * The desk of a port (el2m12): a page of rows, and what choosing one leads to. [talks] are found by the text of the row; one that is
@@ -36,6 +37,13 @@ class Desk(private val counter: Counter, private val talks: Map<Int, Talk>, priv
             counter.tell(WHICH_SERVICE)
         }
         words.page = SERVICES
+    }
+
+    /** el2m12:0c14: in a berth or on the ground of a port the desk; elsewhere yes: the radio is wanted. */
+    fun call(): Boolean {
+        val isInPort = state.world.state == Doing.BERTHED || state.world.state == Doing.IN_BERTH
+        if (isInPort) open()
+        return !isInPort
     }
 
     /** el2m12:0bb4: another screen comes. */

@@ -33,6 +33,8 @@ class DeskWords(data: Fields) {
     var firstAdvert by data.s16(0x4BE7)
     /** DS:03fc: the desk is open, and DS:4622: a letter for the policeman was given. */
     var isOpen by data.flag(0x3FC)
+    /** DS:03fd: the radio is open. */
+    var isRadioOn by data.bit(0x3FD, 0)
     var isAnswered by data.flag(0x4622)
 
     /** The ship that is looked at. DS:4b67: its model, 4c01 its number plate as a seed, 4bf3 where it stands, 4c19 how fast it can be turned. */
