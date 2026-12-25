@@ -4,7 +4,7 @@
 
     <!-- As a game it may insist on landscape on tablets too; Android 16 ignores that for other apps. -->
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:appCategory="game"
         android:label="Frontier: Elite II"
         android:supportsRtl="true"
