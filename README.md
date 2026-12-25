@@ -63,11 +63,14 @@ frontier.reference.dir=...
 
 ## The original's bugs
 
-They stay, each marked `ORIGINAL BUG` in the code, since the game is what it is with them. Two are ended safely, because
-the original hangs there for good:
+They stay, each marked `ORIGINAL BUG` in the code, since the game is what it is with them. Some are ended safely, because
+the original hangs or crashes there:
 
 - a star heavier than the last class of its table (Beta Lyrae) takes that last class;
-- a star whose bodies would start at distance 0 (Edexphi) gets no more of them.
+- a star whose bodies would start at distance 0 (Edexphi) gets no more of them;
+- a surface with every corner behind the eye is not drawn (`Surfaces.kt`);
+- an outline that crosses a row of the screen more than ten times loses the crossings after that (`Outline.kt`);
+- a model with a step, a point or a model in it that does not exist ends there (`Models.kt`).
 
 ## Credits
 
