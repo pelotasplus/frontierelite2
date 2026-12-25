@@ -37,7 +37,7 @@ class Berths(private val state: State) {
         return station.outwards(code.s16(list), code.s16(list + 2), code.s16(list + 4)).let { out -> IntArray(3) { out[it] shr 6 } }
     }
 
-    private fun reserve(ship: Int, station: SpaceObject): Berth? {
+    internal fun reserve(ship: Int, station: SpaceObject): Berth? {
         val berth = find(station, ship) ?: return null
         val isNew = station.u8(WHO + berth) != ship
         take(station, ship)

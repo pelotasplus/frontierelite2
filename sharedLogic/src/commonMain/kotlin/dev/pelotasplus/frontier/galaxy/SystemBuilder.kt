@@ -584,7 +584,7 @@ class SystemBuilder(program: Program, private val numbers: Numbers, private val 
             set(33, orbital, 1)
             val untouched = if (byHand) intArrayOf(8, 9, 12, 13, 30, 31) else if (before < 0) intArrayOf(8, 9) else IntArray(0)
             for (i in untouched) state[i] = old.state.getOrElse(i) { 0 }
-            return StarSystem(list, state, next / Body.SIZE)
+            return StarSystem(list, state, next / Body.SIZE, if (byHand) null else intArrayOf(a, b))
         }
 
         private fun isStar(mass: Int) = mass.toUInt() >= STAR

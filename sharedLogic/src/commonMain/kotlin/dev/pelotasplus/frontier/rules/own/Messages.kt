@@ -6,9 +6,8 @@ import dev.pelotasplus.frontier.rules.*
 class Messages(private val state: State, private val middle: Middle) {
     private val panel = state.panel
 
-    /** DS:4b0b: what is left of its time, and DS:4b0f: the text. */
+    /** DS:4b0b: what is left of its time. */
     internal var left by state.data.i32(0x4B0B)
-    private var text by state.data.u16(0x4B0F)
     /** DS:4b75: 28 for each that waits, and DS:4b77: their texts, each at the start of its 28 bytes. */
     private var waiting by state.data.u16(0x4B75)
     private val queue = state.data.words(0x4B77, 5 * ONE / 2)
@@ -16,14 +15,14 @@ class Messages(private val state: State, private val middle: Middle) {
     private val kept = ArrayDeque<Said>()
 
     /** The number of the text that is shown. */
-    val shown: Int? get() = if (panel.hasMessage && !panel.isMessageHidden) text else null
+    val shown: Int? get() = if (panel.hasMessage && !panel.isMessageHidden) panel.messageText else null
 
     /** The same with its values and who says it. */
     val message: Said? get() = shown?.let { number -> kept.firstOrNull()?.takeIf { it.text == number } ?: Said(number, false) }
 
     private fun show(what: Int) {
         left = LASTS
-        text = what
+        panel.messageText = what
         middle.message()
     }
 
@@ -66,7 +65,7 @@ class Messages(private val state: State, private val middle: Middle) {
             return false
         }
         kept.clear()
-        text = 0
+        panel.messageText = 0
         panel.hasMessage = false
         return ended()
     }

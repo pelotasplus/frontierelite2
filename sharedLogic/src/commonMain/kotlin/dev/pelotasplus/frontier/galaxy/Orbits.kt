@@ -148,20 +148,21 @@ class Orbits(private val program: Program, private val numbers: Numbers) {
 
     private fun shifted(value: Int, exponent: Int): Long = (value.toLong() shl 32) shr (0x3E - exponent).coerceIn(0, 63)
 
-    /** Puts the object on its orbit: a circle of 4,096 straight lines (el2math3:258f). */
-    private fun toOrbit(it: SpaceObject) {
-        val angle = (it.angle shr 32).toInt()
+    /** A place on a circle of 4,096 straight lines around the middle, and the step to the next of them (el2math3:258f). */
+    internal fun around(tilt: Int, angle: Int, axis: Int, exponent: Int): Pair<LongArray, IntArray> {
         val point = angle ushr 16 and 0xFFF0
-        val here = numbers.direction(it.u16(0x9C), point)
-        val next = numbers.direction(it.u16(0x9C), point + 16)
-        val axis = it.s16(0x86)
-        val exponent = it.s16(0x88)
+        val here = numbers.direction(tilt, point)
+        val next = numbers.direction(tilt, point + 16)
         val step = IntArray(3) { i -> signed(next[i] - here[i]) }
         val part = low(angle ushr 4) * axis shr 16
+        return LongArray(3) { i -> shifted(step[i] * part + here[i] * axis, exponent) } to step
+    }
+
+    /** Puts the object on its orbit. */
+    private fun toOrbit(it: SpaceObject) {
+        val (place, step) = around(it.u16(0x9C), (it.angle shr 32).toInt(), it.s16(0x86), it.s16(0x88))
         it.put16s(0x8A, step)
-        it.x = shifted(step[0] * part + here[0] * axis, exponent)
-        it.y = shifted(step[1] * part + here[1] * axis, exponent)
-        it.z = shifted(step[2] * part + here[2] * axis, exponent)
+        it.putPlaces(0x2C, place)
     }
 
     /** Goes [by] points of 2 to the power 28 along the straight line, without looking where that began (el2math3:26be). */

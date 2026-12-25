@@ -110,6 +110,7 @@ class PanelWords(data: Fields) {
     var jumpChosen by data.u8(0x2176)
     /** DS:03fd: a message is shown, and DS:4b35: something else hides it. */
     var hasMessage by data.bit(0x3FD, 1)
+    var messageText by data.u16(0x4B0F)
     var isMessageHidden by data.bit(0x4B35, 0)
 }
 
@@ -119,4 +120,9 @@ class Career(data: Fields) {
     var money by data.i32(0x2093)
     /** DS:20ed: a rank for each 65,536. */
     var score by data.i32(0x20ED)
+    /** DS:20f1 and 20f3: what we did for the forces of the Federation and of the Empire. */
+    var forFederation by data.u16(0x20F1)
+    var forEmpire by data.u16(0x20F3)
+    /** DS:515f: which permits we have. */
+    var permits by data.i32(0x515F)
 }

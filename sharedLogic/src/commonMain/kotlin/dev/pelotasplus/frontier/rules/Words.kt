@@ -1,6 +1,7 @@
 package dev.pelotasplus.frontier.rules
 
 import dev.pelotasplus.frontier.data.Fields
+import kotlin.reflect.KProperty
 
 /** What our ship carries, in tonnes. */
 class Hold(data: Fields) {
@@ -46,8 +47,44 @@ class Here(data: Fields) {
     var x by data.i32(0x215D)
     var y by data.i32(0x2161)
     var z by data.i32(0x2165)
-    /** DS:2241: how many live here, as a power of two and more. */
-    var people by data.s16(0x2241)
+    /** What is known of the people here, as [dev.pelotasplus.frontier.galaxy.Known] has it: DS:2239 how many, from 0 to 9, 2241 the same as finer steps, 223b how hard life is. */
+    var people by data.u16(0x2239)
+    var population by data.s16(0x2241)
+    var hardship by data.u16(0x223B)
+    var pirates by data.s16(0x223D)
+    var trade by data.s16(0x223F)
+    var police by data.s16(0x4613)
+    /** DS:4615: how many stations are in space. */
+    var stations by data.u16(0x4615)
+}
+
+/** The star that is chosen for a jump. */
+class Goal(data: Fields) {
+    var star by data.i32(0x2189)
+    /** DS:2169: its place, as in [Here]. */
+    var x by data.i32(0x2169)
+    var y by data.i32(0x216D)
+    var z by data.i32(0x2171)
+    /** DS:2179: how far it is, in hundredths of a light year, and DS:2195: how many tonnes of fuel that takes; the top bit when there are not so many. */
+    var away by data.i32(0x2179)
+    var needs by data.u16(0x2195)
+    var variant by data.u8(0x2177)
+    var kind by data.u8(0x2178)
+    var seed by data.i32(0x2181)
+    var mass by data.i32(0x2185)
+    var description by data.u16(0x218D)
+    var story by data.u16(0x218F)
+    var population by data.u8(0x2192)
+}
+
+/** A jump that is on its way, and the map of the orbits after it. */
+class Travel(data: Fields) {
+    /** DS:53a1 and 2101: how far, and to which star. */
+    var distance by data.u16(0x53A1)
+    var towards by data.i32(0x2101)
+    /** DS:2211 and 2204: how far the map of the orbits looks, and at which body. */
+    var orbitMapAway by data.i32(0x2211)
+    var orbitMapBody by data.u8(0x2204)
 }
 
 /** What the law has against us. */
@@ -79,18 +116,57 @@ class Notes(data: Fields) {
     var isInAFight by data.bit(0x4651, 1)
 }
 
-/** DS:2247: the places to dock at in this system. */
+/** DS:2247: the places to dock at in this system, 18 at most, and behind them one more record that all others share. */
 class PortList(private val bytes: ByteArray) {
-    private val fields = Fields(bytes)
-    var count by fields.u16(0x2247)
+    var count by Fields(bytes).u16(0x2247)
 
-    fun at(n: Int) = FIRST + SIZE * n
-    fun slot(n: Int) = bytes[at(n) + SLOT].toInt() and 0xFF
+    fun at(n: Int) = Port(bytes, FIRST + SIZE * n)
+    fun slot(n: Int) = at(n).slot
+
+    /** All that are in the list. */
+    val all get() = List(count) { at(it) }
 
     companion object {
+        const val MOST = 18
         const val SIZE = 0x1DA
-        private const val FIRST = 0x224D
-        private const val SLOT = 0x7C
+        const val FIRST = 0x224D
+    }
+}
+
+/** One of them, a view of its bytes from [at] on. */
+class Port(private val bytes: ByteArray, val at: Int) {
+    internal fun u8(place: Int) = bytes[at + place].toInt() and 0xFF
+    internal fun u16(place: Int) = u8(place) or (u8(place + 1) shl 8)
+    internal fun put8(place: Int, value: Int) { bytes[at + place] = value.toByte() }
+    internal fun put16(place: Int, value: Int) { put8(place, value); put8(place + 1, value shr 8) }
+    internal fun put32(place: Int, value: Int) { put16(place, value); put16(place + 2, value shr 16) }
+
+    /** The thing it is. */
+    var slot by Byte8(0x7C)
+    /** Which of the rare advertisements it has already; and bit 4 in space. */
+    var marks by Byte8(0x7D)
+    var adverts by Word16(0x19E)
+    var shipsForSale by Word16(0x1D8)
+
+    fun stock(good: Int) = u16(4 * good).toShort().toInt()
+    fun price(good: Int) = u16(4 * good + 2).toShort().toInt()
+    fun trades(good: Int, price: Int, stock: Int) {
+        put16(4 * good + 2, price)
+        put16(4 * good, stock)
+    }
+
+    private class Byte8(private val place: Int) {
+        operator fun getValue(of: Port, name: KProperty<*>) = of.u8(place)
+        operator fun setValue(of: Port, name: KProperty<*>, value: Int) = of.put8(place, value)
+    }
+
+    private class Word16(private val place: Int) {
+        operator fun getValue(of: Port, name: KProperty<*>) = of.u16(place)
+        operator fun setValue(of: Port, name: KProperty<*>, value: Int) = of.put16(place, value)
+    }
+
+    companion object {
+        const val IN_SPACE = 0x10
     }
 }
 

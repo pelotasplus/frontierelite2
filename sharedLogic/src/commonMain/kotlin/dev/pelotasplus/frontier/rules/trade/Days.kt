@@ -4,14 +4,18 @@ import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.texts.Values
 
 /** Fees, fines and prison (el2m12, el2m16): what a port and its law want of us from day to day. */
-class Days(private val state: State) {
+class Days(private val state: State, private val ports: Ports) {
     private val law = state.law
+    private val manual = state.program["el2m15"]
+
+    /** UNTIL STEP 5: who cannot pay is not fined, for nothing can be earned yet and a fine ends in prison. */
+    var isPeaceful = false
 
     /** DS:4b3d and 4b41: who is seen on the page of the prison. */
     private var face by state.data.i32(0x4B3D)
     private var faceKind by state.data.u16(0x4B41)
 
-    private fun rate(rates: IntArray): Int = LEVELS.indexOfFirst { state.here.people < it }.let { rates[if (it < 0) rates.size - 1 else it] }
+    private fun rate(rates: IntArray): Int = LEVELS.indexOfFirst { state.here.population < it }.let { rates[if (it < 0) rates.size - 1 else it] }
 
     /** Whether there was money for it. */
     private fun isPaid(fee: Int): Boolean {
@@ -27,8 +31,21 @@ class Days(private val state: State) {
     fun docked() {
         val fee = rate(LANDING)
         if (isPaid(fee)) return letter(LANDING_PAID, fee)
+        if (isPeaceful) return
         (law.fine + fee).let { if (it >= 0) law.fine = it }
         letter(LANDING_FINED, fee)
+    }
+
+    /** DS:2016: the letter that the question about the manual wants. */
+    private var letter by state.data.u8(0x2016)
+
+    /** el2m15:071e and 0798, event 5: the hold is looked through now and then, and a question about the manual is chosen, which the app never asks. */
+    fun search() {
+        if (state.dice.raw() and 7 < state.here.police) {
+            val found = (0..30).filter { ports.code(it) and Ports.ILLEGAL != 0 }.sumOf { state.hold.goods[it] } and 0xFFFF
+            if (found != 0) state.offences(FORBIDDEN_GOODS, state.world.station)
+        }
+        letter = manual.u8(QUESTIONS + 4 * state.dice.below(300) + 3) + 0x41
     }
 
     /** el2m12:082b, event 0fh: a night in a berth. Yes is prison, for an old fine. */
@@ -37,7 +54,7 @@ class Days(private val state: State) {
         if (law.fine != 0) return prison()
         val fee = rate(BERTH)
         if (isPaid(fee)) letter(BERTH_PAID, fee)
-        else {
+        else if (!isPeaceful) {
             law.fine += fee
             letter(BERTH_FINED, fee)
         }
@@ -68,6 +85,8 @@ class Days(private val state: State) {
         const val LANDING_FINED = 0x993E
         const val BERTH_FINED = 0x993F
         const val BERTH_PAID = 0x9940
+        const val FORBIDDEN_GOODS = 7
+        const val QUESTIONS = 0x211
         const val MOST_YEARS = 0x2AC6
         const val A_YEAR = 0x16D
     }

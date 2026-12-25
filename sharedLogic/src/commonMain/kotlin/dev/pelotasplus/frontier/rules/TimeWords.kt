@@ -15,6 +15,11 @@ class TimeWords(private val state: State) {
     /** DS:2009: how many things may be dropped when there is no room. */
     var passing by state.data.s16(0x2009)
 
+    /** DS:1fc9: the clock when all things thought last. */
+    var thoughtAt by state.data.i32(0x1FC9)
+    /** DS:200d: the moment for which something is waited: the arrival of a jump, or the end of a wait in a port. */
+    var due by state.data.i64(0x200D)
+
     fun set(pace: Int, shift: Int) {
         chosen = pace
         chosenShift = shift

@@ -53,7 +53,7 @@ class StateTest {
             val (name, kind, at, count) = NAME.find(line)?.destructured ?: continue
             val place = at.toInt(16)
             val bits = if (kind == "bit") listOf(8 * place + count.toInt()) else {
-                val size = SIZES.getValue(kind) * if (kind == "words" || kind == "array") count.toInt() else 1
+                val size = SIZES.getValue(kind) * if (kind == "words" || kind == "array" || kind == "longs") count.toInt() else 1
                 8 * place..<8 * (place + size)
             }
             val here = "${file.nameWithoutExtension}.$name"
@@ -65,7 +65,7 @@ class StateTest {
 
     private companion object {
         val SETS = listOf("laws", "hits", "steer", "passes", "jumps", "damage", "market", "board", "ends", "asked")
-        val NAME = Regex("""va[lr] (\w+)(?:: \w+)? (?:by (?:\w+\.)*(?=\w+\()|= (?:\w+\.)*(?=words\())(u8|s8|u16|s16|i32|i64|bit|flag|words|array|pointer)\(0x([0-9A-F]+)(?:, (\d+))?\)""")
-        val SIZES = mapOf("u8" to 1, "s8" to 1, "flag" to 1, "u16" to 2, "s16" to 2, "words" to 2, "array" to 2, "i32" to 4, "pointer" to 4, "i64" to 8)
+        val NAME = Regex("""va[lr] (\w+)(?:: \w+)? (?:by (?:\w+\.)*(?=\w+\()|= (?:\w+\.)*(?=words\(|longs\())(u8|s8|u16|s16|i32|i64|bit|flag|words|array|longs|pointer)\(0x([0-9A-F]+)(?:, (\d+))?\)""")
+        val SIZES = mapOf("u8" to 1, "s8" to 1, "flag" to 1, "u16" to 2, "s16" to 2, "words" to 2, "array" to 2, "i32" to 4, "longs" to 4, "pointer" to 4, "i64" to 8)
     }
 }

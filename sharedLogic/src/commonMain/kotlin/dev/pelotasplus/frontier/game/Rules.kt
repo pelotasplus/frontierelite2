@@ -1,0 +1,66 @@
+package dev.pelotasplus.frontier.game
+
+import dev.pelotasplus.frontier.draw.view.Ray
+import dev.pelotasplus.frontier.draw.view.Scenery
+import dev.pelotasplus.frontier.galaxy.Orbits
+import dev.pelotasplus.frontier.rules.State
+import dev.pelotasplus.frontier.rules.flight.Contact
+import dev.pelotasplus.frontier.rules.flight.Courses
+import dev.pelotasplus.frontier.rules.flight.Hurts
+import dev.pelotasplus.frontier.rules.flight.Laws
+import dev.pelotasplus.frontier.rules.own.*
+import dev.pelotasplus.frontier.rules.ships.*
+import dev.pelotasplus.frontier.rules.trade.*
+import dev.pelotasplus.frontier.rules.travel.*
+
+/** All rules of one game, each given to those that ask it. */
+class Rules(val state: State, val scenery: Scenery) {
+    internal val laws = Laws(state)
+    internal val contact = Contact(state, laws)
+    internal val ray = Ray(state.world, state.numbers, state.shapes)
+    internal val courses = Courses(state, laws, ray)
+    val reach = Reach(state, scenery.galaxy)
+    internal val berths = Berths(state)
+    internal val endings = Endings(state, berths)
+    private val upkeep = Upkeep(state, laws)
+    internal val loose = Loose(state, laws, contact, upkeep, endings)
+    internal val fights = Fights(state, laws, courses, upkeep)
+    internal val ships =
+        Ships(state, laws, courses, contact, Autopilot(state, laws, courses, contact, upkeep, berths, reach, endings), fights, loose)
+    internal val damage = Damage(state, loose, endings)
+    val helm = Helm(state)
+    internal val ourShip = OurShip(
+        state, laws, courses, contact, ray, berths, loose, upkeep, ships, damage, helm, Around(state, laws, contact, ray, berths, loose),
+    )
+    val middle = Middle(state)
+    internal val stages = Stages(state, laws, contact, berths, ourShip, Capsule(state, middle))
+    internal val ports = Ports(state, scenery.galaxy)
+    internal val boards = Boards(state, scenery.galaxy, ports)
+    internal val offers = Offers(state, scenery.galaxy)
+    internal val market = Market(state, ports, boards, offers)
+    internal val days = Days(state, ports)
+    internal val orbits = Orbits(state.program, state.numbers)
+    internal val afar = Afar(state, orbits)
+    internal val traffic = Traffic(state, scenery.galaxy, laws, contact, berths, endings, reach, afar, Shipyard(state, ports))
+    val jumps = Hyperspace(state, scenery, orbits, reach, afar, berths, loose, endings, days)
+    val messages = Messages(state, middle)
+    val orders = Orders(state, berths, ourShip, middle, messages, days)
+    val timeControl = TimeControl(state)
+    val events = Events(state, reach, jumps, market, traffic, days)
+
+    /** UNTIL STEP 5: nobody hunts us, and who cannot pay is not fined. */
+    var isPeaceful = false
+        set(value) {
+            field = value
+            traffic.isPeaceful = value
+            days.isPeaceful = value
+        }
+
+    init {
+        endings.lost = stages
+        stages.jumps = jumps
+        orders.jumps = jumps
+        contact.hurts = Hurts(damage::hurt)
+        state.events = events::send
+    }
+}

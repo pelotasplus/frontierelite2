@@ -68,7 +68,7 @@ class Endings(private val state: State, private val berths: Berths) {
     }
 
     /** el2m11:0d89: one of the places to dock at. */
-    private fun anyPort(): SpaceObject? = state.ports.count.let { if (it == 0) null else state.things[state.ports.slot(state.dice.below(it))] }
+    internal fun anyPort(): SpaceObject? = state.ports.count.let { if (it == 0) null else state.things[state.ports.slot(state.dice.below(it))] }
 
     /**
      * Something was hit [by] the ship in that slot. Another ship dodges when it fights (el2m11:2431), else it turns on the one

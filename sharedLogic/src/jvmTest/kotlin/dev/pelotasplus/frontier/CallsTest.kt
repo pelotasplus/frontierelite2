@@ -54,4 +54,14 @@ class CallsTest {
     @Test fun everyEnd() = Reference.calls("ends").let { set -> check(set, set.cases, 337) }
 
     @Test fun everyAskedDock() = Reference.calls("asked").let { set -> check(set, set.cases, 128) }
+
+    @Test fun everyMarket() = Reference.calls("market").let { set -> check(set, set.cases, 1350) }
+
+    @Test fun everyAdvert() = Reference.calls("board").let { set -> check(set, set.cases, 3600) }
+
+    @Test fun everyJump() = of("jumps", "start", 1580)
+
+    @Test fun everyArrival() = of("jumps", "arrive", 297)
+
+    @Test fun everyTraffic() = of("jumps", "ordinary", 255)
 }

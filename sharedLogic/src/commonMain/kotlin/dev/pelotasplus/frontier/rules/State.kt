@@ -36,6 +36,8 @@ class State(val program: Program, val world: World) {
     val time = TimeWords(this)
     val hold = Hold(data)
     val here = Here(data)
+    val goal = Goal(data)
+    val travel = Travel(data)
     val law = Law(data)
     val notes = Notes(data)
     val ports = PortList(world.data)

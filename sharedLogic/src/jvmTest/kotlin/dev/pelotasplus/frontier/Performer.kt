@@ -1,39 +1,18 @@
 package dev.pelotasplus.frontier
 
-import dev.pelotasplus.frontier.draw.view.Ray
+import dev.pelotasplus.frontier.game.Rules
 import dev.pelotasplus.frontier.galaxy.SpaceObject
+import dev.pelotasplus.frontier.rules.Port
 import dev.pelotasplus.frontier.rules.State
-import dev.pelotasplus.frontier.rules.flight.Contact
-import dev.pelotasplus.frontier.rules.flight.Courses
 import dev.pelotasplus.frontier.rules.flight.Hurts
-import dev.pelotasplus.frontier.rules.flight.Laws
-import dev.pelotasplus.frontier.rules.own.*
-import dev.pelotasplus.frontier.rules.ships.*
-import dev.pelotasplus.frontier.rules.trade.Days
+import dev.pelotasplus.frontier.rules.ships.Weapons
+import dev.pelotasplus.frontier.rules.travel.Afar
+import java.util.Base64
 
 /** Does what a recorded call of the original did, and says what is not the same afterwards. */
 class Performer {
     val state = State.of(Original.program)
-    private val laws = Laws(state)
-    private val contact = Contact(state, laws)
-    private val ray = Ray(state.world, state.numbers, state.shapes)
-    private val courses = Courses(state, laws, ray)
-    private val reach = Reach(state, Recorded.scenery.galaxy)
-    private val berths = Berths(state)
-    private val endings = Endings(state, berths)
-    private val upkeep = Upkeep(state, laws)
-    private val loose = Loose(state, laws, contact, upkeep, endings)
-    private val fights = Fights(state, laws, courses, upkeep)
-    private val ships = Ships(state, laws, courses, contact, Autopilot(state, laws, courses, contact, upkeep, berths, reach, endings), fights, loose)
-    private val damage = Damage(state, loose, endings)
-    private val helm = Helm(state)
-    private val ourShip = OurShip(
-        state, laws, courses, contact, ray, berths, loose, upkeep, ships, damage, helm, Around(state, laws, contact, ray, berths, loose),
-    )
-    private val middle = Middle(state)
-    private val stages = Stages(state, laws, contact, berths, ourShip, Capsule(state, middle))
-    private val days = Days(state)
-    private val orders = Orders(state, berths, ourShip, middle, Messages(state, middle), days)
+    val rules = Rules(state, Recorded.scenery)
     private val hurts = ArrayList<List<Long>>()
     private val offences = ArrayList<Long>()
     private val events = ArrayList<Long>()
@@ -46,31 +25,20 @@ class Performer {
     private class NotYet(what: String) : RuntimeException(what)
 
     init {
-        endings.lost = stages
-        fights.weapons = object : Weapons {
+        rules.fights.weapons = object : Weapons {
             override fun fire(ship: SpaceObject, mounting: Int) = throw NotYet("fire")
             override fun launch(ship: SpaceObject, pylon: Int, at: Int) = throw NotYet("launch")
             override fun disturb(ship: SpaceObject) = throw NotYet("disturb")
             override fun bomb(ship: SpaceObject) = throw NotYet("bomb")
         }
-        val jumps = object : Jumps {
-            override fun start(isForced: Boolean) = throw NotYet("a jump")
-            override fun arrive() = throw NotYet("an arrival")
-        }
-        stages.jumps = jumps
-        orders.jumps = jumps
         state.offences = { number, _ -> offences += number.toLong() }
-        state.events = { number, _ ->
+        state.events = { number, about ->
             events += number.toLong()
-            if (areTold) when (number) {
-                0x12, 0x16, 0x17 -> reach.lookAgain()
-                0x0B -> Unit // Another space: nobody here minds.
-                else -> throw NotYet("event $number")
-            }
+            if (areTold) rules.events.send(number, about)
         }
-        contact.hurts = Hurts { thing, force, by ->
+        rules.contact.hurts = Hurts { thing, force, by ->
             hurts += listOf(thing.slot.toLong(), force.toLong(), by.toLong())
-            !isReal || damage.hurt(thing, force, by)
+            !isReal || rules.damage.hurt(thing, force, by)
         }
     }
 
@@ -116,7 +84,7 @@ class Performer {
         val station by state.world.pointer(ROWS + ROW * row + WHO)
         val slot = checkNotNull(station).slot
         state.load(call.before.over(checkNotNull(base)))
-        orders.askToDock(state.things[slot])
+        rules.orders.askToDock(state.things[slot])
         return null
     }
 
@@ -129,7 +97,7 @@ class Performer {
         fun ints(n: Int) = (args[n] as List<*>).map { (it as Long).toInt() }.toIntArray()
         fun quiet(what: Unit): Any? = null
         fun ends(isOver: Boolean): Any? = if (isOver) "the end of the game" else null
-        return when (name) {
+        return with(rules) { when (name) {
             "turn" -> quiet(laws.turn(thing(), int(1), int(2), int(3) != 0))
             "push" -> quiet(laws.push(thing(), int(1)))
             "push_freely" -> quiet(laws.pushFreely(thing(), int(1)))
@@ -171,8 +139,23 @@ class Performer {
             "measure" -> reach.measure(thing(), int(1), int(2) != 0).let {
                 listOf(it.isPossible, it.farthest.toUInt().toLong(), it.time.toUInt().toLong(), it.fuel.toLong() and 0xFFFF, it.reach?.toLong())
             }
+            "price" -> market.price(int(0)).toLong()
+            "stock" -> market.stock(int(0)).toLong()
+            "market_arrives" -> quiet(market.arrive())
+            "market_day" -> quiet(market.newDay())
+            "advert" -> quiet(boards.one(Port(state.world.data, int(0)), int(1)))
+            "offer" -> quiet(offers.one())
+            "offers_age" -> quiet(offers.newDay())
+            "ordinary" -> quiet(traffic.ordinary())
+            "arrive" -> quiet(jumps.arrive())
+            "start" -> {
+                val stack = args[1] as Map<*, *>
+                afar.stackPointer = (stack["stack"] as Long?)?.toInt() ?: Afar.STACK
+                jumps.leftovers = (stack["list"] as String?)?.let { Base64.getDecoder().decode(it) } ?: ByteArray(0)
+                quiet(jumps.start(int(0) != 0))
+            }
             else -> error("No call $name")
-        }
+        } }
     }
 
     private fun IntArray.longs() = map { it.toLong() }

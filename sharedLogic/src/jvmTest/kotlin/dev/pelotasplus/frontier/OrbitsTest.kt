@@ -27,7 +27,7 @@ class OrbitsTest {
     @Test fun everyBodyMadeAnObject() {
         val cases = Reference.cases("installed")
         for (case in cases) {
-            val system = StarSystem(case.getValue("list").bytes, ByteArray(34), case.int("count"))
+            val system = StarSystem(case.getValue("list").bytes, ByteArray(34), case.int("count"), null)
             val got = orbits.objects(system, moment(case, "date"), case.list("free").map { it.int }, moment(case, "now"))
             val want = case.list("objects").map { it as JsonArray }
             assertEquals(want.map { it[0].int to it[1].int }, got.map { it.slot to it.flag })

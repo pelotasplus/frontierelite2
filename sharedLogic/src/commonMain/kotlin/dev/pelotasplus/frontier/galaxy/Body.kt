@@ -50,8 +50,8 @@ class Body internal constructor(
     }
 }
 
-/** The bodies around a star, each after its parent. [list] and [state] are the original's memory of it. */
-class StarSystem internal constructor(val list: ByteArray, val state: ByteArray, count: Int) {
+/** The bodies around a star, each after its parent. [list] and [state] are the original's memory of it, [dice] what its dice ended with, if any were thrown. */
+class StarSystem internal constructor(val list: ByteArray, val state: ByteArray, count: Int, val dice: IntArray?) {
     val bodies: List<Body> = List(count) { Body(list.copyOfRange(Body.SIZE * it, Body.SIZE * (it + 1))) }
 
     /** How many are neither settlements nor the point between two stars. */
