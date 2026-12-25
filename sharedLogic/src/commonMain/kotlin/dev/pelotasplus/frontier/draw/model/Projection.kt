@@ -45,6 +45,17 @@ internal fun fit(x: Int, y: Int, z: Int): Int {
     return shift
 }
 
+/** main:3831: the same for three numbers of 64 bits, until they have 14 bits and a sign. */
+internal fun fit(x: Long, y: Long, z: Long): Int {
+    val bits = (if (x < 0) x.inv() else x) or (if (y < 0) y.inv() else y) or (if (z < 0) z.inv() else z)
+    var shift = 0
+    if (bits shr 31 != 0L) {
+        shift = 17
+        while (bits shr 14 + shift != 0L) shift++
+    } else while (bits shl 1 shr shift >= 0x4000) shift++
+    return shift
+}
+
 private const val FITS = 0x3F00
 
 /** From before the camera to the screen. The answers of [of], [cut] and [ring] are in [x] and [y]. */

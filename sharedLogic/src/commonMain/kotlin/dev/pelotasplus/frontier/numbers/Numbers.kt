@@ -137,6 +137,16 @@ class Numbers(program: Program) {
         return intArrayOf(s16(-(s * cos(phase) shr 15)), s16(s * sin(phase) shr 15), cos(tilt))
     }
 
+    /** Three axes of three words, a turn by [across] after one by [up] (el2math3:0ac9). */
+    fun spun(across: Int, up: Int): IntArray {
+        fun times(p: Int, q: Int) = p * q shr 15
+        val a = sin(across)
+        val c = cos(across)
+        val b = sin(up)
+        val d = cos(up)
+        return intArrayOf(times(c, d), a, -times(b, c), -times(a, d), c, times(a, b), b, 0, d)
+    }
+
     /** el2math3:1ebb: quotient and rest. */
     fun ratio(a: UInt, b: UInt): Pair<UInt, UInt> {
         val q = a / b

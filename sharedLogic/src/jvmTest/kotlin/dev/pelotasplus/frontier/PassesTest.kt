@@ -34,7 +34,7 @@ object Passes {
     val models by lazy { Models(Original.program, shapes, numbers, Texts(Original.program, Names(Original.program))) }
     val painter by lazy { Painter(Original.program, font) }
 
-    class Drawn(val pixels: ByteArray, val colours: Colours, val dice: Dice, val list: DrawList, val balls: Boolean)
+    class Drawn(val pixels: ByteArray, val colours: Colours, val dice: Dice, val list: DrawList? = null)
 
     fun frame(case: Case) = FrameLeftovers(case.ints("values"), case.ints("second"), case.int("mirrored"),
         if (case.has("eye")) case.ints("eye") else null, if (case.has("scale")) case.int("scale") else 0, if (case.has("light")) case.ints("light") else null)
@@ -77,7 +77,7 @@ object Passes {
         colours.settle()
         painter.paint(list, colours, canvas)
         list.air?.let { colours.air = it }
-        return Drawn(canvas.pixels, colours, dice, list, false)
+        return Drawn(canvas.pixels, colours, dice, list)
     }
 
     /** What differs from the recording, in words, or null. */
@@ -99,7 +99,7 @@ object Passes {
         for (case in Reference.stream(set)) {
             all++
             val said = try {
-                wrong(case, draw(case).also { if (it.list.air == null) it.colours.air = air })
+                wrong(case, draw(case).also { if (it.list?.air == null) it.colours.air = air })
             } catch (e: Exception) {
                 e.stackTraceToString().lines().take(4).joinToString(" ")
             } ?: continue

@@ -401,18 +401,10 @@ internal class Frame private constructor(private val kit: Kit, val shape: Shape,
         /** main:3831: a thing in space. */
         fun of(kit: Kit, shape: Shape, stand: Stand, sight: Sight, dice: Dice, left: FrameLeftovers?, watch: Watch?): Frame {
             val f = Frame(kit, shape, stand.record, dice, watch)
-            val x: Int
-            val y: Int
-            val z: Int
-            val bits = (if (stand.x < 0) stand.x.inv() else stand.x) or (if (stand.y < 0) stand.y.inv() else stand.y) or (if (stand.z < 0) stand.z.inv() else stand.z)
-            var shift = 0
-            if (bits shr 31 != 0L) {
-                shift = 17
-                while (bits shr 14 + shift != 0L) shift++
-            } else while (bits shl 1 shr shift >= 0x4000) shift++
-            x = s16((stand.x shr shift).toInt())
-            y = s16((stand.y shr shift).toInt())
-            z = s16((stand.z shr shift).toInt())
+            val shift = fit(stand.x, stand.y, stand.z)
+            val x = s16((stand.x shr shift).toInt())
+            val y = s16((stand.y shr shift).toInt())
+            val z = s16((stand.z shr shift).toInt())
             f.shift = shift - stand.record.u16(0x58)
             f.fine = shape.head.fine
             f.coarse = shape.head.coarse

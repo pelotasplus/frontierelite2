@@ -129,7 +129,7 @@ class Orbits(private val program: Program, private val numbers: Numbers) {
         toOrbit(it)
         val turn = if (body.spin == 0) 0 else turned(date.fraction, body.spin - 1)
         // ORIGINAL BUG: stations of the models 54h and 58h have the two angles the wrong way round until their first turn.
-        it.put16s(0, if (body.model == 0x56) spun(turn, body.lean) else spun(body.lean, turn))
+        it.put16s(0, if (body.model == 0x56) numbers.spun(turn, body.lean) else numbers.spun(body.lean, turn))
     }
 
     /** The angle of the spin: the fraction of the day, doubled [times] times. */
@@ -137,16 +137,7 @@ class Orbits(private val program: Program, private val numbers: Numbers) {
 
     private fun times(p: Int, q: Int) = p * q shr 15
 
-    /** Nine words, a turn by [across] after one by [up] (el2math3:0ac9). */
-    private fun spun(across: Int, up: Int): IntArray {
-        val a = numbers.sin(across)
-        val c = numbers.cos(across)
-        val b = numbers.sin(up)
-        val d = numbers.cos(up)
-        return intArrayOf(times(c, d), a, -times(b, c), -times(a, d), c, times(a, b), b, 0, d)
-    }
-
-    /** The same for a settlement, with up along its place (el2math3:09e9). */
+    /** Nine words like those of `Numbers.spun` for a settlement, with up along its place (el2math3:09e9). */
     private fun standing(phase: Int, tilt: Int): IntArray {
         val a = numbers.sin(phase)
         val c = numbers.cos(phase)
@@ -233,7 +224,7 @@ class Orbits(private val program: Program, private val numbers: Numbers) {
         val turn = turned(to.fraction, spin - 1)
         if (turned(oldFraction.rotateLeft(16), spin - 1) shr 4 == turn shr 4) return
         val lean = it.u16(0xA2)
-        it.put16s(0, if (it.u8(0x118) and 0x10 != 0) spun(turn, lean) else spun(lean, turn))
+        it.put16s(0, if (it.u8(0x118) and 0x10 != 0) numbers.spun(turn, lean) else numbers.spun(lean, turn))
     }
 
     private companion object {
