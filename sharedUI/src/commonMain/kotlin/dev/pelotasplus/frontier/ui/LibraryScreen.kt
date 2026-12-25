@@ -39,7 +39,7 @@ fun LibraryScreen(library: Library, onBack: () -> Unit) {
     LaunchedEffect(focus) { focus.requestFocus() }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().onPreviewKeyEvent { event ->
-            (event.key == Key.Tab).also { if (it && event.type == KeyEventType.KeyDown) onBack() }
+            (event.key == Key.Tab && !event.isForTheWindow()).also { if (it && event.type == KeyEventType.KeyDown) onBack() }
         }.focusRequester(focus).focusable(),
     ) {
         TextButton(onBack) { Text("Back to the game") }

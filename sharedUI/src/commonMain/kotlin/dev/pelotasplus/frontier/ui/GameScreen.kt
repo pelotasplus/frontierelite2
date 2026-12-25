@@ -33,6 +33,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -110,18 +111,22 @@ private fun SmallButton(name: String, onClick: () -> Unit) = Text(
     name, Modifier.focusProperties { canFocus = false }.clickable(onClick = onClick).padding(8.dp), color = Color(0x99FFFFFF), fontSize = 12.sp,
 )
 
+/** With these a key is not the game's, whatever it is. */
+internal fun KeyEvent.isForTheWindow() = isCtrlPressed || isAltPressed || isMetaPressed
+
 /** Whether the game has it; if not, it is left to the window, as are all with Ctrl, Alt or Command. */
 private fun Session.take(event: KeyEvent, onLibrary: () -> Unit): Boolean {
-    val code = codeOf(event.key, event.utf16CodePoint)
+    val code = codeOf(event.key, event.utf16CodePoint, event.isShiftPressed)
+    val by = if (event.key == Button.Unknown) code ?: return false else event.key
     if (event.type == KeyEventType.KeyUp) {
-        if (code != null) up(code)
+        up(by)
         return code != null
     }
-    if (event.type != KeyEventType.KeyDown || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return false
+    if (event.type != KeyEventType.KeyDown || event.isForTheWindow()) return false
     if (event.key == Button.Tab) {
         onLibrary()
         return true
     }
-    if (code != null) down(code)
+    if (code != null) down(code, by)
     return code != null
 }

@@ -7,6 +7,7 @@ import dev.pelotasplus.frontier.draw.model.Paints.Companion.lit
 import dev.pelotasplus.frontier.draw.model.Paints.Companion.unlit
 import dev.pelotasplus.frontier.draw.paint.DrawList
 import dev.pelotasplus.frontier.draw.paint.Item
+import dev.pelotasplus.frontier.draw.paint.Origin
 import dev.pelotasplus.frontier.draw.paint.s16
 import dev.pelotasplus.frontier.galaxy.FrameLeftovers
 import dev.pelotasplus.frontier.texts.Argument
@@ -17,7 +18,7 @@ import dev.pelotasplus.frontier.texts.Values
  * Where an item comes from: the model, the number of the [step] in its program, and the [points] that the step asked for:
  * x, y and z before the camera of each, in the order it asked.
  */
-class Source(val table: ModelTable, val model: Int, val step: Int, val points: IntArray)
+class Source(val table: ModelTable, val model: Int, val step: Int, val points: IntArray) : Origin
 
 /** What all models of one pass share. */
 internal class Pass(

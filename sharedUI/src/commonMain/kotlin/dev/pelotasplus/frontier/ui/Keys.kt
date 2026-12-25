@@ -13,12 +13,12 @@ private val PLACES = mapOf(
     Button.NumPadAdd to Key.FARTHER, Button.Backspace to 8, Button.Enter to 0x0D, Button.NumPadEnter to 0x0D,
 )
 
-/** What a French keyboard writes with the keys of the digits. */
+/** What a French keyboard writes with the keys of the digits. The fourth may be the English apostrophe as well, and is none then. */
 private const val WITHOUT_SHIFT = "&é\"'("
 
 /** The original's code of a key: digits by their place on the keyboard, letters by what they write. Null for one the game leaves alone. */
-fun codeOf(key: Button, letter: Int): Int? = PLACES[key] ?: when (val c = if (letter in 0x21..0xFFFD) letter.toChar() else return null) {
-    in WITHOUT_SHIFT -> '1'.code + WITHOUT_SHIFT.indexOf(c)
+fun codeOf(key: Button, letter: Int, isShifted: Boolean = false): Int? = PLACES[key] ?: when (val c = if (letter in 0x21..0xFFFD) letter.toChar() else return null) {
+    in WITHOUT_SHIFT -> if (isShifted || key == Button.Apostrophe && c == '\'') c.code else '1'.code + WITHOUT_SHIFT.indexOf(c)
     '+' -> Key.FARTHER
     '-' -> Key.NEARER
     in 'A'..'Z' -> c.lowercaseChar().code

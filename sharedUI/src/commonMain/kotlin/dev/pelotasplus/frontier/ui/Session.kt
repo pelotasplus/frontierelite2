@@ -26,7 +26,9 @@ class Session(private val program: Program) {
     var now: Now = opening()
         private set
     private val keys = ArrayList<Int>()
-    private val held = HashSet<Int>()
+    
+    /** What is down, by the key itself: what it writes may change with Shift until it goes up. */
+    private val held = HashMap<Any, Int>()
     private val clicks = ArrayList<Pair<Int, Int>>()
 
     val shown: Shown get() = when (val now = now) {
@@ -42,12 +44,12 @@ class Session(private val program: Program) {
     private fun opening() = Opening(StartScreen(program, scenery, story))
 
     /** The keyboard repeats a key that is held; the game hears of it once. */
-    fun down(code: Int) {
-        if (held.add(code)) keys += code
+    fun down(code: Int, by: Any = code) {
+        if (held.put(by, code) == null) keys += code
     }
 
-    fun up(code: Int) {
-        held -= code
+    fun up(by: Any) {
+        held -= by
     }
 
     /** A key without a keyboard. */
@@ -67,7 +69,7 @@ class Session(private val program: Program) {
     }
 
     fun pass() {
-        val input = Input(keys.toList(), held.toSet(), clicks.toList())
+        val input = Input(keys.toList(), held.values.toSet(), clicks.toList())
         keys.clear()
         clicks.clear()
         val next = when (val now = now) {

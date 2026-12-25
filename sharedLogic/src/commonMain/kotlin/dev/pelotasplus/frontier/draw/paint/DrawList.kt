@@ -1,11 +1,12 @@
 package dev.pelotasplus.frontier.draw.paint
 
-import dev.pelotasplus.frontier.draw.model.Source
+/** What a thing to draw was made from; whoever makes it says what that is. */
+interface Origin
 
 /** One thing to draw. Places are pixels, colours are entries of `Colours`, which get their numbers only when the list is complete. */
 sealed class Item {
     /** Where it comes from in the model, before anything was rounded to pixels. */
-    var source: Source? = null
+    var source: Origin? = null
         internal set
 
     class Line(val x1: Int, val y1: Int, val x2: Int, val y2: Int, val entry: Int) : Item()

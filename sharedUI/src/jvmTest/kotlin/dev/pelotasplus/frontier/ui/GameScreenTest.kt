@@ -102,6 +102,18 @@ class GameScreenTest {
         assertIs<Session.Scene>(session.now)
     }
 
+    /** Shift goes up between the key's way down and up, so it writes something else then. */
+    @Test fun aKeyThatChangesWhatItWrites() {
+        val session = Session(GameFiles.open(Original.files))
+        session.down(':'.code, by = 1)
+        session.up(by = 1)
+        session.pass()
+        assertIs<Session.Opening>(session.now)
+        session.down(':'.code, by = 1)
+        session.pass()
+        assertIs<Session.Scene>(session.now)
+    }
+
     @Test fun aHeldKeyIsOneKey() = runComposeUiTest {
         open()
         onNodeWithTag("game").performKeyInput { keyDown(Key.X) }
@@ -190,6 +202,23 @@ class GameScreenTest {
         session.forgetKeys()
         pass(5)
         assertEquals(turned, assertIs<Session.Scene>(session.now).screen.world.outsideAcross)
+    }
+
+    /** They change the tab of the browser or the window. */
+    @Test fun tabWithAnotherKeyIsNotOurs() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var backs = 0
+        val library = Original.library
+        setContent { LibraryScreen(library) { backs++ } }
+        pass()
+        for (more in listOf(Key.CtrlLeft, Key.AltLeft, Key.MetaLeft)) {
+            onRoot().performKeyInput { keyDown(more); keyDown(Key.Tab); keyUp(Key.Tab); keyUp(more) }
+            pass()
+            assertEquals(0, backs)
+        }
+        onRoot().performKeyInput { keyDown(Key.Tab); keyUp(Key.Tab) }
+        pass()
+        assertEquals(1, backs)
     }
 
     @Test fun theLibraryAndBack() = runComposeUiTest {
