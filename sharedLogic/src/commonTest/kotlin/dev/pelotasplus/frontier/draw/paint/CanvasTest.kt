@@ -92,4 +92,17 @@ class CanvasTest {
         outline.fill(canvas, 9)
         assertTrue((91 * 320..<168 * 320).all { canvas.pixels[it] == 0.toByte() })
     }
+
+    /** Ten in a row are kept apart; the eleventh of row 2 lies on what says where the shape ends. */
+    @Test fun theEleventhCrossing() {
+        for (more in 7..9) {
+            val canvas = Canvas(art, ByteArray(320 * 168))
+            val outline = Outline()
+            outline.line(100, 0, 100, 100)
+            outline.line(200, 0, 200, 100)
+            repeat(more) { outline.line(20, 2, 20, 3) }
+            outline.fill(canvas, 9)
+            assertEquals(if (more + 2 > 10) 0 else 9, canvas.pixels[320 * 50 + 150].toInt(), "$more more")
+        }
+    }
 }
