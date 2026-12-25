@@ -1,6 +1,7 @@
 package dev.pelotasplus.frontier
 
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -31,23 +32,41 @@ class Calls(val bases: List<ByteArray>, val cases: List<Call>, val skipped: List
 /** One pass of a recorded flight at its three moments, each a whole snapshot; [left] is what stays open at each. */
 class Passed(val moved: ByteArray, val drawn: ByteArray, val next: ByteArray, val left: List<List<IntRange>>)
 
-/** A recorded flight. [list] is what the builder of systems finds on the stack. Its [passes] are made one at a time. */
-class Course(val name: String, val start: ByteArray, val list: ByteArray, private val rows: JsonArray, val head: JsonObject) {
-    val size get() = rows.size
+/**
+ * A recorded flight. [list] is what the builder of systems finds on the stack, [asked] the page, line and word of the manual
+ * that lay there. Its [passes] are made one at a time.
+ */
+class Course(case: Case, val head: JsonObject) {
+    val name = case.name
+    val start = case.bytes("start")
+    val list = case.bytes("list")
+    val asked: IntArray? = if (case.has("asked")) case.ints("asked") else null
+    private val rows = case.list("passes")
+    private val last: JsonArray? = if (case.has("end")) case.list("end").takeIf { it.isNotEmpty() } else null
+
+    /** With the pass in which the game ends. */
+    val size get() = rows.size + if (last != null) 1 else 0
+    private var state = start
+
+    private fun next(change: JsonElement) = Changes.of(change as JsonArray).over(state).also { state = it }
+
     val passes: Sequence<Passed> = sequence {
-        var last = start
+        state = start
         for (row in rows) {
-            val states = row.list.take(3).map { change -> Changes.of(change as JsonArray).over(last).also { last = it } }
+            val states = row.list.take(3).map(::next)
             val left = row.list.getOrNull(3)?.list?.map { ranges(it as JsonArray) } ?: List(3) { emptyList() }
             yield(Passed(states[0], states[1], states[2], left))
         }
     }
 
+    /** What was seen of the pass in which the game ends, and what it left; to be asked for after the [passes]. */
+    val end: List<ByteArray>? get() = last?.map(::next)
+
     fun ranges(key: String) = ranges(head.list(key))
 }
 
-fun Reference.calls(set: String): Calls {
-    val file = head(set, "step3")
+fun Reference.calls(set: String, step: String = "step3"): Calls {
+    val file = head(set, step)
     return Calls(file.list("bases").map { unpack(it.text) }, file.list("cases").map { Case(it.obj) }.map { case ->
         Call(case.name, case.text("call"), case.int("base"), Changes.of(case.list("before")), Changes.of(case.list("after")),
             if (case.has("left")) ranges(case.list("left")) else emptyList(), plain(case.list("args")) as List<Any?>,
@@ -55,9 +74,9 @@ fun Reference.calls(set: String): Calls {
     }, ranges(file.list("skip")))
 }
 
-fun Reference.courses(name: String): List<Course> {
-    val file = head(name, "step3")
-    return file.list("cases").map { Case(it.obj) }.map { Course(it.name, it.bytes("start"), it.bytes("list"), it.list("passes"), file) }
+fun Reference.courses(name: String, step: String = "step3"): List<Course> {
+    val file = head(name, step)
+    return file.list("cases").map { Case(it.obj) }.map { Course(it, file) }
 }
 
 /** Numbers as Long, texts, yes and no, lists and maps. */

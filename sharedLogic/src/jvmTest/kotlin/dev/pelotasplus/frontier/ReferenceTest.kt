@@ -30,7 +30,33 @@ class ReferenceTest {
         assertEquals(16, (1..6).sumOf { Reference.courses("jump$it").size })
     }
 
+    @Test fun everyWalkIsRead() {
+        val walks = mapOf("desk" to 2928, "desk-radio" to 716, "shop" to 1430, "counters" to 747, "counters-radio" to 576, "yard" to 2474, "cargo" to 239, "rows" to 69)
+        for ((set, many) in walks) {
+            val kept = Reference.calls(set, "step4")
+            assertEquals(many, kept.cases.size, set)
+            assertTrue(kept.cases.all { it.after.over(kept.before(it)).size == SNAPSHOT }, set)
+        }
+    }
+
+    @Test fun everyCareerIsRead() {
+        val careers = CAREERS.flatMap { Reference.courses("career$it", "step4") }
+        assertEquals(138, careers.size)
+        assertEquals(1755, careers.sumOf { it.size })
+        assertEquals(1755, careers.sumOf { course -> course.passes.count() + if (course.end != null) 1 else 0 })
+        assertEquals(100, (1..5).sumOf { n -> Reference.courses("ownsave$n", "step4").sumOf { it.size } })
+    }
+
+    @Test fun everyPageAndFileIsRead() {
+        val sets = mapOf("status" to 135, "status-live" to 28, "status-said" to 24, "models" to 66, "talk" to 432, "odd" to 51, "prison" to 6, "radio" to 210,
+            "deskpages" to 278, "deskpages-live" to 27, "filepages" to 132, "filepages-live" to 26, "disk" to 1600, "saves" to 15, "keytable" to 47)
+        for ((set, many) in sets) assertEquals(many, Reference.cases(set, "step4").size, set)
+    }
+
     @Test fun everyPictureIsRead() {
         for ((set, many) in pictures) assertEquals(many, Reference.cases(set, "step3").size, set)
     }
 }
+
+/** The careers that have scenes without fights, contracts and crew. */
+val CAREERS = (1..28) - setOf(2, 5, 13, 16, 17, 18)
