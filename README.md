@@ -1,3 +1,88 @@
-# Frontier: Elite II
+# Frontier: Elite II - Compose Multiplatform Remake
 
-A new version of the DOS game of 1993, for people who have their own copy. In the making.
+This project brings *Frontier: Elite II* (David Braben, GameTek, 1993) to modern platforms. The rules are written anew in
+Kotlin from a complete description of the DOS version, and checked against what the original does, number by number.
+
+**In the making.** There is no game to play yet. What works: the app reads your own copy of the game and shows its
+225 pictures, its texts in its own font, and every star system of its galaxy with all bodies.
+
+## Getting the game data
+
+The game itself is not in this repository. You need the files of your own copy of the DOS version of 1993
+(`frontier.exe`, `el2g.grf` and the `el2*.ovl` files), as they are on disk or in a zip.
+
+- **Desktop and development builds:** put them into `game-data/`, in capitals or not, single or as one zip.
+  Git ignores that folder.
+- **The built web page and the Android app:** press "Choose the files or a zip". They stay on your device.
+
+Other releases (Amiga, CD32, translations) are refused, not guessed at.
+
+## Quick Start
+
+```bash
+# Desktop
+./gradlew :desktopApp:run
+./gradlew :desktopApp:run --args="--data-dir /another/folder"
+
+# In the browser, at http://localhost:8080/
+./gradlew :webApp:wasmJsBrowserDevelopmentRun
+
+# The web page for others, without any file of the game: webApp/build/dist/wasmJs/productionExecutable
+./gradlew :webApp:wasmJsBrowserDistribution
+
+# Android. The debug build carries your game-data/ in it: never give it to others
+./gradlew :androidApp:assembleDebug
+```
+
+On the page *Systems*, type a star's name (`Sol`, `Barnards Star`), a place (`0,0` is Sol's) or a place with a star's
+number (`0,0,3`).
+
+### Modules
+
+- `sharedLogic` — files, numbers, texts, galaxy, drawing. No Compose. Its packages build on each other in one direction:
+  `data`, `numbers`, `texts`, `galaxy`, `draw`
+- `sharedUI` — the Compose screens
+- `desktopApp`, `webApp`, `androidApp` — start-up, and finding and keeping the player's files
+
+### Tests
+
+```bash
+./gradlew :sharedLogic:jvmTest :sharedLogic:wasmJsBrowserTest :sharedUI:jvmTest :sharedUI:wasmJsBrowserTest :desktopApp:test
+```
+
+Tests that need the original skip without it. `local.properties` says where it is:
+
+```properties
+# default: game-data
+frontier.game.dir=...
+# default: ../exports; tables taken out of the original
+frontier.exports.dir=...
+# default: ../.fe2/reference; recordings of the original
+frontier.reference.dir=...
+```
+
+## The original's bugs
+
+They stay, each marked `ORIGINAL BUG` in the code, since the game is what it is with them. Two are ended safely, because
+the original hangs there for good:
+
+- a star heavier than the last class of its table (Beta Lyrae) takes that last class;
+- a star whose bodies would start at distance 0 (Edexphi) gets no more of them.
+
+## Credits
+
+- **[Spice86](https://github.com/OpenRakis/Spice86)** — a PC emulator built for reverse engineering, which ran the DOS
+  game while it was taken apart and recorded what this one is checked against.
+
+And, of course, **David Braben** and everyone who made the game.
+
+## Legal
+
+This is a fan project for educational purposes. The game's own data is not in this repository, not even in the tests —
+you need your own copy of the game to run it; see [Getting the game data](#getting-the-game-data).
+
+*Frontier: Elite II* belongs to its owners; this project is not affiliated with or endorsed by any of them.
+
+## License
+
+MIT, covering the code in this repository. See [LICENSE](LICENSE).

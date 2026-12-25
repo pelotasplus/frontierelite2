@@ -113,4 +113,11 @@ class ProgramTest {
         for (at in listOf(0x52, 0x53, 0x4C70)) open("el2m12.ovl", 0x200 + at)
         for (at in listOf(0x51, 0x54, 0x4C6F)) assertFailsWith<ImportException> { open("el2m12.ovl", 0x200 + at) }
     }
+
+    @Test fun namesAnyMissingFile() {
+        for (name in GameFiles.needed) {
+            val problem = assertFailsWith<ImportException> { GameFiles.open(Original.files.filterKeys { !it.equals(name, ignoreCase = true) }) }
+            assertEquals("$name is missing.", problem.message)
+        }
+    }
 }

@@ -71,6 +71,14 @@ class TextsTest {
         }
     }
 
+    @Test fun everyDayOfFourYears() {
+        for (case in Reference.cases("dated")) {
+            val day = case.bits("day")
+            assertEquals(plain(case.getValue("date").bytes), plain(texts.expand(0x3029, Values(today = day))), "$case")
+            assertEquals(plain(case.getValue("short").bytes), plain(texts.expand(0x3028, Values(c = day))), "$case")
+        }
+    }
+
     @Test fun everyLineEnd() {
         for (case in Reference.cases("wrapped")) {
             assertContentEquals(case.getValue("lines").bytes, texts.wrap(case.getValue("text").bytes, case.int("width")), "$case")

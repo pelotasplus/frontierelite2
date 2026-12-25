@@ -38,4 +38,10 @@ class FramebufferTest {
         assertEquals(mapOf(63999 to 1, 0 to 4, 1 to 5), screen.pixels.withIndex().filter { it.value.toInt() != 9 }.associate { it.index to it.value.toInt() })
         assertTrue(picture.seeThrough)
     }
+
+    @Test fun aPictureStandsAwayFromItsPlace() {
+        val screen = Framebuffer()
+        screen.picture(Picture(0, false, false, 1, 1, 2, -4, bytes(7)), 10, 20)
+        assertEquals(listOf(320 * 16 + 12), screen.pixels.indices.filter { screen.pixels[it].toInt() == 7 })
+    }
 }
