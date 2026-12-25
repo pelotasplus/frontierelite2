@@ -14,19 +14,21 @@ import dev.pelotasplus.frontier.numbers.Numbers
 class Views(program: Program, private val numbers: Numbers, private val shapes: Shapes, models: Models, private val painter: Painter) {
     private val tools = Tools(program, numbers, shapes, models)
 
-    /** What is to be drawn for the state of the [world]. Asks its dice and its colours, and moves on what belongs to the view. */
-    fun build(world: World, leftovers: Leftovers = Leftovers.NONE): DrawList {
+    /**
+     * What is to be drawn for the [world] in this [state], which may have changed already in this pass. Asks its dice and its
+     * colours, and moves on what belongs to the view.
+     */
+    fun build(world: World, leftovers: Leftovers = Leftovers.NONE, state: Int = world.state): DrawList {
         val pass = ViewPass(tools, world, leftovers)
-        when (world.state) {
+        when (state) {
             CLOUDS -> pass.clouds(world, leftovers.filling)
             in OUTDOORS -> {
-                if (world.state == SPUN) world.outsideAcross = world.outsideAcross + (world.step ushr 2) and 0xFFFF
-                if (world.state in LANDED) world.keepsAboveTheGround()
+                if (state in LANDED) world.keepsAboveTheGround()
                 outdoors(pass, world)
             }
-            else -> pass.docking(world, numbers, leftovers.filling)
+            else -> pass.docking(world, state, numbers, leftovers.filling)
         }
-        if (world.state != CLOUDS && world.target != 0) world.targetEntry = world.colours.ask(TARGET)
+        if (state != CLOUDS && world.target != 0) world.targetEntry = world.colours.ask(TARGET)
         return pass.list
     }
 
@@ -36,6 +38,9 @@ class Views(program: Program, private val numbers: Numbers, private val shapes: 
         if (world.sky && s16(world.haze) >= 0) pass.sky(eye.thing)
         pass.things(eye)
     }
+
+    /** The same for the view as it is now, asked by who moves the camera. */
+    fun isHidden(world: World): Boolean = blocked(world, world.camera(numbers, shapes))
 
     /** el2m03:23f2: is the camera of the outside view inside something? Then nothing is drawn. */
     private fun blocked(world: World, eye: Eye): Boolean {
@@ -58,9 +63,8 @@ class Views(program: Program, private val numbers: Numbers, private val shapes: 
     private companion object {
         const val BEHIND_ALL = 0x7F
         const val CLOUDS = 0x08
-        const val SPUN = 0x58
         val LANDED = setOf(0x5C, 0x60, 0x64, 0x68)
-        val OUTDOORS = setOf(0x00, 0x04, 0x0C, 0x10, 0x14, 0x48, 0x4C, 0x6C, 0x70, SPUN) + LANDED
+        val OUTDOORS = setOf(0x00, 0x04, 0x0C, 0x10, 0x14, 0x48, 0x4C, 0x58, 0x6C, 0x70) + LANDED
         const val TARGET = 0x292
         const val IN_FRONT = 0x0AUL
     }

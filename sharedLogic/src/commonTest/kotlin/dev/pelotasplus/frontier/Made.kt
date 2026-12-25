@@ -10,6 +10,9 @@ import kotlin.math.sqrt
 
 /** A program with nothing of the game's in it: only tables of sines and roots that are worked out here, so that rules run where no game is. */
 object Made {
+    /** The one model there is. */
+    const val MODEL = 2
+
     private fun words(at: Int, value: (Int) -> Int, into: ByteArray) = repeat(2048) {
         into[at + 2 * it] = value(it).toByte()
         into[at + 2 * it + 1] = (value(it) shr 8).toByte()
@@ -19,8 +22,14 @@ object Made {
         val data = ByteArray(0x8940)
         words(0x5BFF, { (sin(it * PI / 2048) * 0x7FFF).toInt() }, data)
         words(0x6DFF, { minOf((sqrt(it / 2048.0) * 0x10000).toInt(), 0xFFFF) }, data)
-        val names = listOf("main", "loader_data", "seg_42aa", "seg_214b", "el2m00", "el2m07", "el2m08")
-        Program(names.associateWith { Bytes(ByteArray(0x9000)) } + ("data" to Bytes(data)), ByteArray(0))
+        val names = listOf("main", "code2", "loader_data", "seg_42aa", "seg_214b", "el2mcga3", "el2math3") + (0..19).map { "el2m" + "$it".padStart(2, '0') }
+        val models = ByteArray(0xFFFF)
+        fun word(at: Int, value: Int) { models[at] = value.toByte(); models[at + 1] = (value shr 8).toByte() }
+        word(4 + MODEL, 0x400)
+        // Its head: no points, no sides and no program, a radius, and a mass of 20 tonnes in what it flies by.
+        listOf(0x20, 0x1E, 0, 0, 4, 9, 0, 0x100, 0, 0, 0, 0x4000, 0x4000, 0x24, 0x28).forEachIndexed { i, v -> word(0x404 + 2 * i, v) }
+        word(0x404 + 0x28 + 6, 20)
+        Program(names.associateWith { Bytes(ByteArray(0xFFFF)) } + ("seg_42aa" to Bytes(models)) + ("data" to Bytes(data)), ByteArray(0x10000))
     }
 
     fun state() = State.of(program).also { state ->

@@ -64,7 +64,7 @@ class Hyperspace(
      * el2m16:03bd: the goal becomes the system where one is. ORIGINAL BUG: two things leak into a new system with one star. The
      * builder's list keeps old bytes ([leftovers]), and [axis], the last sum of a place, becomes the star's own orbit.
      */
-    private fun newSystem(axis: Int) {
+    internal fun newSystem(axis: Int) {
         here.before3 = here.before2
         here.before2 = here.before
         here.before = here.star

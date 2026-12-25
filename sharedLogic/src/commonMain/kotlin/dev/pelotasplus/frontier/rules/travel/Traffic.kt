@@ -29,7 +29,7 @@ class Traffic(
     var isPeaceful = false
 
     /** DS:4651: this is only the traffic of a new week, in a system where there is some. */
-    private var isNewWeek by state.data.bit(0x4651, 0)
+    internal var isNewWeek by state.data.bit(0x4651, 0)
 
     /** The clock some time from now: 32 random bits, shifted. */
     private fun later(ship: SpaceObject, bits: Int) { ship.time = state.now + (dice.raw().toUInt().toLong() shl bits) }

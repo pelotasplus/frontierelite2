@@ -93,10 +93,15 @@ class Preferences(data: Fields) {
 }
 
 /** DS:200b. */
-class LoopFlags(data: Fields) {
+class LoopFlags(private val data: Fields) {
     var hasNoKeys by data.bit(0x200B, 0)
     var hasNoPointer by data.bit(0x200B, 5)
     var isWindy by data.bit(0x200B, 6)
+    /** DS:8908: the key that waits for the next pass. */
+    var waitingKey by data.u8(0x8908)
+
+    /** Bits 2 to 4, what flashed, are for one pass. */
+    fun newPass() { data.bytes[0x200B] = (data.bytes[0x200B].toInt() and 0xE3).toByte() }
 }
 
 /** What stands in the middle of the panel. */

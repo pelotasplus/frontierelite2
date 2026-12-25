@@ -66,6 +66,8 @@ object Recorded {
         val world = world(case)
         val canvas = Canvas(Passes.art, if (case.has("back")) case.bytes("back") else ByteArray(320 * 168))
         case.ints("edges").copyInto(canvas.edges)
+        // At the end the camera goes round, which is a rule of the game and no longer of the view.
+        if (world.state == 0x58) world.outsideAcross += world.step ushr 2
         val list = views.build(world, leftovers)
         views.paint(world, list, canvas)
         return Drawn(world, canvas.pixels, list.top)

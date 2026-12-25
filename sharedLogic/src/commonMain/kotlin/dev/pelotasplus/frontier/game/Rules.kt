@@ -33,7 +33,8 @@ class Rules(val state: State, val scenery: Scenery) {
         state, laws, courses, contact, ray, berths, loose, upkeep, ships, damage, helm, Around(state, laws, contact, ray, berths, loose),
     )
     val middle = Middle(state)
-    internal val stages = Stages(state, laws, contact, berths, ourShip, Capsule(state, middle))
+    internal val capsule = Capsule(state, middle)
+    internal val stages = Stages(state, laws, contact, berths, ourShip, capsule)
     internal val ports = Ports(state, scenery.galaxy)
     internal val boards = Boards(state, scenery.galaxy, ports)
     internal val offers = Offers(state, scenery.galaxy)

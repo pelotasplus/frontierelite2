@@ -2,7 +2,7 @@ package dev.pelotasplus.frontier.rules
 
 /** How fast the time goes. */
 class TimeWords(private val state: State) {
-    /** DS:5709: the units of time in a quarter tick of the timer, and as a power of two. */
+    /** DS:5709: how far the clock goes in a tick of the timer, 1/50 s, and as a power of two. */
     var pace by state.data.i32(0x5709)
     var paceShift by state.data.s16(0x570D)
     /** DS:4623: the same as it was chosen, for when a pause ends. */
@@ -12,6 +12,8 @@ class TimeWords(private val state: State) {
     var gathered by state.data.i32(0x56EB)
     var plainStep by state.data.i32(0x56EF)
     var plainGathered by state.data.i32(0x56F3)
+    /** DS:204f: how long the machine has been on, which only the question about the manual asks. It stands still in the app. */
+    val sinceStart by state.data.i32(0x204F)
     /** DS:2009: how many things may be dropped when there is no room. */
     var passing by state.data.s16(0x2009)
 

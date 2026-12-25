@@ -100,13 +100,16 @@ class Galaxy(program: Program, private val numbers: Numbers, private val texts: 
             (deep shl 9) - (if (deep > 0) 511 else 0),
         )
         val seed = if (star.kind and 0x80 != 0) 0 else place.x + place.y.rotateLeft(16) - place.z
-        val limits = 0x1B5A + 2 * (star.kind and 0x7F)
-        val least = map.i32(limits)
-        val mass = least + (map.i32(limits + 4) - least ushr 16) * ((star.variant and 0xF8) shl 8)
         val people = knownFor(number)
         return Facts(
-            number, names.star(square.x, square.y, number.n), star.kind, star.variant, place, seed, mass, people.description, people.story, people.population,
+            number, names.star(square.x, square.y, number.n), star.kind, star.variant, place, seed, mass(star.kind, star.variant), people.description, people.story, people.population,
         )
+    }
+
+    internal fun mass(kind: Int, variant: Int): Int {
+        val limits = 0x1B5A + 2 * (kind and 0x7F)
+        val least = map.i32(limits)
+        return least + (map.i32(limits + 4) - least ushr 16) * ((variant and 0xF8) shl 8)
     }
 
     /** What the map calls a star of this kind, its companions first. */

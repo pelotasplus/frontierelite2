@@ -38,6 +38,9 @@ class Events(
             DOCKED -> {
                 days.docked()
                 days.search()
+                // el2m03:3bdc: when this is not below 0 the original asks its question about the manual. The app never does.
+                state.world.stageLeft = state.time.sinceStart - state.law.trust
+                // UNTIL STEP 5: here who comes in a capsule gets a new small ship.
             }
             NEW_DAY -> if (days.newDay()) isOver = true
             LEAVES -> {

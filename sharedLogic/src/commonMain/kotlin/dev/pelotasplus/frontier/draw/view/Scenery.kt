@@ -26,7 +26,7 @@ class Scenery(program: Program) {
     val galaxy = Galaxy(program, numbers, texts, names)
     val font = Font(program)
     val shapes = Shapes(program)
-    val art = Art(program)
+    val art by lazy { Art(program) }
     val models = Models(program, shapes, numbers, texts)
     val painter = Painter(program, font)
     val views = Views(program, numbers, shapes, models, painter)

@@ -12,9 +12,9 @@ class Sight(val axes: IntArray, val light: IntArray, val shades: IntArray)
 
 /**
  * Where a thing stands before the camera is turned, how it lies itself, and its [record]. [turned] is how it lies before the
- * camera, when that is known already.
+ * camera, when that is known already. How it lies is only asked for when its model is drawn.
  */
-class Stand(val x: Long, val y: Long, val z: Long, val axes: IntArray, val record: Bytes, val turned: IntArray? = null)
+class Stand(val x: Long, val y: Long, val z: Long, val record: Bytes, val turned: IntArray? = null, val axes: () -> IntArray)
 
 /** For tests: told of every point and light that is made. */
 interface Watch {
@@ -77,6 +77,10 @@ internal class Frame private constructor(private val kit: Kit, val shape: Shape,
     val shaded = IntArray(256) { UNASKED }
     private var endOne = 0
     private var endOther = 0
+
+    /** How much of it is to be seen. */
+    var what = What.MODEL
+        private set
 
     private fun begin(looks: Boolean) {
         shaded[0] = shades[3]
@@ -405,7 +409,7 @@ internal class Frame private constructor(private val kit: Kit, val shape: Shape,
             val x = s16((stand.x shr shift).toInt())
             val y = s16((stand.y shr shift).toInt())
             val z = s16((stand.z shr shift).toInt())
-            f.shift = shift - stand.record.u16(0x58)
+            f.shift = s16(shift - stand.record.u16(0x58))
             f.fine = shape.head.fine
             f.coarse = shape.head.coarse
             f.place = IntArray(3) { k -> x * sight.axes[k] + y * sight.axes[k + 3] + z * sight.axes[k + 6] shl 1 }
@@ -416,11 +420,18 @@ internal class Frame private constructor(private val kit: Kit, val shape: Shape,
             } else for (k in 0..2) f.place[k] = f.place[k] shr down
             f.sky = sight.light
             f.shades = sight.shades
-            f.axes = stand.turned ?: combine(stand.axes, sight.axes)
+            f.what = when {
+                f.shift >= s16(shape.headWord(0x10)) || !f.inside() -> What.NOTHING
+                f.shift >= s16(shape.headWord(0x14)) && f.place[2] >= NEAREST -> What.BALL
+                else -> What.MODEL
+            }
+            f.axes = stand.turned ?: if (f.what == What.MODEL) combine(stand.axes(), sight.axes) else NOT_ASKED
             f.take(left)
             f.begin(looks = true)
             return f
         }
+
+        private val NOT_ASKED = IntArray(9)
 
         /** main:3e25, the maps' way in: the record begins with the turn and the place as they are before the camera. */
         fun ready(kit: Kit, shape: Shape, record: Bytes, sight: Sight, dice: Dice, left: FrameLeftovers?, watch: Watch?): Frame {

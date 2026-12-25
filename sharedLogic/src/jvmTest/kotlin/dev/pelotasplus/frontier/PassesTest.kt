@@ -40,7 +40,7 @@ object Passes {
     }
 
     fun drawn(case: Case, watch: Watch? = null): Drawn {
-        val stand = case.longs("place").let { Stand(it[0], it[1], it[2], IntArray(9) { i -> Bytes(case.bytes("record")).s16(2 * i) }, Bytes(case.bytes("record"))) }
+        val stand = case.longs("place").let { Stand(it[0], it[1], it[2], Bytes(case.bytes("record"))) { IntArray(9) { i -> Bytes(case.bytes("record")).s16(2 * i) } } }
         val outer = FrameLeftovers(case.ints("left"), case.ints("second"), case.int("mirrored"))
         val inner = if (case.has("inner")) case.cases("inner").map(::frame) else null
         val left = Leftovers(frames = if (inner == null) listOf(outer).iterator() else (listOf(outer) + inner).iterator())

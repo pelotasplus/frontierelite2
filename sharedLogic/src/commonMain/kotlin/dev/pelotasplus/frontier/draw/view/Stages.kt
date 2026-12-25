@@ -14,7 +14,7 @@ private const val WHOLE = 0xFFFF
 private class Scene(val model: Int, val distance: Int, val turn: Int, val doors: Int)
 
 /** el2m03:2bb0 to 2d9d and 2f2d. */
-private fun World.scenes(): List<Scene> {
+private fun World.scenes(state: Int): List<Scene> {
     // el2m03:2b7b: what is left of the scene, never below 0.
     val t = maxOf(stageLeft - step, 0)
     val half = t shr 1 and WHOLE
@@ -45,8 +45,8 @@ private fun standing(filling: Int, model: Int, z: Int, axes: IntArray) = SpaceOb
     put16(0x5A, model)
 }
 
-internal fun ViewPass.docking(world: World, numbers: Numbers, filling: Int) {
-    val scenes = world.scenes()
+internal fun ViewPass.docking(world: World, state: Int, numbers: Numbers, filling: Int) {
+    val scenes = world.scenes(state)
     val station = world.station?.bytes ?: ByteArray(SpaceObject.SIZE)
     for (scene in scenes) {
         val record = standing(filling, scene.model, scene.distance, numbers.spun(0, scene.turn))

@@ -136,7 +136,8 @@ class World(val data: ByteArray, val things: Array<SpaceObject>, val colours: Co
         operator fun setValue(of: Any?, name: KProperty<*>, value: SpaceObject?) = place.setValue(of, name, if (value == null) 0 else pointerTo(value.slot))
     }
 
-    private fun begin() {
+    /** What is there before the first picture. */
+    internal fun begin() {
         state = 0x14
         stamp = 1
         detail = intArrayOf(1, 2, 0)

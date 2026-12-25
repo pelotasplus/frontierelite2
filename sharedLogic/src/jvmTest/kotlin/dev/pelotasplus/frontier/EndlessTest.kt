@@ -45,7 +45,7 @@ class EndlessTest {
     private val sight = Sight(upright, intArrayOf(0, 0, -0x7FFF), IntArray(8) { it })
 
     private fun put(shape: Shape, z: Long, models: Models = Passes.models, stack: Int = 0xF000) = DrawList(stack = stack).also {
-        models.put(it, Colours(), shape, Stand(0, 0, z, upright, Bytes(ByteArray(286))), sight, Dice(), 0, intArrayOf(0, 1, 0))
+        models.put(it, Colours(), shape, Stand(0, 0, z, Bytes(ByteArray(286))) { upright }, sight, Dice(), 0, intArrayOf(0, 1, 0))
     }
 
     /** Any model with a head of full length and room for three words of program. */

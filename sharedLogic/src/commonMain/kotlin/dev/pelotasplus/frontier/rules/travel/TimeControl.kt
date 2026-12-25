@@ -25,7 +25,7 @@ class TimeControl(private val state: State) {
         state.world.step = 0
     }
 
-    /** main:cfb0: what quarter [ticks] of the timer add up to. */
+    /** main:cfb0: what so many [ticks] of the timer, 1/50 s each, add up to. */
     fun gather(ticks: Int): Int = ticks * state.time.pace
 
     companion object {

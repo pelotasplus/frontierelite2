@@ -72,14 +72,14 @@ internal class ViewPass(private val tools: Tools, private val world: World, priv
         val shape = tools.shapes[ModelTable.GAME, thing.model]
         val (x, y, z) = world.near(thing, eye)
         var axes = eye.axes
-        var own = thing.axes
         var ready: IntArray? = null
         val near = eye.parent == thing.u8(0x5D)
         if (eye.turns && !thing.turns) {
             if (near) ready = axes else axes = eye.s16s(0x46, 9)
-        } else if (thing.turns && !eye.turns) own = world.turned(thing)
+        }
         val sight = Sight(axes, if (eye.turns) world.lightInside else world.light, world.shades)
-        val seen = tools.models.put(list, world.colours, shape, Stand(x, y, z, own, Bytes(thing.bytes), ready), sight, world.dice, world.day, world.detail, leftovers)
+        val stand = Stand(x, y, z, Bytes(thing.bytes), ready) { if (thing.turns && !eye.turns) world.turned(thing) else thing.axes }
+        val seen = tools.models.put(list, world.colours, shape, stand, sight, world.dice, world.day, world.detail, leftovers)
         note(thing, seen, seen.shift - s16(shape.headWord(0x10)))
         return Moved(seen.what == What.MODEL && eye.turns && !thing.turns && !near, seen.innerModel)
     }

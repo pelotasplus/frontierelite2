@@ -31,11 +31,7 @@ class Models(program: Program, private val shapes: Shapes, numbers: Numbers, pri
         val pass = Pass(kit, paints, shapes, texts, list, colours, day, detail, leftovers.frames)
         val frame = Frame.of(kit, shape, stand, sight, dice, pass.left(), watch)
         val inside = frame.inside()
-        val what = when {
-            frame.shift >= signed(shape.headWord(0x10)) || !inside -> What.NOTHING
-            frame.shift >= signed(shape.headWord(0x14)) && frame.place[2] >= NEAREST -> What.BALL
-            else -> What.MODEL
-        }
+        val what = frame.what
         list.inner = false
         if (what == What.BALL) farAway(pass, frame)
         if (what == What.MODEL) run(pass, frame, list.stack - shape.head.pairs - shape.head.marks)
