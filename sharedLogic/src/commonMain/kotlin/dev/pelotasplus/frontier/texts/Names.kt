@@ -10,14 +10,16 @@ class Names(program: Program) {
     private val words = readTable(book, 0xA3, WORDS)
     private val stars = readTable(map, 0x504, STARS)
 
-    /** The place in the list of known stars where a square's own begin, or null for a square without. */
-    private fun first(x: Int, y: Int): Int? =
+    /** Which entries of the list of known stars are the square's own, or null for a square without. */
+    internal fun listed(x: Int, y: Int): IntRange? {
         // The game counts down, so of two entries for one square the last is found.
-        (SQUARES - 1 downTo 0).firstOrNull { map.u16(0xA2 + 4 * it) == x && map.u16(0xA4 + 4 * it) == y }?.let { map.u16(0x162 + 2 * it) / 2 }
+        val i = (SQUARES - 1 downTo 0).firstOrNull { map.u16(0xA2 + 4 * it) == x && map.u16(0xA4 + 4 * it) == y } ?: return null
+        return map.u16(0x162 + 2 * i) / 2..<map.u16(0x164 + 2 * i) / 2
+    }
 
     /** Star [n] of the square [x], [y]: from the list near Sol, else three syllables. */
     fun star(x: Int, y: Int, n: Int): ByteArray {
-        first(x and 0xFFFF, y and 0xFFFF)?.let { return stars.getOrElse(it + n) { ByteArray(0) } }
+        listed(x and 0xFFFF, y and 0xFFFF)?.let { return stars.getOrElse(it.first + n) { ByteArray(0) } }
         fun turn(value: Int, by: Int) = (value shl (by and 15) or (value ushr (16 - (by and 15)))) and 0xFFFF
         var c = x + n and 0xFFFF
         var d = y + c and 0xFFFF
@@ -76,11 +78,11 @@ class Names(program: Program) {
         return form.copyOf(at) + owner + form.copyOfRange(at + 3, form.size)
     }
 
-    private companion object {
-        const val WORDS = 394
-        const val STARS = 261
-        /** Squares with known stars. The list holds 48, the game looks at 47 (galaxy.Galaxy). */
+    internal companion object {
+        /** Squares with known stars. ORIGINAL BUG: the list holds 48, the game looks at 47. */
         const val SQUARES = 47
-        val SPACE = byteArrayOf(0x20)
+        private const val WORDS = 394
+        private const val STARS = 261
+        private val SPACE = byteArrayOf(0x20)
     }
 }
