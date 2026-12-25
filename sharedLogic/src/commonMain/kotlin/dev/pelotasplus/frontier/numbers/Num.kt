@@ -27,4 +27,16 @@ value class LongNum(val bits: Long) {
 internal fun s16(value: Int): Int = value.toShort().toInt()
 
 /** 31 bits of a division, as the game's own long division gives them (el2math3:20a5). */
-internal fun divided(value: UInt, by: UInt): UInt = ((value.toULong() shl 32) / by.toULong()).toUInt() shr 1
+internal fun divided(value: UInt, by: UInt): UInt {
+    if (value < by && by <= 0x8000_0000u) return ((value.toULong() shl 32) / by.toULong()).toUInt() shr 1
+    // No part of the whole: the game's loop loses the top bit of what is left, and mostly gives ones.
+    var out = 0u
+    var left = value
+    repeat(32) {
+        left = left shl 1
+        val fits = left >= by
+        if (fits) left -= by
+        out = out shl 1 or if (fits) 1u else 0u
+    }
+    return out shr 1
+}

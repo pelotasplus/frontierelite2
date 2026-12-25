@@ -2,6 +2,7 @@ package dev.pelotasplus.frontier.rules
 
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.draw.Colours
+import dev.pelotasplus.frontier.draw.model.ModelTable
 import dev.pelotasplus.frontier.draw.model.Shapes
 import dev.pelotasplus.frontier.draw.view.World
 import dev.pelotasplus.frontier.galaxy.SpaceObject
@@ -30,6 +31,18 @@ class State(val program: Program, val world: World) {
     val numbers = Numbers(program)
     val shapes = Shapes(program)
     val time = TimeWords(this)
+    val hold = Hold(data)
+    val here = Here(data)
+    val law = Law(data)
+    val notes = Notes(data)
+    val ports = PortList(world.data)
+    val contracts = Contracts(world.data)
+
+    /** DS:2057: the ship that is ours; while it is made anew that is not yet [ship]. */
+    var ourShip by world.pointer(0x2057)
+
+    /** Entry 7 of module 15: something the police may note, and the station that speaks of it. UNTIL STEP 6: nobody does. */
+    var offences: (Int, SpaceObject?) -> Unit = { _, _ -> }
 
     /** The time as one number: days, and 32 bits of a day. */
     var now: Long
@@ -73,6 +86,11 @@ class State(val program: Program, val world: World) {
     }
 
     private fun sizeOf(thing: SpaceObject) = if (thing.slot == 0) FIRST else SpaceObject.SIZE
+
+    /** A word of what a model flies by. */
+    internal fun flightWord(model: Int, at: Int): Int = shapes[ModelTable.GAME, model].let { it.image.u16(it.address + it.headWord(FLIGHT) + at) }
+
+    internal fun mass(model: Int) = flightWord(model, 6)
 
     // ------------------------------------------------------------------ slots
 
@@ -120,7 +138,7 @@ class State(val program: Program, val world: World) {
 
     /** Entry 7 of module 12: a message to the player. It ends the fast time, except in hyperspace; a few of them do not. */
     fun say(text: Int, isSlowing: Boolean = true, values: Map<Int, Any> = emptyMap()) {
-        if (isSlowing && world.state != IN_THE_CLOUDS) normalSpeed()
+        if (isSlowing && world.state != Doing.JUMPING) normalSpeed()
         said.addLast(Said(text, false, values))
     }
 
@@ -131,10 +149,10 @@ class State(val program: Program, val world: World) {
         const val SNAPSHOT = 50_360
         private const val FLAGS = 0x74
         private const val FIRST = 0x60
-        private const val PASSING = 0x20
+        const val PASSING = 0x20
         private const val NUMBER = 0x5D
-        private const val IN_THE_CLOUDS = 8
-
+        private const val FLIGHT = 0x1C
+        
         /** From, and how many bytes, in the data segment. */
         private val PARTS = listOf(0x380 to 0x400, 0x1F78 to 0x1008, 0x4600 to 0x1600, 0x8700 to 0x400, 0x2F80 to 0x1680)
 

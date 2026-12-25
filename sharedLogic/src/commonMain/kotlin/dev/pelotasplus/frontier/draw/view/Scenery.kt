@@ -10,6 +10,7 @@ import dev.pelotasplus.frontier.draw.paint.Art
 import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.paint.DrawList
 import dev.pelotasplus.frontier.draw.paint.Painter
+import dev.pelotasplus.frontier.galaxy.Galaxy
 import dev.pelotasplus.frontier.galaxy.Leftovers
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.numbers.Numbers
@@ -22,6 +23,7 @@ class Scenery(program: Program) {
     val numbers = Numbers(program)
     val names = Names(program)
     val texts = Texts(program, names)
+    val galaxy = Galaxy(program, numbers, texts, names)
     val font = Font(program)
     val shapes = Shapes(program)
     val art = Art(program)

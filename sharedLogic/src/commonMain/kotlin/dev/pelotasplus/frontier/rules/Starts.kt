@@ -4,7 +4,6 @@ import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.draw.Colours
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.draw.view.World
-import dev.pelotasplus.frontier.galaxy.Galaxy
 import dev.pelotasplus.frontier.galaxy.Orbits
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.galaxy.StarNumber
@@ -15,13 +14,13 @@ import dev.pelotasplus.frontier.numbers.Dice
 import dev.pelotasplus.frontier.numbers.Moment
 import dev.pelotasplus.frontier.rules.flight.Contact
 import dev.pelotasplus.frontier.rules.flight.Laws
+import dev.pelotasplus.frontier.rules.ships.Berths
 
 /** The starts of a game (el2m03:0895): the system, and our ship in its port. The ships of others come with later steps. */
 class Starts(private val program: Program, private val scenery: Scenery) {
     val orbits = Orbits(program, scenery.numbers)
-    private val systems = with(scenery) { Systems(Galaxy(program, numbers, texts, names), SystemBuilder(program, numbers, names)) }
+    private val systems = with(scenery) { Systems(galaxy, SystemBuilder(program, numbers, names)) }
     private val template = program["el2m03"].copy(0xA3, SpaceObject.SIZE)
-    private val berths = Berths(program)
 
     /** What is different: the [star], our model, the [plate]'s seed, what our ship is in the space of, its port, and what is fitted. */
     private class Start(
@@ -87,11 +86,12 @@ class Starts(private val program: Program, private val scenery: Scenery) {
     private fun intoPort(world: World, ship: SpaceObject, port: SpaceObject): Int {
         ship.put16s(0, port.axes)
         port.put8(BERTHS + 1, 0xFF)
+        val state = State(program, world)
+        val berths = Berths(state)
         val berth = checkNotNull(berths.take(port, ship.slot))
         port.put8(BERTHS + 1, 0)
         val away = berths.place(port, berth)
         ship.putPlaces(0x2C, LongArray(3) { port.place[it] + away[it] })
-        val state = State(program, world)
         Contact(state, Laws(state)).touching(ship, isHard = false)
         return berth
     }

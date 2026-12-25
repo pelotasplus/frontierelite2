@@ -1,10 +1,12 @@
 package dev.pelotasplus.frontier
 
 import dev.pelotasplus.frontier.draw.view.Ray
+import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.flight.Contact
 import dev.pelotasplus.frontier.rules.flight.Courses
 import dev.pelotasplus.frontier.rules.flight.Laws
+import dev.pelotasplus.frontier.rules.ships.*
 
 /** Does what a recorded call of the original did, and says what is not the same afterwards. */
 class Performer {
@@ -13,12 +15,35 @@ class Performer {
     private val contact = Contact(state, laws)
     private val ray = Ray(state.world, state.numbers, state.shapes)
     private val courses = Courses(state, laws, ray)
+    private val reach = Reach(state, Recorded.scenery.galaxy)
+    private val berths = Berths(state)
+    private val endings = Endings(state, berths)
+    private val upkeep = Upkeep(state, laws)
+    private val loose = Loose(state, laws, contact, upkeep, endings)
+    private val fights = Fights(state, laws, courses, upkeep)
+    private val ships = Ships(state, laws, courses, contact, Autopilot(state, laws, courses, contact, upkeep, berths, reach, endings), fights, loose)
     private val hurts = ArrayList<List<Long>>()
     private val offences = ArrayList<Long>()
 
+    /** What a rule wanted that is not there yet: such a call must not pass by luck. */
+    private class NotYet(what: String) : RuntimeException(what)
+
     init {
+        endings.lost = object : Lost {
+            override fun told(slot: Int, isGone: Boolean) = throw NotYet("lost")
+        }
+        fights.weapons = object : Weapons {
+            override fun fire(ship: SpaceObject, mounting: Int) = throw NotYet("fire")
+            override fun launch(ship: SpaceObject, pylon: Int, at: Int) = throw NotYet("launch")
+            override fun disturb(ship: SpaceObject) = throw NotYet("disturb")
+            override fun bomb(ship: SpaceObject) = throw NotYet("bomb")
+        }
+        state.offences = { number, _ -> offences += number.toLong() }
         contact.hurts = dev.pelotasplus.frontier.rules.flight.Hurts { thing, force, by -> hurts += listOf(thing.slot.toLong(), force.toLong(), by.toLong()) }
     }
+
+    /** The calls that wanted something of a later task. */
+    val heldBack = ArrayList<Call>()
 
     /** What is wrong with these calls. */
     fun wrong(set: Calls, calls: List<Call> = set.cases): List<String> = calls.mapNotNull { call ->
@@ -29,6 +54,9 @@ class Performer {
         offences.clear()
         val gives = try {
             perform(call.call, call.args)
+        } catch (e: NotYet) {
+            heldBack += call
+            return@mapNotNull null
         } catch (e: IllegalStateException) {
             return@mapNotNull "$call: $e"
         } catch (e: IndexOutOfBoundsException) {
@@ -69,6 +97,11 @@ class Performer {
             "ray" -> ray.cast(thing(), ints(1), long(2).toULong(), int(0), int(3), ints(4))?.let { hit ->
                 listOf(hit.distance.toLong(), hit.slot.toLong(), hit.short.toLong() and 0xFFFF, hit.exponent.toLong() and 0xFFFF,
                     listOf(hit.mark.toLong(), hit.before.toLong()), hit.place?.toList(), hit.outerPlace?.toList())
+            }
+            "think" -> quiet(ships.think(int(0), int(1)))
+            "steered" -> quiet(ships.pass(int(0)))
+            "measure" -> reach.measure(thing(), int(1), int(2) != 0).let {
+                listOf(it.isPossible, it.farthest.toUInt().toLong(), it.time.toUInt().toLong(), it.fuel.toLong() and 0xFFFF, it.reach?.toLong())
             }
             else -> error("No call $name")
         }

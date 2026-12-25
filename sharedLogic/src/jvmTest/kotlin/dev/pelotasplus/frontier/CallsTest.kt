@@ -8,10 +8,11 @@ import kotlin.test.assertTrue
 class CallsTest {
     private val performer = Performer()
 
-    private fun check(set: Calls, calls: List<Call>, count: Int) {
+    private fun check(set: Calls, calls: List<Call>, count: Int, held: Int = 0) {
         assertEquals(count, calls.size)
         val wrong = performer.wrong(set, calls)
         assertTrue(wrong.isEmpty(), "${wrong.size} of ${calls.size}\n" + wrong.take(8).joinToString("\n"))
+        assertEquals(held, performer.heldBack.size, "calls that want something of a later task")
     }
 
     @Test fun everyLaw() {
@@ -25,4 +26,10 @@ class CallsTest {
     @Test fun everyTouch() = Reference.calls("hits").let { set -> check(set, set.cases.filter { it.call == "touch" }, 1211) }
 
     @Test fun everyRay() = Reference.calls("hits").let { set -> check(set, set.cases.filter { it.call == "ray" }, 939) }
+
+    @Test fun everyThought() = Reference.calls("steer").let { set -> check(set, set.cases.filter { it.call == "think" }, 1435, held = 84) }
+
+    @Test fun everyMove() = Reference.calls("steer").let { set -> check(set, set.cases.filter { it.call == "steered" }, 943) }
+
+    @Test fun everyRange() = Reference.calls("jumps").let { set -> check(set, set.cases.filter { it.call == "measure" }, 268) }
 }

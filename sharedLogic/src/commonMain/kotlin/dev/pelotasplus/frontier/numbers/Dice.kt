@@ -13,10 +13,15 @@ class Dice(bytes: ByteArray, at: Int) {
         this.b = b
     }
 
+    /** What [raw] leaves in EDX, beside its answer: the game takes that for a second number. */
+    var second = 0
+        private set
+
     /** main:0645: 32 bits. */
     fun raw(): Int {
         val result = a.rotateRight(19)
-        a += (b xor 0x1234567F).rotateRight(7)
+        second = (b xor 0x1234567F).rotateRight(7)
+        a += second
         b = result
         return result
     }

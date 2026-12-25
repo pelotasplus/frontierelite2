@@ -1,6 +1,7 @@
 package dev.pelotasplus.frontier.rules
 
 import dev.pelotasplus.frontier.draw.model.turn
+import dev.pelotasplus.frontier.draw.view.spread
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import kotlin.reflect.KProperty
 
@@ -51,7 +52,8 @@ internal var SpaceObject.turnedAt by U8Of(0x5C)
 internal var SpaceObject.space by U8Of(0x44)
 /** Not 0: along the axes of the thing around it, which turn. */
 internal var SpaceObject.turning by U8Of(0x45)
-internal var SpaceObject.puffs by U16Of(0x58)
+/** How much larger than its model it is, as a power of two. */
+internal var SpaceObject.larger by U16Of(0x58)
 internal var SpaceObject.kind by U16Of(0x5A)
 internal var SpaceObject.number by U8Of(0x5D)
 /** The module that moves it: 1 bodies, 3 the player, 11 other ships, 17 mining machines. */
@@ -66,6 +68,12 @@ internal var SpaceObject.speed by IntsOf(0x62, 3)
 internal var SpaceObject.door by U16Of(0x74)
 /** The seed of its name, and of its looks. */
 internal var SpaceObject.seed by I32Of(0x76)
+/** What fades: what is left of it. The upper half stands first. */
+internal var SpaceObject.fading: Int
+    get() = i32(0x7A).rotateLeft(16)
+    set(value) = put32(0x7A, value.rotateLeft(16))
+/** What dust has behind it already, in the place of [turnLeft]. */
+internal var SpaceObject.age by I32Of(0x86)
 /** The time it was moved to. */
 internal var SpaceObject.time by I64Of(0x7E)
 /** How far it still has to turn: nose up, roll, nose to the side. */
@@ -81,9 +89,19 @@ internal var SpaceObject.reachExponent by S16Of(0xB0)
 internal var SpaceObject.shield by U16Of(0xB4)
 internal var SpaceObject.shieldMost by U16Of(0xB6)
 internal var SpaceObject.hull by U16Of(0xB8)
+/** What it was before it became a cloud of hyperspace. */
+internal var SpaceObject.kindBefore by U16Of(0xBA)
+/** How long until its guns fire again, and how hot they are. */
+internal var SpaceObject.reload by U16Of(0xBC)
+internal var SpaceObject.heat by U16Of(0xBE)
 /** 16 bits of the speed below its own. */
 internal var SpaceObject.fine by ShortsOf(0xC0, 3)
 internal var SpaceObject.speedWanted by IntsOf(0xC6, 3)
+/** In the place of [speedWanted], for a jump: the star, how far the drive goes, what it does behind the clouds, and how long it takes. */
+internal var SpaceObject.nextStar by I32Of(0xC6)
+internal var SpaceObject.farthest by U16Of(0xCA)
+internal var SpaceObject.orderThen by U8Of(0xCC)
+internal var SpaceObject.jumpTime by I32Of(0xCE)
 /** What it flies to now, what it is at, and what it flies to in the end. */
 internal var SpaceObject.goal by U8Of(0xD2)
 internal var SpaceObject.order by U8Of(0xD3)
@@ -97,6 +115,11 @@ internal var SpaceObject.wayExponent by S16Of(0xE2)
 internal var SpaceObject.turnWanted by ShortsOf(0xE4, 3)
 /** Who it belongs to: ffh the player, fbh hunted, and others. */
 internal var SpaceObject.owner by U8Of(0xEC)
+/** Tonnes of fuel in its hold. */
+internal var SpaceObject.fuelTonnes by U8Of(0xED)
+/** What is paid for it; for a target of a contract, how it ended. */
+internal var SpaceObject.bounty by I32Of(0xEE)
+internal var SpaceObject.room by U16Of(0xEA)
 internal var SpaceObject.tank by I32Of(0xF2)
 /** How long before its axes may change again. */
 internal var SpaceObject.turningWait by U16Of(0x116)
@@ -104,12 +127,25 @@ internal var SpaceObject.traits by U8Of(0x118)
 /** Clocks of 8 bits: to the next look for a nearer body, how long it smokes, and to the next look ahead. */
 internal var SpaceObject.lookIn by U8Of(0x119)
 internal var SpaceObject.smokes by U8Of(0x11A)
+internal var SpaceObject.shinesFor by U8Of(0x11B)
+/** Bits of what is seen of it: hit, firing, E.C.M. and bomb. */
+internal var SpaceObject.shows by U8Of(0x11D)
+/** For cargo thrown out: how long it burns, in the place of [smokes]. */
+internal var SpaceObject.burns by U16Of(0x11A)
 internal var SpaceObject.lookAheadIn by U8Of(0x11C)
 
 internal class S8Of(private val at: Int) {
     operator fun getValue(of: SpaceObject, name: KProperty<*>) = of.u8(at).toByte().toInt()
     operator fun setValue(of: SpaceObject, name: KProperty<*>, value: Int) = of.put8(at, value)
 }
+
+/** The time that has gone by since it was moved last. */
+internal fun State.since(thing: SpaceObject): Long = now - thing.time
+
+/** Along the axes around it, twice the sums: a place given along its own. */
+internal fun SpaceObject.outwards(x: Int, y: Int, z: Int) = spread(axes, x, y, z)
+
+internal fun State.isOurs(slot: Int) = slot == world.ship
 
 /** Bits of [traits]. */
 internal object Trait {
