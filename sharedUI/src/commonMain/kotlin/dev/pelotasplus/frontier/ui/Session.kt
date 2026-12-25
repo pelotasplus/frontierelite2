@@ -71,9 +71,11 @@ class Session(private val program: Program) {
         if (code != null) keys += code
     }
 
-    fun up(by: Any) {
-        held -= by
-    }
+    /** Whether the game had it. */
+    fun up(by: Any): Boolean = held.remove(by) != null
+
+    /** One of the keys that have no name goes up, and what it writes may be another thing now: all of them count as up. */
+    fun nameless(): Boolean = held.keys.removeAll { it is Int }
 
     /** The left button or a finger goes down on the picture. */
     fun click(at: Pair<Int, Int>) {

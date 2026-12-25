@@ -57,15 +57,22 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int) {
     }
 
     private fun hear(input: Input) {
+        keyboard.hold(input)
         input.clicks.forEach { if (clicks.size < MOST_CLICKS) clicks.addLast(it) }
-        if (input.buttons and RIGHT == 0) input.place?.let(::pointTo)
+        if (input.buttons and RIGHT != 0) {
+            // It steers. The left one is down as well then, but chooses nothing.
+            pointer.pass(pages.areas(), input.motion, input.buttons or if (clicks.isEmpty()) 0 else LEFT)
+            clicks.clear()
+            return keyboard.hear(input)
+        }
+        input.place?.let(::pointTo)
         val click = clicks.removeFirstOrNull()
         if (click != null) {
             // Up and down between two passes, which the button's state at a pass does not tell.
             pointer.pass(emptyList(), NOWHERE, 0)
             pointTo(click)
             pointer.pass(pages.areas(), NOWHERE, LEFT)
-        } else pointer.pass(pages.areas(), if (input.buttons and RIGHT != 0) input.motion else NOWHERE, input.buttons)
+        } else pointer.pass(pages.areas(), NOWHERE, input.buttons)
         keyboard.hear(input)
     }
 

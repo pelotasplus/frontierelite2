@@ -82,19 +82,18 @@ Another star: `F2`, move the map until one within the circle is chosen, `F1`, `F
 
 Each place is marked `UNTIL STEP` in the code.
 
-- step 4, `Pages.kt`: `F3` opens nothing, and `F4` asks at once, without the desk and the radio
+- step 4, `Pages.kt`: `F3` opens nothing, and `F4` asks at once, without the desk and the radio; the second `Esc` opens no preferences
 - step 5, `Rules.kt`, `Traffic.kt`, `FlightScreen.kt`: nobody hunts you, for you have nothing to fight with
 - step 5, `Orders.kt`, `MainLoop.kt`, `Fights.kt`: no weapon, no trigger, no capsule; `Events.kt`: nobody comes home in one
-- step 5, `Days.kt`: who cannot pay wages is not fined
+- step 5, `Days.kt`: who cannot pay for a landing or a berth is not fined
 - step 6, `Events.kt`, `MainLoop.kt`, `State.kt`, `Orders.kt`: no contracts, no wages, no police, no camera, no mining machine
-- step 8, `Pages.kt`: the second `Esc` opens nothing
 
 ### Modules
 
 - `sharedLogic` — files, numbers, texts, galaxy, drawing, rules. No Compose. Its packages build on each other in one direction:
   `data`, `numbers`, `texts`, `galaxy`, `draw`, `rules`, `screens`, `game`. In `draw`: `paint` fills shapes, `model` turns a 3D
   model into shapes, `view` puts the things of a scene before the camera. In `rules`: `flight` moves things, `ships` lets others
-  think, `own` is the player's ship, `travel` jumps and fills a system, `trade` keeps the markets. `game` puts them into passes
+  think, `trade` keeps the markets, `own` is the player's ship, `travel` jumps and fills a system. `game` puts them into passes
 - `sharedUI` — the Compose screens
 - `desktopApp`, `webApp`, `androidApp` — start-up, and finding and keeping the player's files
 - `measure` — how long pictures take on the desktop and in a browser; part of no other module
@@ -128,6 +127,9 @@ the original hangs or crashes there:
 - a model with a step, a point or a model in it that does not exist ends there (`Models.kt`);
 - a ray does not see a thing whose model has no sizes in its head (`Ray.kt`);
 - a system without a station in space gets no ships beside one, where the original looks for a station for ever (`Traffic.kt`);
+- a passer-by that is destroyed is just gone, where the original leaves four bytes on the stack and goes astray (`Endings.kt`);
+- the map of the orbits has an ordinary least distance about a place where nothing ever was, where the original takes the size
+  of a model that does not exist (`OrbitMap.kt`);
 - a ship too heavy for the sum of its fuel can not jump, where the original divides by nought (`Reach.kt`).
 
 One is mended, since it hides what the makers drew: the stone with the commander's name that comes at the end of a game was

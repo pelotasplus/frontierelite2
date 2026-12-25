@@ -58,7 +58,7 @@ internal class Pages(private val rules: Rules) : Screens {
             // UNTIL STEP 4: the status pages.
             Key.F3 -> Unit
             Key.F4 -> asks()
-            // UNTIL STEP 8: the second time the preferences.
+            // UNTIL STEP 4: the second time the preferences.
             Key.ESCAPE -> {
                 rules.timeControl.pause()
                 pace = PAUSE

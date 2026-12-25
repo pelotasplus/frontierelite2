@@ -14,13 +14,17 @@ class Keyboard(private val state: State, private val meaning: (Int) -> Int = { i
     private val devices = state.devices
     private val waiting = ArrayDeque<Int>()
 
+    /** Which keys are down now. It comes before the pointer, which some of them move. */
+    fun hold(input: Input) {
+        for (n in 0..0xFF) if (n !in input.held && cockpit.isHeld(n)) up(n and 0x7F, n > 0x7F)
+        for (n in input.held) if (!cockpit.isHeld(n)) down(n and 0x7F, n > 0x7F)
+    }
+
     /**
-     * What was done since the last pass. The original remembers only the last key; at 25 passes a second that would lose some,
+     * What was written since the last pass. The original remembers only the last key; at 25 passes a second that would lose some,
      * so up to four more wait for the next passes.
      */
     fun hear(input: Input) {
-        for (n in 0..0xFF) if (n !in input.held && cockpit.isHeld(n)) up(n and 0x7F, n > 0x7F)
-        for (n in input.held) if (!cockpit.isHeld(n)) down(n and 0x7F, n > 0x7F)
         for (key in input.keys) if (waiting.size <= MOST) waiting.addLast(key)
         // A click is not lost either.
         if (state.loop.waitingKey == 0) waiting.removeFirstOrNull()?.let { give(meaning(it)) }

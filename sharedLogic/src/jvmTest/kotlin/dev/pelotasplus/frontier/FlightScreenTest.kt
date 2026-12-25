@@ -4,6 +4,7 @@ import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.view.Look
 import dev.pelotasplus.frontier.game.FlightScreen
 import dev.pelotasplus.frontier.galaxy.SpaceObject
+import dev.pelotasplus.frontier.galaxy.StarNumber
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.own.Middle
@@ -11,9 +12,11 @@ import dev.pelotasplus.frontier.screens.Input
 import dev.pelotasplus.frontier.screens.Key
 import dev.pelotasplus.frontier.screens.Next
 import dev.pelotasplus.frontier.screens.OrbitMap
+import dev.pelotasplus.frontier.screens.StarMap
 import dev.pelotasplus.frontier.screens.screenX
 import dev.pelotasplus.frontier.screens.screenY
 import kotlin.math.abs
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -333,6 +336,43 @@ class FlightScreenTest {
         assertEquals(5, first.values.distinct().size)
     }
 
+    /** After a jump that went wrong there may be nothing at all around us: the map of the orbits has no middle then. */
+    @Test fun theOrbitsOfDeepSpace() {
+        val player = Player().away()
+        val state = player.state
+        fun isAlone() = state.things.none { it.flag != 0 && it.mover == 1 }
+        for (seed in 1..60) {
+            if (isAlone()) break
+            val goal = StarNumber(if (state.here.star == ROSS) SOL else ROSS)
+            player.screen.game.rules.jumps.choose(checkNotNull(Recorded.scenery.galaxy.facts(goal)))
+            state.panel.jumpChosen = 1
+            state.goal.away = 100
+            Random(seed).nextBytes(8).copyInto(state.world.data, DICE)
+            state.hold.goods[Hold.HYDROGEN] = 20
+            player.pass(Input(keys = listOf(JUMP), held = setOf(0x38))).until("the end of the jump") { player.doing != Doing.JUMPING }
+        }
+        assertTrue(isAlone(), "every jump ended beside a star")
+        assertEquals(Doing.BY_HAND, player.doing)
+        repeat(130) {
+            // Before the first stones drift by, and with places that were never used.
+            for (thing in things(state)) if (thing.slot != state.world.ship) thing.flag = 0
+            for (thing in state.things) if (thing.flag == 0) {
+                thing.bytes.fill(0)
+                thing.put8(0x5D, thing.slot)
+            }
+            player.press(Key.F1, Key.F2, Key.F2)
+            assertEquals(OrbitMap.MODULE, state.panel.screen)
+            player.press(StarMap.NEARER, StarMap.FARTHER).click(100, 60).press(StarMap.NEARER, 0xF9, 0xF9)
+        }
+        // It goes down to the first thing there is, and that is our ship.
+        assertEquals(state.world.ship, state.orbitMap.middle)
+        // With less than that below it, it ends at 0.
+        player.press(Key.F1)
+        state.travel.orbitMapBody = 1
+        repeat(3) { player.press(Key.F1, Key.F2, Key.F2, StarMap.NEARER) }
+        assertEquals(0, state.orbitMap.middle)
+    }
+
     // ------------------------------------------------------------- pointer
 
     @Test fun theMouseMovesThePointer() {
@@ -360,6 +400,35 @@ class FlightScreenTest {
         assertEquals(100 to 50, state.devices.x to state.devices.y)
         player.go(3)
         assertNotEquals(axes, state.ship.axes.toList())
+    }
+
+    /** While the right button steers, the left one chooses nothing, and the turn goes on. */
+    @Test fun aClickWhileTheRightButtonSteers() {
+        val player = Player(0x201)
+        val state = player.state
+        player.pass(Input(place = 0x19 to 0xC0)).go()
+        val (across, _) = state.cockpit.pointer
+        repeat(3) { player.pass(Input(motion = 20 to 0, buttons = 2)) }
+        val step = (state.cockpit.pointer[0] - across) / 3
+        assertTrue(step > 0)
+        player.pass(Input(clicks = listOf(0x19 to 0xC0), motion = 20 to 0, buttons = 3))
+        assertEquals(across + 4 * step, state.cockpit.pointer[0])
+        assertTrue(state.devices.isRightDown && state.devices.isLeftDown)
+        player.pass(Input(motion = 20 to 0, buttons = 2)).go(4)
+        assertTrue(state.cockpit.isOpen, "the click came later")
+    }
+
+    /** A key held counts in the pass that hears of it. */
+    @Test fun keysMoveThePointerAtOnce() {
+        val player = Player()
+        val devices = player.state.devices
+        player.pass(Input(place = 100 to 50)).go()
+        player.hold(1, 0x38, 0xCD)
+        assertEquals(104 to 50, devices.x to devices.y)
+        player.go()
+        assertEquals(104 to 50, devices.x to devices.y)
+        player.hold(1, 0x38, 0xD2)
+        assertTrue(devices.isLeftDown)
     }
 
     @Test fun aClickOnThePanelIsItsKey() {
@@ -444,6 +513,9 @@ class FlightScreenTest {
         const val FASTER = 0x1C
         const val LETTER_A = 0x1E
         const val LEAVE = 0x98A4
+        const val DICE = 0x1FD9
+        const val ROSS = 0xA925C5C1.toInt()
+        const val SOL = 0xA925C600.toInt()
 
         /** The status pages, the desk, and what comes with weapons. */
         val LATER = setOf("f3", "f4")

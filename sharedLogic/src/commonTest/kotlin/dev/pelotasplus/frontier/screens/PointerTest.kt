@@ -98,16 +98,16 @@ class PointerTest {
     }
 
     @Test fun heldKeysAreKnown() {
-        keyboard.hear(Input(held = setOf(0x1C, 0xC8)))
+        keyboard.hold(Input(held = setOf(0x1C, 0xC8)))
         assertTrue(state.cockpit.isHeld(0x1C) && state.cockpit.isHeld(0xC8) && !state.cockpit.isHeld(0x48))
-        keyboard.hear(Input(held = setOf(0xC8)))
+        keyboard.hold(Input(held = setOf(0xC8)))
         assertTrue(!state.cockpit.isHeld(0x1C) && state.cockpit.isHeld(0xC8))
     }
 
     /** main:cf52: in each tick a held key turns by 700, less 300; without it that goes back by 300 to nothing. */
     @Test fun theKeysThatSteer() {
         fun after(ticks: Int, vararg held: Int): List<Int> {
-            keyboard.hear(Input(held = held.toSet()))
+            keyboard.hold(Input(held = held.toSet()))
             keyboard.tick(ticks)
             return state.cockpit.axes.toList()
         }
@@ -122,13 +122,13 @@ class PointerTest {
     }
 
     @Test fun howLongAKeyIsHeld() {
-        keyboard.hear(Input(held = setOf(0x1C)))
+        keyboard.hold(Input(held = setOf(0x1C)))
         assertEquals(1, state.cockpit.heldFor)
         keyboard.tick(2)
         assertEquals(3, state.cockpit.heldFor)
-        keyboard.hear(Input(held = setOf(0x1C, 0x36)))
+        keyboard.hold(Input(held = setOf(0x1C, 0x36)))
         assertEquals(1, state.cockpit.heldFor)
-        keyboard.hear(Input())
+        keyboard.hold(Input())
         keyboard.tick(1)
         assertEquals(0, state.cockpit.heldFor)
     }

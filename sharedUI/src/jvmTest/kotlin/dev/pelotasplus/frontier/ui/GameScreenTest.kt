@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -19,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -254,6 +258,39 @@ class GameScreenTest {
         onNodeWithTag("game").performKeyInput { keyDown(Key.CtrlLeft); keyDown(Key.F2); keyUp(Key.F2); keyUp(Key.CtrlLeft) }
         pass(2)
         assertTrue(state.cockpit.isOpen)
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    private fun ComposeUiTest.isTaken(key: Key, type: KeyEventType, writes: Int = 0, isCtrl: Boolean = false, isShift: Boolean = false) =
+        onNodeWithTag("game").performKeyPress(KeyEvent(key, type, writes, isCtrlPressed = isCtrl, isShiftPressed = isShift))
+
+    /** A key without a name is known by what it writes, and that may be another thing, or nothing, when it goes up. */
+    @Test fun aKeyWithoutANameGoesUp() = runComposeUiTest {
+        open()
+        press(Key.One)
+        for (key in listOf(Key.Unknown, Key.LeftBracket)) for (up in listOf('{'.code, 0)) {
+            press(Key.Escape)
+            onNodeWithTag("game").performKeyInput { keyDown(Key.ShiftLeft); keyDown(Key.F1); keyUp(Key.F1); keyUp(Key.ShiftLeft) }
+            pass()
+            val paces = List(2) {
+                assertTrue(isTaken(key, KeyEventType.KeyDown, ']'.code))
+                pass()
+                isTaken(key, KeyEventType.KeyUp, up)
+                pass()
+                state.time.pace
+            }
+            assertEquals(listOf(0x26D6, 0x1845C), paces, "$key, $up")
+        }
+    }
+
+    /** Whose way down was left to the window, its way up is too. */
+    @Test fun theWindowsKeysGoUpForTheWindow() = runComposeUiTest {
+        open()
+        press(Key.One)
+        assertTrue(!isTaken(Key.R, KeyEventType.KeyDown, 'r'.code, isCtrl = true))
+        assertTrue(!isTaken(Key.R, KeyEventType.KeyUp, 'r'.code, isCtrl = true))
+        assertTrue(isTaken(Key.R, KeyEventType.KeyDown, 'r'.code))
+        assertTrue(isTaken(Key.R, KeyEventType.KeyUp, 'r'.code))
     }
 
     /** What a key means is settled when it goes down. */

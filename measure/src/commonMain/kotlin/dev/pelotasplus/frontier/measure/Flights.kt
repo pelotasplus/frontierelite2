@@ -21,9 +21,9 @@ internal class Flights(private val program: Program, private val scenery: Scener
         error("$what never came")
     }
 
-    private fun timed(): Long {
+    private fun timed(vararg keys: Int): Long {
         val from = TimeSource.Monotonic.markNow()
-        screen.pass(Input(), TICKS)
+        screen.pass(Input(keys = keys.toList()), TICKS)
         return from.elapsedNow().inWholeMicroseconds
     }
 
@@ -89,9 +89,10 @@ internal class Flights(private val program: Program, private val scenery: Scener
             go(8, WAYS[(tries++ / 12 + way) % 4])
             go(2)
         }
-        press(Key.F1, JUMP)
+        press(Key.F1)
+        // With the key the other system is made; the cloud comes after it.
+        var most = timed(JUMP)
         check(state.world.state == Doing.JUMPING) { "no jump" }
-        var most = 0L
         until("the arrival") {
             if (state.world.state == Doing.JUMPING) most = maxOf(most, timed())
             state.world.state != Doing.JUMPING

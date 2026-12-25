@@ -113,9 +113,9 @@ class OrbitMap(private val side: MapSide, private val orbits: Orbits) : Page {
         thing.turning = 0
     }
 
-    /** el2m05:019d: a body that is not there gives way to the number below it, one step each time. */
+    /** el2m05:019d: a body that is not there gives way to the number below it, one step each time. Below 0 there is none; the original goes on at 255. */
     private fun middleIsThere() {
-        if (things[map.middle].flag and 8 == 0) map.middle--
+        if (map.middle > 0 && things[map.middle].flag and 8 == 0) map.middle--
     }
 
     // ------------------------------------------------------------------ keys
@@ -169,8 +169,12 @@ class OrbitMap(private val side: MapSide, private val orbits: Orbits) : Page {
         return true
     }
 
-    /** el2m05:0826: the exponent of the least distance from the middle. */
-    private fun nearest() = state.shapes[ModelTable.GAME, things[map.middle].model].let { s16(it.headWord(0x0A) + it.headWord(0x0C) + 0x0A) }
+    /** el2m05:0826: the exponent of the least distance from the middle. A place where nothing ever was has no size. */
+    private fun nearest(): Int {
+        val model = things[map.middle].model
+        if (!state.shapes.has(ModelTable.GAME, model)) return 0x0A
+        return state.shapes[ModelTable.GAME, model].let { s16(it.headWord(0x0A) + it.headWord(0x0C) + 0x0A) }
+    }
 
     /** el2m05:07a9. */
     private fun pick() {

@@ -147,14 +147,12 @@ private val WITH_ALT = setOf(
 
 /** Whether the game has it; if not, it is left to the window, as are those with Ctrl or Command and most with Alt. */
 private fun Session.take(event: KeyEvent, onLibrary: () -> Unit): Boolean {
+    // Its way up is for whoever had its way down, whatever it writes by now.
+    if (event.type == KeyEventType.KeyUp) return if (event.key == Button.Unknown) nameless() else up(event.key)
     val code = codeOf(event.key, event.utf16CodePoint, event.isShiftPressed)
     val scan = scanOf(event.key)
     if (code == null && scan == null && event.key != Button.Tab) return false
     val by = if (event.key == Button.Unknown) code!! else event.key
-    if (event.type == KeyEventType.KeyUp) {
-        up(by)
-        return event.key != Button.Tab
-    }
     if (event.type != KeyEventType.KeyDown || event.isForTheWindow() && (event.isCtrlPressed || event.isMetaPressed || event.key !in WITH_ALT)) return false
     if (event.key == Button.Tab) onLibrary() else down(code, by, scan)
     return true
