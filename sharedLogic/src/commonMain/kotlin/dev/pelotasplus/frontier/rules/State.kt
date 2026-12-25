@@ -8,9 +8,12 @@ import dev.pelotasplus.frontier.draw.view.World
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.galaxy.takeModel
 import dev.pelotasplus.frontier.numbers.Numbers
+import dev.pelotasplus.frontier.texts.Names
+import dev.pelotasplus.frontier.texts.Texts
+import dev.pelotasplus.frontier.texts.Values
 
-/** A text of the game with its values: a message, or with [isBelow] a line under the page that is open. */
-class Said(val text: Int, val isBelow: Boolean, val values: Map<Int, Any>)
+/** A text of the game with its values and who [sender] is: a message, or with [isBelow] a line under the page that is open. After our end nobody hears it. */
+class Said(val text: Int, val isBelow: Boolean, val values: Values = Values(), val sender: ByteArray? = null, val isHeard: Boolean = true)
 
 /** What the rules know of the game besides the [world]: the flags and slots of the things, and what is said to the player. */
 class State(val program: Program, val world: World) {
@@ -37,6 +40,13 @@ class State(val program: Program, val world: World) {
     val notes = Notes(data)
     val ports = PortList(world.data)
     val contracts = Contracts(world.data)
+    val cockpit = Cockpit(data)
+    val preferences = Preferences(data)
+    val loop = LoopFlags(data)
+    val panel = PanelWords(data)
+    val career = Career(data)
+    val names by lazy { Names(program) }
+    val texts by lazy { Texts(program, names) }
 
     /** DS:2057: the ship that is ours; while it is made anew that is not yet [ship]. */
     var ourShip by world.pointer(0x2057)
@@ -92,6 +102,15 @@ class State(val program: Program, val world: World) {
 
     internal fun mass(model: Int) = flightWord(model, 6)
 
+    /** Only a ship has numbers to fly by; nothing else can be hurt. */
+    internal fun isShip(model: Int) = shapes[ModelTable.GAME, model].headWord(FLIGHT) != 0
+
+    /** main:0000: how heavy a drive is, in tonnes. */
+    internal fun driveMass(drive: Int) = program["main"].u16(2 * drive)
+
+    /** ORIGINAL BUG: thing 0 has a short record, and what is read past it is thing 1's. */
+    internal fun wordOf(slot: Int, at: Int) = if (slot == 0 && at >= FIRST) things[1].u16(at - FIRST) else things[slot].u16(at)
+
     // ------------------------------------------------------------------ slots
 
     /** The highest slot that nobody has. */
@@ -137,9 +156,9 @@ class State(val program: Program, val world: World) {
     // --------------------------------------------------------------- messages
 
     /** Entry 7 of module 12: a message to the player. It ends the fast time, except in hyperspace; a few of them do not. */
-    fun say(text: Int, isSlowing: Boolean = true, values: Map<Int, Any> = emptyMap()) {
+    fun say(text: Int, isSlowing: Boolean = true, values: Values = Values(), sender: ByteArray? = null) {
         if (isSlowing && world.state != Doing.JUMPING) normalSpeed()
-        said.addLast(Said(text, false, values))
+        said.addLast(Said(text, false, values, sender, world.state != Doing.GONE))
     }
 
     /** el2m10:0b4f: time goes at its normal pace again. */
@@ -151,8 +170,8 @@ class State(val program: Program, val world: World) {
         private const val FIRST = 0x60
         const val PASSING = 0x20
         private const val NUMBER = 0x5D
-        private const val FLIGHT = 0x1C
-        
+        internal const val FLIGHT = 0x1C
+
         /** From, and how many bytes, in the data segment. */
         private val PARTS = listOf(0x380 to 0x400, 0x1F78 to 0x1008, 0x4600 to 0x1600, 0x8700 to 0x400, 0x2F80 to 0x1680)
 

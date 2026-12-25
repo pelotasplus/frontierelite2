@@ -9,8 +9,19 @@ class Hold(data: Fields) {
     /** DS:2097: how much there is room for, and DS:209b: how much is in. */
     var room by data.u16(0x2097)
     var used by data.u16(0x209B)
+    var freeCabins by data.u16(0x2099)
+    var passengers by data.u16(0x209D)
 
     fun add(good: Int, tonnes: Int) { goods[good] += tonnes }
+
+    /** el2m03:0c7e. */
+    fun empty(room: Int) {
+        this.room = room
+        used = 0
+        passengers = 0
+        freeCabins = 0
+        goods.fill(0)
+    }
 
     companion object {
         const val MEAT = 4
@@ -35,6 +46,8 @@ class Here(data: Fields) {
     var x by data.i32(0x215D)
     var y by data.i32(0x2161)
     var z by data.i32(0x2165)
+    /** DS:2241: how many live here, as a power of two and more. */
+    var people by data.s16(0x2241)
 }
 
 /** What the law has against us. */
@@ -46,6 +59,9 @@ class Law(data: Fields) {
     /** DS:0413: whether the police are to come, and DS:0414: whether they are out. */
     var isPoliceCalled by data.bit(0x413, 0)
     var policeOut by data.u8(0x414)
+    /** DS:2243: whose system this is, and DS:5175: what each of the others still has against us. */
+    var allegiance by data.u16(0x2243)
+    val fines = data.longs(0x5175, 3)
 }
 
 /** DS:2056: what the player was told already, or is not to be told now. */

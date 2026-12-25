@@ -63,6 +63,12 @@ class Reach(private val state: State, private val galaxy: Galaxy) {
         return false
     }
 
+    /** DS:20e5: how far the ship can jump, as the panel and the maps show it. */
+    var shown by state.data.u16(0x20E5)
+
+    /** el2m03:3b8e: it is worked out again when the load has changed. */
+    fun lookAgain() { shown = checkNotNull(measure(state.ship, 1).reach) }
+
     private companion object {
         const val PER_FUEL = 0x4E21
         const val FIRST_MILITARY = 0x0A

@@ -25,6 +25,9 @@ class Fields(val bytes: ByteArray) {
     /** [count] numbers of 16 bits with sign, in place. */
     fun words(at: Int, count: Int) = Words(bytes, checked(at, 2 * count), count)
 
+    /** [count] numbers of 32 bits, in place. */
+    fun longs(at: Int, count: Int) = Longs(bytes, checked(at, 4 * count), count)
+
     /** The same as one value: each reading is a copy. */
     fun array(at: Int, count: Int) = WordArray(words(at, count))
 }
@@ -98,6 +101,16 @@ class Words internal constructor(private val bytes: ByteArray, private val at: I
     fun set(values: IntArray) { for (n in 0..<size) this[n] = values[n] }
     fun toArray() = IntArray(size) { this[it] }
     fun fill(value: Int) { for (n in 0..<size) this[n] = value }
+}
+
+class Longs internal constructor(private val bytes: ByteArray, private val at: Int, val size: Int) {
+    private fun place(n: Int): Int {
+        require(n in 0..<size) { "No number $n of $size" }
+        return at + 4 * n
+    }
+
+    operator fun get(n: Int): Int = bytes.long(place(n))
+    operator fun set(n: Int, value: Int) = bytes.long(place(n), value)
 }
 
 class WordArray internal constructor(private val words: Words) {

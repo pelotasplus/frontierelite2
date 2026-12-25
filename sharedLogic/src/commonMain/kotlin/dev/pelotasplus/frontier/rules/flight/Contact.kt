@@ -20,9 +20,9 @@ import kotlin.math.abs
 /** What a thing touches: a sum of the constants of [Contact], the thing, how far away it is (32 bits), and which part of it. */
 class Touch(val bits: Int, val other: SpaceObject?, val distance: Int, val point: Int)
 
-/** Slot 0010: a thing is hurt with a force of 16 bits [by] the thing in that slot, or by none, 0. */
+/** Slot 0010: a thing is hurt with a force of 16 bits [by] the thing in that slot, or by none, 0. No: that was its end. */
 fun interface Hurts {
-    fun hurt(thing: SpaceObject, force: Int, by: Int)
+    fun hurt(thing: SpaceObject, force: Int, by: Int): Boolean
 }
 
 /** code2:241d and 2424: one thing against all that share its space. */
@@ -32,7 +32,7 @@ class Contact(private val state: State, private val laws: Laws) {
     private val sides = Sides(state.shapes)
 
     /** Who takes the damage; the rules of damage come later than these. */
-    var hurts = Hurts { _, _, _ -> }
+    var hurts = Hurts { _, _, _ -> true }
 
     /** DS:5723: what was met last. */
     private var last by world.pointer(0x5723)
@@ -124,9 +124,10 @@ class Contact(private val state: State, private val laws: Laws) {
                 }
             }
             ship.putColumn(UP, up)
-            swap()
+            // So that up is the one which stays when the axes are made square.
+            ship.swapUpAndAhead()
             laws.square(ship)
-            swap()
+            ship.swapUpAndAhead()
             ship.putPlaces(0x2C, raised(thing, place, root(total shl 1)))
             ship.speed = IntArray(3)
             if (hits) {
@@ -156,14 +157,6 @@ class Contact(private val state: State, private val laws: Laws) {
                 val out = ((part shr 16) * high + ((part shr 16) * low + (part and 0xFFFFu) * high shr 16) shl 1).toInt()
                 (if (near[i] < 0) -out else out).toLong() shl 32 shr minOf(maxOf(0x37 - exponent, 0) + 1, 63)
             }
-        }
-
-        /** code2:2624: up and ahead change places, so that up is the one which stays when the axes are made square. */
-        private fun swap() {
-            val up = ship.column(UP)
-            ship.putColumn(UP, ship.column(AHEAD))
-            ship.putColumn(AHEAD, up)
-            ship.putColumn(RIGHT, ship.column(RIGHT).let { r -> IntArray(3) { -r[it] } })
         }
 
         /** code2:3a08: against sides and corners. A thing with a hull of its own is looked at from each of its corners. */

@@ -1,0 +1,89 @@
+package dev.pelotasplus.frontier.rules.own
+
+import dev.pelotasplus.frontier.rules.*
+
+/** The messages below the picture (el2m12): one is shown, four can wait. */
+class Messages(private val state: State, private val middle: Middle) {
+    private val panel = state.panel
+
+    /** DS:4b0b: what is left of its time, and DS:4b0f: the text. */
+    internal var left by state.data.i32(0x4B0B)
+    private var text by state.data.u16(0x4B0F)
+    /** DS:4b75: 28 for each that waits, and DS:4b77: their texts, each at the start of its 28 bytes. */
+    private var waiting by state.data.u16(0x4B75)
+    private val queue = state.data.words(0x4B77, 5 * ONE / 2)
+    /** With their values: the first is shown. */
+    private val kept = ArrayDeque<Said>()
+
+    /** The number of the text that is shown. */
+    val shown: Int? get() = if (panel.hasMessage && !panel.isMessageHidden) text else null
+
+    /** The same with its values and who says it. */
+    val message: Said? get() = shown?.let { number -> kept.firstOrNull()?.takeIf { it.text == number } ?: Said(number, false) }
+
+    private fun show(what: Int) {
+        left = LASTS
+        text = what
+        middle.message()
+    }
+
+    /** el2m12:0dec, and 0fc5 for a line below the page, which does not wait: what was said since the last time. */
+    fun put() {
+        while (true) {
+            val said = state.said.removeFirstOrNull() ?: return
+            if (!said.isHeard) continue
+            if (said.isBelow) {
+                if (kept.isEmpty()) kept.addLast(said) else kept[0] = said
+                show(said.text)
+            } else if (!panel.hasMessage) {
+                panel.hasMessage = true
+                kept.clear()
+                kept.addLast(said)
+                show(said.text)
+            } else if (waiting < ONE * MOST) {
+                queue[waiting / 2] = said.text
+                waiting += ONE
+                kept.addLast(said)
+            }
+        }
+    }
+
+    /** el2m12:11fd: each pass. It goes twice as fast when others wait. Yes: who has lost all trust is to be taken away now. */
+    fun pass(): Boolean {
+        put()
+        if (!panel.hasMessage) return false
+        if (state.law.trust.toUInt() <= NO_TRUST) {
+            isDistrusted = true
+            state.law.fine++
+        }
+        left -= state.time.plainStep shl if (waiting != 0) 1 else 0
+        if (left >= 0) return false
+        if (waiting != 0) {
+            kept.removeFirstOrNull()
+            show(queue[0] and 0xFFFF)
+            for (n in 0..<ONE / 2 * MOST) queue[n] = queue[n + ONE / 2]
+            waiting -= ONE
+            return false
+        }
+        kept.clear()
+        text = 0
+        panel.hasMessage = false
+        return ended()
+    }
+
+    private var isDistrusted = false
+
+    /** el2m12:13c8: after the last message. By then the messages have made a fine. */
+    private fun ended(): Boolean {
+        if (state.world.state == Doing.GONE || panel.isMessageHidden) return false
+        if (!isDistrusted) middle.ask(false, Middle.MESSAGES)
+        return isDistrusted
+    }
+
+    private companion object {
+        const val LASTS = 0x2F54D
+        const val ONE = 0x1C
+        const val MOST = 4
+        const val NO_TRUST = 0x55553u
+    }
+}

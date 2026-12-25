@@ -7,6 +7,7 @@ import dev.pelotasplus.frontier.rules.*
 internal object Door {
     const val SHUT = 0
     const val SHUTTING = 1
+    const val MOVING = 2
     const val IN_USE = 3
     const val OPEN = 0xFE
     const val OPENING = 0xFF

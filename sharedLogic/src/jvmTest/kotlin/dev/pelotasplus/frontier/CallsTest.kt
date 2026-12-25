@@ -12,7 +12,7 @@ class CallsTest {
         assertEquals(count, calls.size)
         val wrong = performer.wrong(set, calls)
         assertTrue(wrong.isEmpty(), "${wrong.size} of ${calls.size}\n" + wrong.take(8).joinToString("\n"))
-        assertEquals(held, performer.heldBack.size, "calls that want something of a later task")
+        assertEquals(held, performer.heldBack.size, "calls that want something of a later task: ${performer.wanted}")
     }
 
     @Test fun everyLaw() {
@@ -27,9 +27,31 @@ class CallsTest {
 
     @Test fun everyRay() = Reference.calls("hits").let { set -> check(set, set.cases.filter { it.call == "ray" }, 939) }
 
-    @Test fun everyThought() = Reference.calls("steer").let { set -> check(set, set.cases.filter { it.call == "think" }, 1435, held = 84) }
+    @Test fun everyThought() = Reference.calls("steer").let { set -> check(set, set.cases.filter { it.call == "think" }, 1435) }
 
     @Test fun everyMove() = Reference.calls("steer").let { set -> check(set, set.cases.filter { it.call == "steered" }, 943) }
 
     @Test fun everyRange() = Reference.calls("jumps").let { set -> check(set, set.cases.filter { it.call == "measure" }, 268) }
+
+    private fun of(name: String, call: String, count: Int, held: Int = 0) = Reference.calls(name).let { set -> check(set, set.cases.filter { it.call == call }, count, held) }
+
+    @Test fun everyFight() = Reference.calls("fights").let { set -> check(set, set.cases, 2198) }
+
+    @Test fun everyHit() = of("damage", "hit", 1726)
+
+    @Test fun everyHurt() = of("hits", "hurt", 237)
+
+    @Test fun everyPassOfOurs() = of("passes", "pass", 1278)
+
+    @Test fun everySlowPass() = of("passes", "slowly", 305)
+
+    @Test fun everyStage() = of("passes", "stage", 283)
+
+    @Test fun everyOrder() = of("passes", "order", 268)
+
+    @Test fun everyStart() = of("passes", "may_start", 260)
+
+    @Test fun everyEnd() = Reference.calls("ends").let { set -> check(set, set.cases, 337) }
+
+    @Test fun everyAskedDock() = Reference.calls("asked").let { set -> check(set, set.cases, 128) }
 }

@@ -174,3 +174,11 @@ internal fun SpaceObject.own(v: IntArray) = turn(v[0], v[1], v[2], axes)
 internal fun dot(a: IntArray, b: IntArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 internal fun sum(a: IntArray, b: IntArray) = IntArray(3) { a[it] + b[it] }
 internal fun difference(a: IntArray, b: IntArray) = IntArray(3) { a[it] - b[it] }
+
+/** code2:2624: up and ahead change places, and right turns round. */
+internal fun SpaceObject.swapUpAndAhead() {
+    val up = column(UP)
+    putColumn(UP, column(AHEAD))
+    putColumn(AHEAD, up)
+    putColumn(RIGHT, column(RIGHT).let { r -> IntArray(3) { -r[it] } })
+}
