@@ -1,6 +1,5 @@
 package dev.pelotasplus.frontier
 
-import dev.pelotasplus.frontier.data.Fields
 import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.Palettes
 import dev.pelotasplus.frontier.draw.view.World
@@ -9,14 +8,11 @@ import dev.pelotasplus.frontier.galaxy.FrameLeftovers
 import dev.pelotasplus.frontier.galaxy.Leftovers
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.MapWords
-import dev.pelotasplus.frontier.rules.Said
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.goalInTheEnd
 import dev.pelotasplus.frontier.rules.order
 import dev.pelotasplus.frontier.rules.own.Middle
 import dev.pelotasplus.frontier.screens.*
-import dev.pelotasplus.frontier.texts.Argument
-import dev.pelotasplus.frontier.texts.Values
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -24,11 +20,10 @@ import kotlin.test.assertTrue
 
 /** All maps over the state of a recording. */
 class Charts(val state: State, spare: ByteArray) {
-    private val data = Fields(state.world.data)
     val instruments = Instruments(state)
     val rules = Rules(state, Recorded.scenery)
     private val turner = PageTurner(state)
-    val side = MapSide(state, Recorded.scenery, instruments.write, instruments.panel, rules.middle, rules.jumps, turner) { rules.messages.message?.let(::whole) }
+    val side = MapSide(state, Recorded.scenery, instruments.write, instruments.panel, rules.middle, rules.jumps, turner) { rules.messages.message?.let { whole(it) } }
     val orbits = OrbitMap(side, rules.orbits)
     val pages = SystemPages2D(side, orbits)
     val map = StarMap(side, GalaxyMap(side), pages, orbits)
@@ -37,14 +32,6 @@ class Charts(val state: State, spare: ByteArray) {
         spare.copyInto(pages.list, 0, 4, 4 + pages.list.size)
         load(orbits.things, spare, 4)
         for (n in 0..1) side.canvas.edges[n] = (0..3).fold(0) { sum, k -> sum or (state.world.data[0x57C7 + 4 * n + k].toInt() and 0xFF shl 8 * k) }
-    }
-
-    /** A message as it lies in the memory, with its values. */
-    private fun whole(said: Said): Said {
-        val values by data.array(0x4B13, 6)
-        fun long(n: Int) = (values[2 * n] and 0xFFFF) or (values[2 * n + 1] shl 16)
-        val kind by data.s16(0x4B1F)
-        return Said(said.text, false, Values(long(0), long(1), long(2), e = Argument(0)), if (kind < 0) null else state.ship.name, kind = kind)
     }
 
     companion object {

@@ -13,12 +13,16 @@ import dev.pelotasplus.frontier.texts.Values
 class Radio internal constructor(private val counter: Counter, private val trade: Trade, private val orders: Orders) {
     private val state = counter.state
     private val words = counter.words
-    private val rows = counter.rows
+    val rows = counter.rows
 
     /** DS:4b2b: how long it stays open. */
     private var left by state.data.i32(0x4B2B)
 
     val isOpen get() = words.isRadioOn
+
+    /** Whether the last pass took a key for a row: then the rows are not drawn. */
+    var hasChosen = false
+        private set
 
     /** [Desk.choose]. */
     internal var choose: (Int) -> Unit = {}
@@ -70,6 +74,7 @@ class Radio internal constructor(private val counter: Counter, private val trade
      * of the message does not go on in this pass, as with 5.
      */
     fun pass(code: Int): Boolean {
+        hasChosen = false
         if (!isOpen) return false
         if (!state.cockpit.isOpen) {
             end()
@@ -78,11 +83,13 @@ class Radio internal constructor(private val counter: Counter, private val trade
         if (code in '1'.code..'4'.code) {
             val n = code - '1'.code + words.first
             if (n < words.many) {
+                hasChosen = true
                 choose(n)
                 return false
             }
         }
         if (code == '5'.code) {
+            hasChosen = true
             words.first = if (words.first + ROWS < words.many) words.first + ROWS else 0
             left = LASTS
             return true
@@ -150,7 +157,7 @@ class Radio internal constructor(private val counter: Counter, private val trade
         }
     }
 
-    /** el2m12:16b4: a station takes it for piracy. */
+    /** el2m12:16b4: a station takes it for piracy. UNTIL STEP 5: and nothing comes of it. */
     private fun surrender(other: SpaceObject) {
         if (other.traits and Trait.STATION != 0) state.offences(PIRACY, other) else reply(other, NEVER)
     }
@@ -163,7 +170,7 @@ class Radio internal constructor(private val counter: Counter, private val trade
             return end()
         }
         begin(LIST_LASTS)
-        rows.add(LISTING, c = 10, who = (DATA shl 16) or (counter.recordOf(station).at - Counter.NAME and 0xFFFF))
+        rows.add(LISTING, c = 10, who = (World.DATA shl 16) or (counter.recordOf(station).at - Counter.NAME and 0xFFFF))
     }
 
     companion object {
@@ -173,7 +180,6 @@ class Radio internal constructor(private val counter: Counter, private val trade
         private const val LIST_LASTS = 0x16C164
         private const val TRAITS = 0x118
         private const val FAR = 0x13
-        private const val DATA = 0x1792
 
         private const val STATION = 0x9800
         private const val SETTLEMENT = 0x9801

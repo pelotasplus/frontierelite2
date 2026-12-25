@@ -212,6 +212,7 @@ class Performer {
             "exchange" -> yard.exchange(Port(state.world.data, int(0)), int(1), int(2)).toLong()
             "jettison" -> { cargo.jettison(int(0)); written() }
             "refuel" -> { cargo.refuel(); written() }
+            "row" -> listOf(status.key(int(0)), (written() as List<*>)[1])
             "walk" -> visit(args[0] as Boolean, ints(1), args[2] as List<*>)
             else -> error("No call $name")
         } }
@@ -226,7 +227,7 @@ class Performer {
 
     companion object {
         private val REAL = setOf("hurt", "hit", "acts", "moves", "lost", "remains")
-        private val NOTED = setOf("stage", "order", "may_start", "walk", "jettison")
+        private val NOTED = setOf("stage", "order", "may_start", "walk", "jettison", "row")
         /** UNTIL STEP 5: a station that is told to surrender calls the police, when somebody sees it. */
         private const val PIRACY = 0x0AL
 

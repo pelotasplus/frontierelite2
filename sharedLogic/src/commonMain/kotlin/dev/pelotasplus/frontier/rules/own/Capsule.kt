@@ -7,11 +7,6 @@ import dev.pelotasplus.frontier.rules.*
 class Capsule(private val state: State, private val middle: Middle) {
     private val world = state.world
 
-    /** DS:4bff: how many passengers and parcels there are, DS:515b: the wages that are owed, and DS:4c1c: the page of the status. */
-    private var clients by state.data.u16(0x4BFF)
-    private var wagesOwed by state.data.i32(0x515B)
-    private var statusPage by state.data.u8(0x4C1C)
-
     /** DS:07dc: the thing that moved last. */
     var moved = 0
 
@@ -43,9 +38,9 @@ class Capsule(private val state: State, private val middle: Middle) {
         new.shieldMost = 0
         state.cockpit.handsWanted = 0
         state.cockpit.hands = 0
-        clients = 0
-        wagesOwed = 0
-        statusPage = 0
+        state.status.clients = 0
+        state.status.wagesOwed = 0
+        state.status.next = 0
         new.tank = A_TONNE
         new.putPlaces(0x2C, new.place + new.column(UP).let { up -> LongArray(3) { up[it].toLong() } })
         middle.weapons()

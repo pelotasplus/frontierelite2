@@ -161,6 +161,9 @@ class Career(private val data: Fields) {
         get() = data.bytes.let { from -> (NAME..<NAME + LONGEST).map { from[it] }.takeWhile { it.toInt() != 0 }.toByteArray() }
         set(value) { (value.copyOf(minOf(value.size, LONGEST - 1)) + 0).copyInto(data.bytes, NAME) }
 
+    /** DS:2109: the same in capitals. */
+    val shouted: ByteArray get() = (SHOUTED..<SHOUTED + LONGEST).map { data.bytes[it] }.takeWhile { it.toInt() != 0 }.toByteArray()
+
     /** DS:2093, in tenths of a credit. */
     var money by data.i32(0x2093)
     /** DS:20ed: a rank for each 65,536. */
@@ -173,8 +176,9 @@ class Career(private val data: Fields) {
     /** DS:515f: which permits we have. */
     var permits by data.i32(0x515F)
 
-    private companion object {
-        const val NAME = 0x55A5
-        const val LONGEST = 0x14
+    internal companion object {
+        const val SHOUTED = 0x2109
+        private const val NAME = 0x55A5
+        private const val LONGEST = 0x14
     }
 }

@@ -210,7 +210,7 @@ class NewGame(private val rules: Rules) {
         val name = state.program["el2m10"].let { from -> generateSequence(COMMANDER) { it + 1 }.map { from.u8(it) }.takeWhile { it != 0 }.toList() }
         state.career.name = name.map(Int::toByte).toByteArray()
         for ((i, letter) in (name + 0).withIndex()) {
-            put8(SHOUTED + i, if (letter in 'a'.code..'z'.code) letter - 0x20 else letter)
+            put8(Career.SHOUTED + i, if (letter in 'a'.code..'z'.code) letter - 0x20 else letter)
         }
     }
 
@@ -233,6 +233,5 @@ class NewGame(private val rules: Rules) {
         const val MIDDLE = 0xF5
         const val INKS = 0xA2
         const val COMMANDER = 0xB2D
-        const val SHOUTED = 0x2109
     }
 }

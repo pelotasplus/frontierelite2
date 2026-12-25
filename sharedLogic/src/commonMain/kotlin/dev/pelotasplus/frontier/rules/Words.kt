@@ -93,6 +93,8 @@ class Law(data: Fields) {
     var fine by data.i32(0x4B63)
     /** DS:201b: 0 once a wrong word of the manual was given, for good. */
     var trust by data.i32(0x201B)
+    /** Two wrong letters, and too few right ones since. */
+    val isTrustLost get() = trust.toUInt() <= 0x55553u
     /** DS:0413: whether the police are to come, and DS:0414: whether they are out. */
     var isPoliceCalled by data.bit(0x413, 0)
     var policeOut by data.u8(0x414)
@@ -186,12 +188,16 @@ class Contracts(private val bytes: ByteArray) {
     /** The registration of the ship it is about, the first word above the second. */
     fun plate(n: Int): Int = (0..3).fold(0) { sum, k -> sum or (bytes[at(n) + 6 + k].toInt() and 0xFF shl 8 * k) }
 
+    /** One of them, 0 to 5, to be read. */
+    operator fun get(n: Int) = Listed(bytes, at(n))
+
     fun end(n: Int, how: Int) { bytes[at(n) + 1] = how.toByte() }
 
     private fun at(n: Int) = FIRST + SIZE * n
 
-    private companion object {
-        const val FIRST = 0x4FE3
-        const val SIZE = 0x2A
+    companion object {
+        const val MOST = 6
+        private const val FIRST = 0x4FE3
+        private const val SIZE = 0x2A
     }
 }

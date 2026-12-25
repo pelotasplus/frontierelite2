@@ -92,13 +92,13 @@ class Market(private val state: State, private val ports: Ports, private val boa
         }
     }
 
-    private companion object {
-        const val GOODS = 0x2A9
+    internal companion object {
+        private const val GOODS = 0x2A9
         const val MANY = 31
-        const val STEPS = 7
-        const val MADE = 8
-        const val SHIPS = 0x1A0
-        const val MOST_SHIPS = 0x0E
-        const val OF_PORT = 9
+        private const val STEPS = 7
+        private const val MADE = 8
+        private const val SHIPS = 0x1A0
+        private const val MOST_SHIPS = 0x0E
+        private const val OF_PORT = 9
     }
 }

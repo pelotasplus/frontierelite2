@@ -5,13 +5,16 @@ import dev.pelotasplus.frontier.draw.Palettes
 import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.paint.DrawList
 import dev.pelotasplus.frontier.draw.view.Scenery
+import dev.pelotasplus.frontier.draw.view.World
 import dev.pelotasplus.frontier.galaxy.Facts
 import dev.pelotasplus.frontier.galaxy.StarNumber
 import dev.pelotasplus.frontier.rules.PanelWords
 import dev.pelotasplus.frontier.rules.Said
 import dev.pelotasplus.frontier.rules.State
+import dev.pelotasplus.frontier.rules.desk.Counter
 import dev.pelotasplus.frontier.rules.own.Middle
 import dev.pelotasplus.frontier.rules.travel.Hyperspace
+import dev.pelotasplus.frontier.texts.Argument
 import dev.pelotasplus.frontier.texts.Values
 
 /** What all maps share: the panel beside them, and how they put a list of things on the screen. */
@@ -65,6 +68,23 @@ class MapSide(
         put(scenery.galaxy.kindText(star), 0x50, 0xB4, PanelWords.TITLE)
         put(state.texts.expand(0x849E, Values(a = state.goal.away)), 0x97, 0xAA, PanelWords.WEAPONS)
         put(state.texts.expand(state.goal.description), 0x43, 0xBE, PanelWords.TITLE)
+    }
+
+    /** The name of the port we are in, as a text has it. */
+    internal fun here(): Argument = state.world.station?.let { state.argument(World.pointerTo(it.slot) + Counter.NAME) } ?: Argument(0, ByteArray(0))
+
+    /** An empty page, with this [air] behind it. */
+    internal fun clear(air: Int, on: Framebuffer) {
+        on.pixels.fill(BEHIND_ALL.toByte(), 0, SIZE)
+        state.world.air = air
+        state.world.colours.air = air
+    }
+
+    /** The end of a page of the desk or about ourselves: a message, and the needles, which it covers when it [isNewer]. */
+    internal fun finish(isNewer: Boolean, on: Framebuffer) {
+        if (isNewer) panel.pass(on)
+        if (words.owner == Middle.MESSAGES) message()?.let { panel.message(it, on) }
+        if (!isNewer) panel.pass(on)
     }
 
     /** Paints a [list] on the upper part of the screen. */

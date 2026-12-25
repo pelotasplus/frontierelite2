@@ -58,6 +58,7 @@ class Rules(val state: State, val scenery: Scenery) {
     private val counter = Counter(state)
     private val police = PoliceDesk(counter, trade)
     val radio = Radio(counter, trade, orders)
+    val status = StatusBook(state, cargo, machines) { turner.to(it) }
     val desk = Desk(
         counter,
         Trading(counter, trade, ports, police).talks + YardTalk(counter, trade, yard).talks + Board(counter, trade).talks + police.talks + radio.talks +
@@ -81,6 +82,7 @@ class Rules(val state: State, val scenery: Scenery) {
     init {
         radio.choose = desk::choose
         turner.whenClosed(Desk.MODULE, desk::close)
+        turner.whenClosed(StatusBook.MODULE, status::close)
         endings.lost = stages
         stages.jumps = jumps
         orders.jumps = jumps

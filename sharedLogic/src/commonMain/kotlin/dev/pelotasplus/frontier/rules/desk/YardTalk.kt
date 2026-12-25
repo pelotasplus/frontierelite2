@@ -183,7 +183,7 @@ internal class YardTalk(private val counter: Counter, private val trade: Trade, 
         private const val USUAL_DRIVE = 0x14
         private const val SCALE = 0x1194
         private val PLACE = intArrayOf(s16(0xFE8D), 7, 1000)
-        private val LIGHT = intArrayOf(0xB619, 0xB619, 0x49E7)
-        private val SHADES = intArrayOf(0x777, 0x777, 0x666, 0x555, 0x444, 0x333, 0x222, 0x111)
+        val LIGHT = intArrayOf(0xB619, 0xB619, 0x49E7)
+        val SHADES = intArrayOf(0x777, 0x777, 0x666, 0x555, 0x444, 0x333, 0x222, 0x111)
     }
 }

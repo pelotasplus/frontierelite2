@@ -30,6 +30,9 @@ class Rows(private val state: State) {
         longs[LONGS * n] and 0xFFFF, longs[LONGS * n] ushr 16, longs[LONGS * n + A], longs[LONGS * n + B], longs[LONGS * n + C], longs[LONGS * n + 4], longs[LONGS * n + 5],
     )
 
+    /** The row in this place; null behind the last. */
+    fun at(n: Int): Row? = if (n in 0..<MOST && longs[LONGS * n] != 0) this[n] else null
+
     val all: List<Row> get() = (0..<MOST).takeWhile { longs[LONGS * it] != 0 }.map { this[it] }
 
     /** The number at place [k] of a row goes up. */

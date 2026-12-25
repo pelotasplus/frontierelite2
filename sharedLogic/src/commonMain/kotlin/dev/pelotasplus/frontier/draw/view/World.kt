@@ -149,6 +149,7 @@ class World(val data: ByteArray, val things: Array<SpaceObject>, val colours: Co
         /** What of the original's data segment is kept: all that is its own, and the first of the next, which it uses too. */
         const val SIZE = 0x9000
         private const val SEGMENT = 0x2AC1
+        internal const val DATA = 0x1792
         private const val FIRST = 4 + 0x74
         private const val AFTER_FIRST = 0x60
 

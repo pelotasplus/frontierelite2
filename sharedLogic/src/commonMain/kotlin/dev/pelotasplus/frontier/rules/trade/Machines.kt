@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.trade
 
+import dev.pelotasplus.frontier.rules.Listed
 import dev.pelotasplus.frontier.rules.State
 
 /** The mining machines as they are bought and sold (el2m17). UNTIL STEP 6: none of them works. */
@@ -35,6 +36,9 @@ class Machines(private val state: State) {
     fun noneLeft() {
         while (state.notes.machinesAboard != 0) if (!sell()) return
     }
+
+    /** One of them, 0 to 9, to be read. */
+    internal operator fun get(n: Int) = Listed(state.world.data, LIST + SIZE * n)
 
     companion object {
         const val MOST = 10

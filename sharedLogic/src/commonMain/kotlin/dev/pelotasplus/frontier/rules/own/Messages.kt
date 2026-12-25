@@ -14,8 +14,8 @@ class Messages(private val state: State, private val middle: Middle) {
     /** With their values: the first is shown. */
     private val kept = ArrayDeque<Said>()
 
-    /** The number of the text that is shown. */
-    val shown: Int? get() = if (panel.hasMessage && !panel.isMessageHidden) panel.messageText else null
+    /** The number of the text that is shown: a message, or a line below a page. */
+    val shown: Int? get() = panel.messageText.takeIf { (panel.hasMessage || panel.owner == Middle.MESSAGES) && !panel.isMessageHidden && it != 0 }
 
     /** The same with its values and who says it. */
     val message: Said? get() = shown?.let { number -> kept.firstOrNull()?.takeIf { it.text == number } ?: Said(number, false) }
@@ -51,7 +51,7 @@ class Messages(private val state: State, private val middle: Middle) {
     fun pass(): Boolean {
         put()
         if (!panel.hasMessage) return false
-        if (state.law.trust.toUInt() <= NO_TRUST) {
+        if (state.law.isTrustLost) {
             isDistrusted = true
             state.law.fine++
         }
@@ -83,6 +83,5 @@ class Messages(private val state: State, private val middle: Middle) {
         const val LASTS = 0x2F54D
         const val ONE = 0x1C
         const val MOST = 4
-        const val NO_TRUST = 0x55553u
     }
 }

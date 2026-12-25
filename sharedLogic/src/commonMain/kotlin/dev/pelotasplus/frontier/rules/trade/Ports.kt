@@ -25,6 +25,9 @@ class Ports(private val state: State, private val galaxy: Galaxy) {
     /** DS:2219: for each of the 31 goods bits 0 to 2 how much, 3 whether it is made here, 7 whether it is forbidden. */
     fun code(good: Int) = state.world.data[CODES + good].toInt() and 0xFF
 
+    /** For each good, whether the top bit forbids it. */
+    internal fun codes() = ByteArray(Market.MANY) { code(it).toByte() }
+
     /** el2m07:0949, first part. */
     fun government() {
         for (n in 3 downTo 1) missing[n] = missing[n - 1]

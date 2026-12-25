@@ -64,13 +64,14 @@ class State(val program: Program, val world: World) {
     val maps = MapWords(data)
     val orbitMap = OrbitWords(data)
     val desk = DeskWords(data)
+    val status = StatusWords(data)
     val names by lazy { Names(program) }
     val texts by lazy { Texts(program, names) }
 
     /** DS:2057: the ship that is ours; while it is made anew that is not yet [ship]. */
     var ourShip by world.pointer(0x2057)
 
-    /** Entry 7 of module 15: something the police may note, and the station that speaks of it. UNTIL STEP 6: nobody does. */
+    /** Entry 7 of module 15: something the police may note, and the station that speaks of it. UNTIL STEP 5: nobody does. */
     var offences: (Int, SpaceObject?) -> Unit = { _, _ -> }
 
     /** The time as one number: days, and 32 bits of a day. */
@@ -195,7 +196,7 @@ class State(val program: Program, val world: World) {
     internal fun argument(value: Int): Argument {
         val at = value and 0xFFFF
         val from = when (value ushr 16) {
-            DATA -> world.data
+            World.DATA -> world.data
             POOL -> things.firstOrNull { (World.pointerTo(it.slot) and 0xFFFF).let { start -> at >= start && at < start + sizeOf(it) } }
                 ?.let { return Argument(value, it.bytes.untilZero(at - (World.pointerTo(it.slot) and 0xFFFF))) }
             else -> null
@@ -215,7 +216,6 @@ class State(val program: Program, val world: World) {
     companion object {
         const val SNAPSHOT = 50_360
         private const val FLAGS = 0x74
-        private const val DATA = 0x1792
         private const val POOL = 0x2AC1
         private const val FIRST = 0x60
         const val PASSING = 0x20
