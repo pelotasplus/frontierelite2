@@ -111,6 +111,9 @@ class LoopFlags(private val data: Fields) {
     /** DS:8908: the key that waits for the next pass. */
     var waitingKey by data.u8(0x8908)
 
+    /** main:2422. */
+    fun clear() { data.bytes[0x200B] = 0 }
+
     /** Bits 2 to 4, what flashed, are for one pass. */
     fun newPass() { data.bytes[0x200B] = (data.bytes[0x200B].toInt() and 0xE3).toByte() }
 }
@@ -163,6 +166,11 @@ class Career(private val data: Fields) {
 
     /** DS:2109: the same in capitals. */
     val shouted: ByteArray get() = (SHOUTED..<SHOUTED + LONGEST).map { data.bytes[it] }.takeWhile { it.toInt() != 0 }.toByteArray()
+
+    /** el2m10:139e: [shouted] follows the name. */
+    fun shout() {
+        for ((n, letter) in (name + 0).withIndex()) data.bytes[SHOUTED + n] = if (letter in 'a'.code..'z'.code) (letter - 0x20).toByte() else letter
+    }
 
     /** DS:2093, in tenths of a credit. */
     var money by data.i32(0x2093)

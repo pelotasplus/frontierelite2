@@ -19,10 +19,7 @@ class NewGame(private val rules: Rules) {
     /** Before any game (el2m10:0bd9): the switches of the page of preferences as they are at first. */
     fun first() {
         world.begin()
-        state.program["el2m10"].copy(DEFAULTS, SWITCHES.count()).copyInto(data, SWITCHES.first)
-        state.time.set(TimeWords.NORMAL, 0)
-        state.law.trust = 0x5555370
-        state.law.isBelieved = true
+        rules.filing.first()
     }
 
     /** The [choice] 1, 2 or 3: Ross 154, Mars or Lave. */
@@ -211,17 +208,11 @@ class NewGame(private val rules: Rules) {
 
     /** el2m10:139e: the name of the player, and the same in capitals, as others say it. */
     private fun commander() {
-        val name = state.program["el2m10"].let { from -> generateSequence(COMMANDER) { it + 1 }.map { from.u8(it) }.takeWhile { it != 0 }.toList() }
-        state.career.name = name.map(Int::toByte).toByteArray()
-        for ((i, letter) in (name + 0).withIndex()) {
-            put8(Career.SHOUTED + i, if (letter in 'a'.code..'z'.code) letter - 0x20 else letter)
-        }
+        state.career.name = state.program["el2m10"].untilZero(COMMANDER)
+        state.career.shout()
     }
 
     private companion object {
-        const val DEFAULTS = 0x917
-        /** DS:4629: from how fine the picture is to which music there is, a byte each. */
-        val SWITCHES = 0x4629..0x4649
         const val NEVER = -0x100000000L
         const val MODULES = 18
         /** DS:0396: 8 bytes for each module; its own two words come from its head. */

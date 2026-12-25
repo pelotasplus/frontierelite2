@@ -17,7 +17,8 @@ class TimeControl(private val state: State) {
         return true
     }
 
-    fun normal() = state.normalSpeed()
+    /** At the normal pace again; [always] also when it is so already. */
+    fun normal(always: Boolean = false) { if (always) state.time.set(TimeWords.NORMAL, 0) else state.normalSpeed() }
 
     /** el2m10:0fbe. */
     fun pause() {

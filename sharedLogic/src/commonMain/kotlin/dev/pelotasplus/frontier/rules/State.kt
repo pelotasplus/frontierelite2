@@ -70,6 +70,7 @@ class State(val program: Program, val world: World) {
     val orbitMap = OrbitWords(data)
     val desk = DeskWords(data)
     val status = StatusWords(data)
+    val files = FileWords(data)
     val names by lazy { Names(program) }
     val texts by lazy { Texts(program, names) }
 

@@ -40,6 +40,16 @@ class Helm(private val state: State) {
         }
     }
 
+    /** el2m03:0d22: ahead, behind, the turrets that the ship has, outside. */
+    fun nextView() {
+        world.look = when (world.look) {
+            Look.AHEAD -> Look.REAR
+            Look.REAR -> if (state.ship.u8(MOUNTINGS) <= 2) Look.OUTSIDE else if (s16(world.turretUp) < 0) Look.LEFT else Look.RIGHT
+            Look.LEFT, Look.RIGHT -> Look.OUTSIDE
+            else -> Look.AHEAD
+        }
+    }
+
     /** el2m03:1e52. */
     fun read(ship: SpaceObject) {
         if (!cockpit.isOpen) return

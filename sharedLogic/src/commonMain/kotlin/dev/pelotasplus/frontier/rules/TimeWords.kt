@@ -22,6 +22,9 @@ class TimeWords(private val state: State) {
     /** DS:200d: the moment for which something is waited: the arrival of a jump, or the end of a wait in a port. */
     var due by state.data.i64(0x200D)
 
+    /** It was made to stand still. */
+    val isPaused get() = chosen == 0
+
     fun set(pace: Int, shift: Int) {
         chosen = pace
         chosenShift = shift

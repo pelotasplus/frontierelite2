@@ -33,7 +33,7 @@ private class Questions(private val state: State) {
     private fun must(isGood: Boolean, what: () -> String) { if (!isGood && first == null) first = what() }
 
     fun ask() {
-        for (questions in listOf(::ourShip, ::things, ::detail, ::slots, ::lists)) if (first == null) questions()
+        for (questions in listOf(::slots, ::ourShip, ::things, ::detail, ::lists)) if (first == null) questions()
     }
 
     private fun things() {
@@ -57,13 +57,12 @@ private class Questions(private val state: State) {
         must(world.state <= Doing.UP && world.state % 4 == 0) { "DS:2075: state ${world.state}" }
         if (!isSlot(world.ship)) return must(false) { "DS:2053: our ship is ${world.ship}" }
         must(state.ship.flag != 0 && state.ship.mover == OURS) { "${world.ship} + 5eh: not our ship" }
-        must(state.ourShip == state.ship) { "DS:2057: our ship is another" }
-        must(world.station != null || world.state !in AT_A_PORT) { "DS:205b: no port" }
+        must(world.state !in AT_A_PORT || state.things[state.cockpit.portSlot].let { it.flag != 0 && it.traits and Trait.STATION != 0 }) { "DS:2055: ${state.cockpit.portSlot} is no port" }
         must(world.look <= Look.OUTSIDE) { "DS:2077: a view ${world.look}" }
     }
 
     /** How fine the picture is: one of four. */
-    private fun detail() = must(DETAILS.any { it.contentEquals(world.detail) }) { "DS:1fd1: detail ${world.detail.toList()}" }
+    private fun detail() = must(Switches.DETAILS.any { it.contentEquals(world.detail) }) { "DS:1fd1: detail ${world.detail.toList()}" }
 
     private fun slots() {
         must(isSlot(world.target)) { "DS:2079: aims at ${world.target}" }
@@ -100,7 +99,6 @@ private class Questions(private val state: State) {
     private fun isSlot(n: Int) = n in state.things.indices
 
     private companion object {
-        val DETAILS = listOf(intArrayOf(-2, -4, 0x4200), intArrayOf(-1, -2, 0x4100), intArrayOf(0, 0, 0x4030), intArrayOf(1, 2, 0))
         const val SEEN = 8
         const val HAS_SPACE = 0x10
         const val OURS = 3

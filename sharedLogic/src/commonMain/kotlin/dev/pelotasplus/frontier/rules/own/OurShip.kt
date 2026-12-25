@@ -114,11 +114,8 @@ class OurShip(
     private fun move(ship: SpaceObject) {
         laws.move(ship, cockpit.step)
         if (ship.smokes != 0) loose.smoke(ship, ship.place)
-        if (state.preferences.hasEngineSound && tune < 0 && ship.push.maxOf { abs(it) } >= LOUD) notes.isPushing = true
+        if (state.preferences.hasEngineSound && state.files.tune < 0 && ship.push.maxOf { abs(it) } >= LOUD) notes.isPushing = true
     }
-
-    /** DS:53a3: the tune that plays, below 0 none. */
-    private var tune by state.data.s16(0x53A3)
 
     /** el2m03:339e, entry 4, after the picture. The next pass scoops, heats and brakes by this speed, so it is always one pass old, and stays as it is while a map is shown. */
     fun showSpeed() {

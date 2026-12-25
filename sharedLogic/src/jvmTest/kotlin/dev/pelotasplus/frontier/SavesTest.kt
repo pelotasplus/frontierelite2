@@ -180,11 +180,10 @@ class SavesTest {
         data(0x4B75, 0x8C, 0x70)
         data(0x4B75, 1, 0x1C)
         asked("DS:2053", { world.ship = 115 })
-        asked("DS:2057", { ourShip = null })
-        for (at in listOf(Doing.CLEARED, Doing.BESIDE, Doing.LAST_STAGE, Doing.BERTHED, Doing.IN_BERTH)) asked("DS:205b", {
+        for (at in listOf(Doing.CLEARED, Doing.BESIDE, Doing.LAST_STAGE, Doing.BERTHED, Doing.IN_BERTH)) asked("DS:2055", {
             world.state = at
-            world.station = null
-        }, { world.station = null })
+            cockpit.portSlot = things.first { it.flag == 0 }.slot
+        }, { cockpit.portSlot = things.first { it.flag == 0 }.slot })
         asked("a port at 115", {
             ports.count = 1
             ports.at(0).slot = 115
@@ -235,6 +234,7 @@ class SavesTest {
     private fun play(save: SaveFile, scenery: Scenery) {
         val game = Game(Original.program, scenery, 1, isPeaceful = true)
         game.state.take(save)
+        game.rules.filing.goOn()
         repeat(25) { game.pass(Input(), 2) }
     }
 

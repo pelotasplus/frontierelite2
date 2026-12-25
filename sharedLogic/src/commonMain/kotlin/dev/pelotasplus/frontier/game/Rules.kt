@@ -5,6 +5,7 @@ import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.galaxy.Orbits
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.desk.*
+import dev.pelotasplus.frontier.rules.files.*
 import dev.pelotasplus.frontier.rules.flight.Contact
 import dev.pelotasplus.frontier.rules.flight.Courses
 import dev.pelotasplus.frontier.rules.flight.Hurts
@@ -16,7 +17,7 @@ import dev.pelotasplus.frontier.rules.travel.*
 import dev.pelotasplus.frontier.screens.PageTurner
 
 /** All rules of one game, each given to those that ask it. */
-class Rules(val state: State, val scenery: Scenery) {
+class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), sounds: Sounds = { _, _ -> }) {
     internal val laws = Laws(state)
     internal val contact = Contact(state, laws)
     internal val ray = Ray(state.world, state.numbers, state.shapes)
@@ -69,6 +70,7 @@ class Rules(val state: State, val scenery: Scenery) {
         },
         screen = turner::to,
     )
+    val filing = Filing(state, disk, Health(state.program), timeControl, messages, sounds, turner::to)
     val events = Events(state, reach, jumps, market, traffic, days)
 
     /** UNTIL STEP 5: nobody hunts us, and who cannot pay is not fined. */
@@ -83,6 +85,16 @@ class Rules(val state: State, val scenery: Scenery) {
         radio.choose = desk::choose
         turner.whenClosed(Desk.MODULE, desk::close)
         turner.whenClosed(StatusBook.MODULE, status::close)
+        turner.whenClosed(Filing.MODULE, filing::close)
+        filing.view = {
+            if (state.panel.screen == Middle.VIEW) helm.nextView()
+            else {
+                turner.to(Middle.VIEW)
+                middle.asBefore()
+                state.cockpit.scene = 0xFF
+                state.cockpit.isLive = true
+            }
+        }
         endings.lost = stages
         stages.jumps = jumps
         orders.jumps = jumps

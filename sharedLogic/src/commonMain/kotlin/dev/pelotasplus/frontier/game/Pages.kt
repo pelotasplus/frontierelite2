@@ -4,7 +4,6 @@ import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.paint.DrawList
 import dev.pelotasplus.frontier.draw.view.Look
-import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.own.Middle
 import dev.pelotasplus.frontier.rules.travel.TimeControl
@@ -49,7 +48,7 @@ internal class Pages(private val rules: Rules) : Screens {
 
     override fun opens(key: Int): Boolean {
         when (key) {
-            Key.F1 -> if (cockpit.isOpen) nextView() else openView()
+            Key.F1 -> if (cockpit.isOpen) rules.helm.nextView() else openView()
             Key.F2 -> {
                 stars.open()
                 world.drawn = WHOLE
@@ -66,16 +65,6 @@ internal class Pages(private val rules: Rules) : Screens {
             else -> return false
         }
         return true
-    }
-
-    /** el2m03:0d22: ahead, behind, the turrets that the ship has, outside. */
-    private fun nextView() {
-        world.look = when (world.look) {
-            Look.AHEAD -> Look.REAR
-            Look.REAR -> if (state.ship.u8(PLACES_FOR_GUNS) <= 2) Look.OUTSIDE else if (s16(world.turretUp) < 0) Look.LEFT else Look.RIGHT
-            Look.LEFT, Look.RIGHT -> Look.OUTSIDE
-            else -> Look.AHEAD
-        }
     }
 
     /** el2m03:0d60. What turned a map does not turn the ship. */
@@ -167,7 +156,6 @@ internal class Pages(private val rules: Rules) : Screens {
         const val AIR = 0x030317
         const val WHOLE = 0xFF
         const val FLOOR = Canvas.WIDTH * Canvas.HEIGHT
-        const val PLACES_FOR_GUNS = 0xA7
         val ON_THE_RADIO = setOf(Doing.BY_HAND, Doing.AUTOPILOT, Doing.CLEARED, Doing.LIFTING, Doing.BESIDE, Doing.TOUCHED_DOWN, Doing.LANDED, Doing.OUT, Doing.UP)
     }
 }

@@ -57,8 +57,8 @@ class SaveFile(val objects: ByteArray, val modules: ByteArray, val events: ByteA
         private const val VERSION: Byte = 0x11
         private const val ZERO: Byte = 0
         private const val MOST_ZEROS = 255
-        private const val SMALLEST = 0x258
-        private const val LARGEST = 0xB84E
+        const val SMALLEST = 0x258
+        const val LARGEST = 0xB84E
         /** The version before and the key behind. */
         private const val AROUND = 6
         private const val FIRST_KEY = 0x12345678 + LARGEST
