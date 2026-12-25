@@ -1,0 +1,36 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+
+plugins {
+    // No version: AGP 9's built-in Kotlin already puts KGP on the classpath.
+    id("org.jetbrains.kotlin.jvm")
+    alias(libs.plugins.composeMultiplatform)
+    alias(libs.plugins.composeCompiler)
+}
+
+kotlin {
+    jvmToolchain(17)
+}
+
+dependencies {
+    implementation(projects.sharedUI)
+    implementation(compose.desktop.currentOs)
+    implementation(libs.kotlinx.coroutinesSwing)
+    testImplementation(libs.kotlin.test)
+}
+
+compose.desktop {
+    application {
+        mainClass = "dev.pelotasplus.frontier.desktop.MainKt"
+
+        nativeDistributions {
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            packageName = "Frontier"
+            packageVersion = "1.0.0"
+        }
+    }
+}
+
+// Resolve the default data folders against the project root when launched via Gradle.
+tasks.withType<JavaExec>().configureEach { workingDir = rootProject.projectDir }
+
+apply(from = rootProject.file("gradle/original.gradle.kts"))

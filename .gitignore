@@ -1,0 +1,22 @@
+.gradle/
+build/
+.wrangler/
+.kotlin/
+local.properties
+.idea/
+*.iml
+kotlin-js-store/
+.DS_Store
+# Never commit the original game
+*.exe
+*.EXE
+game-data/
+*.ovl
+*.OVL
+*.grf
+*.GRF
+*.rol
+*.ROL
+*.zip
+*.7z
+*._[0-9][0-9]
