@@ -10,6 +10,7 @@ import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.galaxy.StarNumber
 import dev.pelotasplus.frontier.galaxy.SystemBuilder
 import dev.pelotasplus.frontier.galaxy.Systems
+import dev.pelotasplus.frontier.galaxy.takeModel
 import dev.pelotasplus.frontier.numbers.Dice
 import dev.pelotasplus.frontier.numbers.Moment
 
@@ -62,7 +63,7 @@ class Starts(private val program: Program, private val scenery: Scenery) {
         it.put8(0x5D, slot)
         it.put32(0x7E, NOON.fraction)
         it.put32(0x82, NOON.day)
-        orbits.takeModel(it, s.model)
+        takeModel(program, it, s.model)
         it.put8(0xEC, 0xFF)
         it.put8(0x5F, 0)
         it.put8(0x5E, 3)

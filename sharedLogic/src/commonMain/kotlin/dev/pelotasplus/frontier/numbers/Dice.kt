@@ -1,7 +1,18 @@
 package dev.pelotasplus.frontier.numbers
 
-/** The original's one source of chance: 64 bits, mixed in three ways. It starts the same each time. */
-class Dice(var a: Int = 0x12345678, var b: Int = 0x89ABCDEF.toInt()) {
+import dev.pelotasplus.frontier.data.Fields
+
+/** The original's one source of chance: 64 bits, mixed in three ways. It starts the same each time. They lie in [bytes] at a place. */
+class Dice(bytes: ByteArray, at: Int) {
+    private val fields = Fields(bytes)
+    var a by fields.i32(at)
+    var b by fields.i32(at + 4)
+
+    constructor(a: Int = 0x12345678, b: Int = 0x89ABCDEF.toInt()) : this(ByteArray(8), 0) {
+        this.a = a
+        this.b = b
+    }
+
     /** main:0645: 32 bits. */
     fun raw(): Int {
         val result = a.rotateRight(19)

@@ -1,0 +1,37 @@
+package dev.pelotasplus.frontier.rules
+
+/** How fast the time goes. */
+class TimeWords(private val state: State) {
+    /** DS:5709: the units of time in a quarter tick of the timer, and as a power of two. */
+    var pace by state.data.i32(0x5709)
+    var paceShift by state.data.u16(0x570D)
+    /** DS:4623: the same as it was chosen, for when a pause ends. */
+    private var chosen by state.data.i32(0x4623)
+    private var chosenShift by state.data.u16(0x4627)
+    /** DS:56eb: what the timer has gathered for the next step, and DS:56ef and 56f3: the step and what is gathered as if time went at its normal pace. */
+    var gathered by state.data.i32(0x56EB)
+    var plainStep by state.data.i32(0x56EF)
+    var plainGathered by state.data.i32(0x56F3)
+    /** DS:2009: how many things may be dropped when there is no room. */
+    var passing by state.data.s16(0x2009)
+
+    fun set(pace: Int, shift: Int) {
+        chosen = pace
+        chosenShift = shift
+        this.pace = pace
+        paceShift = shift
+    }
+
+    /** el2m10:0b4f: at the normal pace again. Yes when it was another. */
+    fun normal(): Boolean {
+        if (pace == NORMAL) return false
+        set(NORMAL, 0)
+        state.world.step = 0
+        gathered = 0
+        return true
+    }
+
+    companion object {
+        const val NORMAL = 0x3E2
+    }
+}
