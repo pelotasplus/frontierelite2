@@ -105,11 +105,8 @@ class Berths(private val state: State) {
                 leave(station, who)
             }
         }
-        if (station.traits and Trait.ON_THE_GROUND != 0 && station.farness < state.things[town].farness) town = slot
+        if (station.traits and Trait.ON_THE_GROUND != 0 && station.farness < state.things[state.here.town].farness) state.here.town = slot
     }
-
-    /** DS:2131: the nearest settlement. */
-    internal var town by state.data.u8(0x2131)
 
     internal companion object {
         const val DOOR = 0x9F

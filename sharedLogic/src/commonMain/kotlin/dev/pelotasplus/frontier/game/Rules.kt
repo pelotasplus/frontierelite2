@@ -32,7 +32,7 @@ class Rules(val state: State, val scenery: Scenery) {
     internal val damage = Damage(state, loose, endings)
     val helm = Helm(state)
     internal val ourShip = OurShip(
-        state, laws, courses, contact, ray, berths, loose, upkeep, ships, damage, helm, Around(state, laws, contact, ray, berths, loose),
+        state, laws, courses, contact, ray, berths, loose, upkeep, ships, damage, helm, Around(state, laws, contact, ray, loose),
     )
     val middle = Middle(state)
     internal val capsule = Capsule(state, middle)
@@ -49,7 +49,7 @@ class Rules(val state: State, val scenery: Scenery) {
     internal val orbits = Orbits(state.program, state.numbers)
     internal val afar = Afar(state, orbits)
     internal val traffic = Traffic(state, scenery.galaxy, laws, contact, berths, endings, reach, afar, Shipyard(state, ports))
-    val jumps = Hyperspace(state, scenery, orbits, reach, afar, berths, loose, endings, days)
+    val jumps = Hyperspace(state, scenery, orbits, reach, afar, loose, endings, days)
     val messages = Messages(state, middle)
     val orders = Orders(state, berths, ourShip, middle, messages, days)
     val timeControl = TimeControl(state)

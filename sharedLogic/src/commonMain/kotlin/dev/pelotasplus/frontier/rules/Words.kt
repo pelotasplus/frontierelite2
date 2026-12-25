@@ -54,6 +54,8 @@ class Here(data: Fields) {
     var pirates by data.s16(0x223D)
     var trade by data.s16(0x223F)
     var police by data.s16(0x4613)
+    /** DS:2131: the slot of the nearest settlement. */
+    var town by data.u8(0x2131)
     /** DS:4615: how many stations are in space. */
     var stations by data.u16(0x4615)
 }

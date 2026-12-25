@@ -79,6 +79,9 @@ class Messages(private val state: State, private val middle: Middle) {
         return isDistrusted
     }
 
+    /** Whether the list of what waits can be so long as it says. */
+    internal val isWhole get() = waiting % ONE == 0 && waiting <= ONE * MOST
+
     private companion object {
         const val LASTS = 0x2F54D
         const val ONE = 0x1C

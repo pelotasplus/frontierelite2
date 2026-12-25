@@ -34,7 +34,11 @@ class NewGame(private val rules: Rules) {
         world.day = Starts.NOON.day
         state.time.due = NEVER or (state.time.due and 0xFFFFFFFFL)
         state.time.thoughtAt = 0
-        for (n in 0..<MODULES) state.program["el2m" + "$n".padStart(2, '0')].copy(WANTS, 4).copyInto(data, ROWS + 8 * n + 4)
+        for (n in 0..<MODULES) {
+            val head = state.program["el2m" + "$n".padStart(2, '0')]
+            head.copy(WANTS, 4).copyInto(data, ROWS + 8 * n + 4)
+            head.copy(HEARS, 4).copyInto(data, State.EVENTS + 4 * n)
+        }
         maps(choice)
         put16(START, choice - 1 shl 8 or 1)
         rules.jumps.newSystem(axis = 0)
@@ -116,7 +120,7 @@ class NewGame(private val rules: Rules) {
             state.cockpit.height = -1
             return
         }
-        rules.berths.town = station.number
+        state.here.town = station.number
         put8(TOWN_READY, 1)
         // From Mars the game begins with the weapons in the middle of the panel.
         if (start.drive == 1) state.loop.waitingKey = MIDDLE
@@ -223,6 +227,8 @@ class NewGame(private val rules: Rules) {
         /** DS:0396: 8 bytes for each module; its own two words come from its head. */
         const val ROWS = 0x396
         const val WANTS = 0x6A
+        /** Which events it hears. Only the original asks, when it goes on with a game that we saved. */
+        const val HEARS = 0x9E
         const val STARS = 0x20F8
         const val START = 0x207F
         const val TEMPLATE = 0xA3

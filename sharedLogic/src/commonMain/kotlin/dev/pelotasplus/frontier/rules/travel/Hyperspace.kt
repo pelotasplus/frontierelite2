@@ -24,7 +24,7 @@ import dev.pelotasplus.frontier.rules.trade.Days
 /** The jump to another star, what goes wrong with it, and the arrival (el2m16). */
 class Hyperspace(
     private val state: State, private val scenery: Scenery, private val orbits: Orbits, private val reach: Reach, private val afar: Afar,
-    private val berths: Berths, private val loose: Loose, private val endings: Endings, private val days: Days,
+    private val loose: Loose, private val endings: Endings, private val days: Days,
 ) : Jumps {
     private val world = state.world
     private val here = state.here
@@ -59,6 +59,8 @@ class Hyperspace(
         goal.description = star.description
         goal.story = star.story
         goal.population = star.population
+        (star.name + 0).copyInto(state.stack)
+        (galaxy.kindText(star) + 0).copyInto(state.stack, State.STAR_LINE)
         goal.needs = if (away == 0) 0 else reach.measure(state.ship, away).let { found ->
             if (found.fuel and 0x8000 != 0) 0xFFFF else if (found.isPossible) found.fuel else found.fuel or 0x8000
         }
@@ -99,7 +101,7 @@ class Hyperspace(
         val few = 0x0C - system.majorBodies
         val part = made[0] ushr 16
         loose.mostStones = if (few > 0) ((8 * few * part ushr 16) * part ushr 16) else 0
-        berths.town = 0
+        here.town = 0
     }
 
     /** DS:2021: what the dice of the maker of systems ended with. */

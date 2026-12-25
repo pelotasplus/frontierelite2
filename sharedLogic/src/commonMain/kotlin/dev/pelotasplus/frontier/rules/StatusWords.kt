@@ -24,6 +24,11 @@ class StatusWords(data: Fields) {
     /** DS:4c1d: a passenger or parcel, 0 to 59, and DS:50e3: a hand, 0 to 19. */
     fun client(n: Int) = Listed(bytes, 0x4C1D + 0x10 * n)
     fun hand(n: Int) = Listed(bytes, 0x50E3 + 6 * n)
+
+    companion object {
+        const val MOST_CLIENTS = 60
+        const val MOST_HANDS = 20
+    }
 }
 
 /** One entry of a list, by the places inside it. */

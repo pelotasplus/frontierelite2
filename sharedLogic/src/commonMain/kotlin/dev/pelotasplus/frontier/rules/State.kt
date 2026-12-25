@@ -1,6 +1,7 @@
 package dev.pelotasplus.frontier.rules
 
 import dev.pelotasplus.frontier.data.Program
+import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.draw.Colours
 import dev.pelotasplus.frontier.draw.model.ModelTable
 import dev.pelotasplus.frontier.draw.model.Shapes
@@ -37,6 +38,10 @@ class State(val program: Program, val world: World) {
 
     /** A snapshot has a flag for one thing more than there are. */
     private var lastFlag: Byte = 0
+
+    /** What the original keeps behind the last thing, and what it leaves on its stack: the name of the chosen system and, from [STAR_LINE] on, a line about its star. Only its saved games need both. */
+    val rest = ByteArray(0xBE)
+    val stack = ByteArray(0x51)
 
     /** What was said and not yet shown. */
     val said = ArrayDeque<Said>()
@@ -113,6 +118,30 @@ class State(val program: Program, val world: World) {
             at += size
         }
         return out
+    }
+
+    /** All that a saved game has (el2m10:1a87). */
+    fun toSave(): SaveFile {
+        val snapshot = snapshot()
+        return SaveFile(
+            snapshot.copyOf(DATA_PARTS) + rest,
+            ByteArray(4 * ROWS) { world.data[MODULES + 8 * (it / 4) + it % 4] },
+            world.data.copyOfRange(EVENTS, EVENTS + 4 * ROWS),
+            world.data.copyOfRange(FIRST_GLOBAL, LAST_GLOBAL),
+            stack.copyOf(),
+        )
+    }
+
+    /** el2m10:1b1a: over the game that runs. What is not in it stays. */
+    fun take(save: SaveFile) {
+        val snapshot = snapshot()
+        save.objects.copyInto(snapshot, 0, 0, DATA_PARTS)
+        load(snapshot)
+        save.objects.copyInto(rest, 0, DATA_PARTS)
+        for ((n, value) in save.modules.withIndex()) world.data[MODULES + 8 * (n / 4) + n % 4] = value
+        save.events.copyInto(world.data, EVENTS)
+        save.globals.copyInto(world.data, FIRST_GLOBAL)
+        save.stack.copyInto(stack)
     }
 
     private fun sizeOf(thing: SpaceObject) = if (thing.slot == 0) FIRST else SpaceObject.SIZE
@@ -222,6 +251,17 @@ class State(val program: Program, val world: World) {
         private const val NUMBER = 0x5D
         internal const val FLIGHT = 0x1C
         private const val MODELS = 4
+
+        /** Where in [stack] the line about the star begins. */
+        const val STAR_LINE = 0x11
+        /** Where in a snapshot the data segment begins. */
+        private const val DATA_PARTS = 0x80EE - 0xBE
+        /** DS:039a and 05d6: for each of 64 modules its state, every 8 bytes, and which events it hears. */
+        private const val ROWS = 64
+        private const val MODULES = 0x39A
+        const val EVENTS = 0x5D6
+        private const val FIRST_GLOBAL = 0x1FC1
+        private const val LAST_GLOBAL = 0x55CB
 
         /** From, and how many bytes, in the data segment. */
         private val PARTS = listOf(0x380 to 0x400, 0x1F78 to 0x1008, 0x4600 to 0x1600, 0x8700 to 0x400, 0x2F80 to 0x1680)

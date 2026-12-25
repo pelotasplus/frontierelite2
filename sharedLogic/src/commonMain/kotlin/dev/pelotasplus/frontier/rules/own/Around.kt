@@ -15,7 +15,7 @@ import dev.pelotasplus.frontier.texts.Values
 
 /** What is around our ship: ground and air, fuel to scoop and heat, and what one sees going by. */
 class Around(
-    private val state: State, private val laws: Laws, private val contact: Contact, private val ray: Ray, private val berths: Berths, private val loose: Loose,
+    private val state: State, private val laws: Laws, private val contact: Contact, private val ray: Ray, private val loose: Loose,
 ) {
     private val world = state.world
     private val cockpit = state.cockpit
@@ -167,7 +167,7 @@ class Around(
         tuft.swapUpAndAhead()
         val isInAir = cockpit.touched and Contact.SPACE != 0
         if (!(isInAir && dice.raw() < 0)) {
-            val isTownNear = berths.town != 0 && laws.distance(state.things[berths.town], tuft).second <= 0x0E
+            val isTownNear = state.here.town != 0 && laws.distance(state.things[state.here.town], tuft).second <= 0x0E
             if (isTownNear && !isInAir) return state.remove(tuft)
             if (isTownNear) tuft.kind = PUFF_ON_GROUND
         } else tuft.kind = PUFF_ON_GROUND
