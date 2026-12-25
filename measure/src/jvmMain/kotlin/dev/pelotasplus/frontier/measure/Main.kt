@@ -1,6 +1,5 @@
 package dev.pelotasplus.frontier.measure
 
-fun main() {
-    trial()
-    println("measured")
-}
+import java.io.File
+
+fun main(args: Array<String>) = measure(File(args.single()).readBytes())

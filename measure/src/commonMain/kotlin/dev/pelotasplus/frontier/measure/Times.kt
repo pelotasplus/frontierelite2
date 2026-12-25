@@ -1,24 +1,61 @@
 package dev.pelotasplus.frontier.measure
 
+import dev.pelotasplus.frontier.data.Bytes
+import dev.pelotasplus.frontier.data.GameFiles
+import dev.pelotasplus.frontier.draw.Framebuffer
+import dev.pelotasplus.frontier.draw.Palettes
+import dev.pelotasplus.frontier.draw.paint.Canvas
+import dev.pelotasplus.frontier.draw.view.Opening
+import dev.pelotasplus.frontier.draw.view.Scenery
+import dev.pelotasplus.frontier.draw.view.World
 import kotlin.time.TimeSource
 
-/** [work] timed [times] times after [before] times that do not count: median and slowest in microseconds. */
-fun times(before: Int, times: Int, work: () -> Unit): Pair<Long, Long> {
-    repeat(before) { work() }
-    val all = LongArray(times) {
-        val from = TimeSource.Monotonic.markNow()
-        work()
-        from.elapsedNow().inWholeMicroseconds
+/** Something to be drawn: a fresh world, which is not timed, and what is done with it. */
+private class Picture(val name: String, val world: () -> World, val draw: (World) -> Unit)
+
+private const val PASSES = 15
+
+/** Times every picture of the pack that tools/appcheck.py made: after one round of all, each [PASSES] times. */
+fun measure(pack: ByteArray) {
+    val data = Bytes(pack)
+    val files = HashMap<String, ByteArray>()
+    var at = 0
+    while (at < pack.size) {
+        val name = data.untilZero(at)
+        at += name.size + 1
+        files[name.decodeToString()] = data.copy(at + 4, data.i32(at))
+        at += 4 + data.i32(at)
     }
-    all.sort()
-    return all[times / 2] to all.last()
-}
-
-fun report(name: String, took: Pair<Long, Long>) = println("$name median ${took.first} us slowest ${took.second} us")
-
-fun trial() {
-    val load = Load()
+    val views = readViews(Bytes(files.remove("views")!!))
+    val program = GameFiles.open(files)
+    val scenery = Scenery(program)
+    val opening = Opening(program, scenery)
+    val fixed = Palettes(program).fixed
+    val canvas = Canvas(scenery.art)
+    val on = Framebuffer()
     var kept = 0
-    repeat(3) { report("trial", times(200, 300) { kept += load.pass() }) }
-    if (kept == 0) println("nothing was done")
+    val pictures = views.map { view ->
+        Picture("view ${view.name}", view::world) { world ->
+            scenery.views.paint(world, scenery.views.build(world), canvas)
+            kept += world.colours.palette(fixed).rgb[400] + canvas.pixels[5000]
+        }
+    } + opening.scenes.map { scene ->
+        Picture("scene ${scene.number}", { views[0].world().also { it.clock = scene.start + (scene.end - scene.start) / 2; it.titled = true } }) { world ->
+            opening.paint(world, canvas, on)
+            kept += world.colours.palette(fixed).rgb[400] + on.pixels[5000]
+        }
+    }
+    for (picture in pictures) picture.draw(picture.world())
+    for (picture in pictures) {
+        val took = LongArray(PASSES) {
+            val world = picture.world()
+            val from = TimeSource.Monotonic.markNow()
+            picture.draw(world)
+            from.elapsedNow().inWholeMicroseconds
+        }
+        took.sort()
+        println("${picture.name} median ${took[PASSES / 2]} us slowest ${took.last()} us")
+    }
+    if (kept == Int.MIN_VALUE) println("nothing was done")
+    println("measured")
 }
