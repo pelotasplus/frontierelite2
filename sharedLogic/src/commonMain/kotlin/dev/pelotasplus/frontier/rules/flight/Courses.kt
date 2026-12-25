@@ -47,7 +47,7 @@ class Courses(private val state: State, private val laws: Laws, private val ray:
     /** code2:0bf7: the way to a point near another thing. */
     private fun aimAt(ship: SpaceObject, other: SpaceObject): Pair<IntArray, Int> {
         val (vector, exponent) = laws.short(laws.between(ship, other, isAimed = true))
-        return (if (ship.turns && !other.turns) state.things[ship.space].own(vector) else vector) to exponent
+        return (if (ship.turns && !other.turns) state.things[ship.space].inward(vector) else vector) to exponent
     }
 
     /**
@@ -115,7 +115,7 @@ class Courses(private val state: State, private val laws: Laws, private val ray:
         val total = IntArray(3) { s16(vector[it] + speed[it]) }
         e = minOf(e, 0x0C)
         ship.speedWanted = IntArray(3) { total[it] shl maxOf(e, 0) }
-        val out = ship.own(total)
+        val out = ship.inward(total)
         e = minOf(s16(e + 2), 2)
         return Course(IntArray(3) { if (e > 0) out[it] shl e else right(out[it], -e) }, exponent)
     }

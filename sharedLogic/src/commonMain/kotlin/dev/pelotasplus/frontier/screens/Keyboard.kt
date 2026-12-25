@@ -5,8 +5,11 @@ import dev.pelotasplus.frontier.draw.view.Look
 import dev.pelotasplus.frontier.rules.Cockpit
 import dev.pelotasplus.frontier.rules.State
 
-/** The keyboard as the original knows it: which keys are down, for how long, and one key that waits (INT 9, main:ccff). */
-class Keyboard(private val state: State) {
+/**
+ * The keyboard as the original knows it: which keys are down, for how long, and one key that waits (INT 9, main:ccff).
+ * [meaning] gives a key the code of another one at the time it is taken.
+ */
+class Keyboard(private val state: State, private val meaning: (Int) -> Int = { it }) {
     private val cockpit = state.cockpit
     private val devices = state.devices
     private val waiting = ArrayDeque<Int>()
@@ -19,7 +22,8 @@ class Keyboard(private val state: State) {
         for (n in 0..0xFF) if (n !in input.held && cockpit.isHeld(n)) up(n and 0x7F, n > 0x7F)
         for (n in input.held) if (!cockpit.isHeld(n)) down(n and 0x7F, n > 0x7F)
         for (key in input.keys) if (waiting.size <= MOST) waiting.addLast(key)
-        waiting.removeFirstOrNull()?.let(::give)
+        // A click is not lost either.
+        if (state.loop.waitingKey == 0) waiting.removeFirstOrNull()?.let { give(meaning(it)) }
     }
 
     /** A key by its number on the keyboard; the grey ones have the numbers of others. */

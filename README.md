@@ -3,9 +3,10 @@
 This project brings *Frontier: Elite II* (David Braben, GameTek, 1993) to modern platforms. The rules are written anew in
 Kotlin from a complete description of the DOS version, and checked against what the original does, number by number.
 
-**In the making.** There is no game to play yet. What works: the app reads your own copy of the game, plays the whole
-opening in 3D, and shows the three places where a game can start, from each side. Behind that is a library with its
-225 pictures, its texts in its own font, and every star system of its galaxy with all bodies.
+**In the making.** You can start from each of the three places, leave the port, fly by hand or by autopilot, land and dock,
+look at all the maps and jump to other stars; crash, and you see the stone the makers drew. There is no trade, no fight, no
+crime, no sound and no saved game yet. Behind the game is a library with its 225 pictures, its texts in its own font, and
+every star system of its galaxy with all bodies.
 
 ## Getting the game data
 
@@ -40,22 +41,58 @@ number (`0,0,3`).
 
 ### Keys
 
+What the buttons of the panel do can be clicked as well.
+
 | Where | Key | |
 |---|---|---|
 | Opening | `1` `2` `3`, or a click on the box | Ross 154, Mars, Lave |
 | | any other key or a click elsewhere | the choice of a start; once more: start 1 |
-| Start | `F1` `F2` `F3` | ahead, behind, from outside |
+| Everywhere | `Tab`, or *Library* | the library, and back; the game stands still meanwhile. *New game* is there too |
+| In the game | `F1` | the view; again: behind, from a turret, from outside |
+| | `F2` | the map of the stars; again: the orbits |
+| | `F4` | asks for leave to start or, with a port as target, to dock |
+| | `F5` or `5` | the middle of the panel: scanner or weapons |
+| | `Esc` | stops the time |
+| | `Shift` with `F1` to `F5`, or `[` slower and `]` faster | the five paces of time |
+| Flight | `F7` | engines: on by hand, off, autopilot when there is a target |
+| | `F8` | the jump to the star chosen on the map |
+| | `F9`, `F10` | the wheels, the names of what is in sight |
+| | `A` `Z` and `,` `.` | the nose up and down, left and right |
+| | right button held | turns the ship with the mouse |
+| | `Enter`, right `Shift` | faster, slower |
+| | a click into the view | the target |
 | | arrows, `-` and `+` | from outside: around the ship, nearer and farther |
-| | `Esc`, or *Back* | the opening |
-| Everywhere | `Tab`, or *Library* | the library, and back |
+| Maps | arrows, `-` and `+` | move or turn them, nearer and farther |
+| | `F6` to `F10` | as the buttons show |
+| Pointer | `Alt` with the arrows, `Insert`, `Home` | without a mouse: moves it, its left and its right button |
 
-`4` and `5` load a saved game in the original; they do nothing yet.
+`Alt` with `F8` forces a jump, as in the original: at your own risk. A browser and macOS keep some keys for themselves, so
+`5`, `[` and `]` are second keys that the original does not have; on a Mac the function keys may want `fn`.
+
+`4` and `5` in the opening load a saved game in the original; they do nothing yet.
+
+**A first flight.** Start 1. `F4`, `F7`: the ship lifts off. `F9`, hold `A` for a moment and then `Enter`, and climb to some 60 km:
+lower down the autopilot flies into the ground, as the original's does. `F1` shows the port behind you: click it, then
+press `F7` until the panel says *Autopilot*. `]` makes the way shorter; slow down again with `[` when the ship goes round and round.
+Another star: `F2`, move the map until one within the circle is chosen, `F1`, `F8`.
+
+### What stands in for later steps
+
+Each place is marked `UNTIL STEP` in the code.
+
+- step 4, `Pages.kt`: `F3` opens nothing, and `F4` asks at once, without the desk and the radio
+- step 5, `Rules.kt`, `Traffic.kt`, `FlightScreen.kt`: nobody hunts you, for you have nothing to fight with
+- step 5, `Orders.kt`, `MainLoop.kt`, `Fights.kt`: no weapon, no trigger, no capsule; `Events.kt`: nobody comes home in one
+- step 5, `Days.kt`: who cannot pay wages is not fined
+- step 6, `Events.kt`, `MainLoop.kt`, `State.kt`, `Orders.kt`: no contracts, no wages, no police, no camera, no mining machine
+- step 8, `Pages.kt`: the second `Esc` opens nothing
 
 ### Modules
 
-- `sharedLogic` — files, numbers, texts, galaxy, drawing. No Compose. Its packages build on each other in one direction:
-  `data`, `numbers`, `texts`, `galaxy`, `draw`, `rules`, `screens`. In `draw`: `paint` fills shapes, `model` turns a 3D
-  model into shapes, `view` puts the things of a scene before the camera
+- `sharedLogic` — files, numbers, texts, galaxy, drawing, rules. No Compose. Its packages build on each other in one direction:
+  `data`, `numbers`, `texts`, `galaxy`, `draw`, `rules`, `screens`, `game`. In `draw`: `paint` fills shapes, `model` turns a 3D
+  model into shapes, `view` puts the things of a scene before the camera. In `rules`: `flight` moves things, `ships` lets others
+  think, `own` is the player's ship, `travel` jumps and fills a system, `trade` keeps the markets. `game` puts them into passes
 - `sharedUI` — the Compose screens
 - `desktopApp`, `webApp`, `androidApp` — start-up, and finding and keeping the player's files
 - `measure` — how long pictures take on the desktop and in a browser; part of no other module

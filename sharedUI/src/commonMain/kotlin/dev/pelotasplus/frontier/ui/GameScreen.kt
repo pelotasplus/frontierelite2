@@ -38,8 +38,16 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
@@ -47,7 +55,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.pelotasplus.frontier.draw.Framebuffer
-import dev.pelotasplus.frontier.screens.Key
 import dev.pelotasplus.frontier.screens.Shown
 
 private fun Shown.image(): ImageBitmap {
@@ -55,12 +62,14 @@ private fun Shown.image(): ImageBitmap {
     return uploadPixels(IntArray(pixels.size) { colours[pixels[it].toInt() and 0xFF] }, Framebuffer.WIDTH, Framebuffer.HEIGHT)
 }
 
-/** The game itself: a pass every 40 ms, its keys and its clicks. */
+/** The game itself: a pass every 40 ms, its keys and its mouse. */
 @Composable
 fun GameScreen(session: Session, onLibrary: () -> Unit) {
     val focus = remember { FocusRequester() }
     var image by remember(session) { mutableStateOf(session.shown.image()) }
-    var isScene by remember(session) { mutableStateOf(session.now is Session.Scene) }
+    // The game draws its own pointer into its picture.
+    var isPointed by remember(session) { mutableStateOf(session.shown.hasPointer) }
+    var isOverStage by remember { mutableStateOf(false) }
     val toLibrary by rememberUpdatedState(onLibrary)
 
     val isFocused = LocalWindowInfo.current.isWindowFocused
@@ -73,7 +82,7 @@ fun GameScreen(session: Session, onLibrary: () -> Unit) {
             if (pace.isDue(now)) {
                 session.pass()
                 image = session.shown.image()
-                isScene = session.now is Session.Scene
+                isPointed = session.shown.hasPointer
             }
         }
     }
@@ -84,11 +93,13 @@ fun GameScreen(session: Session, onLibrary: () -> Unit) {
             .focusRequester(focus).focusable(),
     ) {
         Canvas(
-            Modifier.fillMaxSize().safeDrawingPadding().pointerInput(session) {
+            Modifier.fillMaxSize().safeDrawingPadding().pointerHoverIcon(if (isPointed && isOverStage) NO_POINTER else PointerIcon.Default).pointerInput(session) {
                 awaitPointerEventScope {
-                    while (true) for (change in awaitPointerEvent().changes) if (change.changedToDown()) {
-                        focus.requestFocus()
-                        stageIn(size.width, size.height).place(change.position.x.toInt(), change.position.y.toInt())?.let(session::click)
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type == PointerEventType.Press) focus.requestFocus()
+                        val stage = stageIn(size.width, size.height)
+                        isOverStage = session.take(event, stage) && event.type != PointerEventType.Exit
                     }
                 }
             },
@@ -98,11 +109,25 @@ fun GameScreen(session: Session, onLibrary: () -> Unit) {
                 drawImage(image, dstOffset = IntOffset(stage.left, stage.top), dstSize = IntSize(stage.width, stage.height), filterQuality = FilterQuality.None)
             }
         }
-        Row(Modifier.align(Alignment.TopEnd).safeDrawingPadding()) {
-            if (isScene) SmallButton("Back") { session.press(Key.ESCAPE) }
-            SmallButton("Library") { toLibrary() }
-        }
+        Row(Modifier.align(Alignment.TopEnd).safeDrawingPadding()) { SmallButton("Library") { toLibrary() } }
     }
+}
+
+/** Whether it is over the picture. A finger is the left button; it moves the pointer only by its click. */
+private fun Session.take(event: PointerEvent, stage: Stage): Boolean {
+    val mouse = event.changes.first()
+    val place = stage.place(mouse.position.x.toInt(), mouse.position.y.toInt())
+    if (mouse.type != PointerType.Mouse) {
+        for (finger in event.changes) if (finger.changedToDown()) stage.place(finger.position.x.toInt(), finger.position.y.toInt())?.let(::click)
+        buttons(isLeft = event.changes.any { it.pressed }, isRight = false)
+        return false
+    }
+    val isClick = buttons(event.buttons.isPrimaryPressed, event.buttons.isSecondaryPressed)
+    if (stage.width > 0 && stage.height > 0) mouse.positionChange().let { move(it.x * Framebuffer.WIDTH / stage.width, it.y * Framebuffer.HEIGHT / stage.height) }
+    if (place == null) return false
+    if (!event.buttons.isSecondaryPressed) point(place)
+    if (isClick) click(place)
+    return true
 }
 
 /** Beside the picture where there is room, else over its corner. It never takes the keyboard away from the game. */
@@ -114,19 +139,23 @@ private fun SmallButton(name: String, onClick: () -> Unit) = Text(
 /** With these a key is not the game's, whatever it is. */
 internal fun KeyEvent.isForTheWindow() = isCtrlPressed || isAltPressed || isMetaPressed
 
-/** Whether the game has it; if not, it is left to the window, as are all with Ctrl, Alt or Command. */
+/** With Alt the arrows move the pointer, two keys are its buttons, and a jump is forced. */
+private val WITH_ALT = setOf(
+    Button.AltLeft, Button.AltRight, Button.DirectionLeft, Button.DirectionRight, Button.DirectionUp, Button.DirectionDown,
+    Button.NumPad4, Button.NumPad6, Button.NumPad8, Button.NumPad2, Button.Insert, Button.MoveHome, Button.F8,
+)
+
+/** Whether the game has it; if not, it is left to the window, as are those with Ctrl or Command and most with Alt. */
 private fun Session.take(event: KeyEvent, onLibrary: () -> Unit): Boolean {
     val code = codeOf(event.key, event.utf16CodePoint, event.isShiftPressed)
-    val by = if (event.key == Button.Unknown) code ?: return false else event.key
+    val scan = scanOf(event.key)
+    if (code == null && scan == null && event.key != Button.Tab) return false
+    val by = if (event.key == Button.Unknown) code!! else event.key
     if (event.type == KeyEventType.KeyUp) {
         up(by)
-        return code != null
+        return event.key != Button.Tab
     }
-    if (event.type != KeyEventType.KeyDown || event.isForTheWindow()) return false
-    if (event.key == Button.Tab) {
-        onLibrary()
-        return true
-    }
-    if (code != null) down(code, by)
-    return code != null
+    if (event.type != KeyEventType.KeyDown || event.isForTheWindow() && (event.isCtrlPressed || event.isMetaPressed || event.key !in WITH_ALT)) return false
+    if (event.key == Button.Tab) onLibrary() else down(code, by, scan)
+    return true
 }

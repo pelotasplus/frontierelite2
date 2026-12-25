@@ -7,7 +7,7 @@ import dev.pelotasplus.frontier.draw.view.Hull
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.dot
-import dev.pelotasplus.frontier.rules.own
+import dev.pelotasplus.frontier.rules.inward
 import dev.pelotasplus.frontier.rules.number
 import dev.pelotasplus.frontier.rules.space
 
@@ -35,7 +35,7 @@ internal class Sides(private val shapes: Shapes) {
             shift -= more
         }
         val radius = if (shift <= 0x10) size shl 0x10 - shift else size shr shift - 0x10
-        if (!(ship.turns && ship.space == other.number)) vector = other.own(vector)
+        if (!(ship.turns && ship.space == other.number)) vector = other.inward(vector)
         return inPart(other, hull, vector, shift, radius.toInt())
     }
 
@@ -61,7 +61,10 @@ internal class Sides(private val shapes: Shapes) {
             }
             val start = at
             val isPart = kind and 0xC0 == 0x80
-            if (isPart) at += 4 else while (data.u8(at++) != 0) Unit
+            if (isPart) at += 4 else {
+                while (data.u8(at) != 0) at++
+                at++
+            }
             if (!holds) continue
             val isIn = if (isPart) {
                 val number = (data.u8(start) shl 8 or data.u8(start + 1)) shl 1 and 0xFFFF

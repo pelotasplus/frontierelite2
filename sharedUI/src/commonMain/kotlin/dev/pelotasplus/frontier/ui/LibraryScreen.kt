@@ -3,6 +3,7 @@ package dev.pelotasplus.frontier.ui
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -17,6 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -29,7 +31,8 @@ import androidx.compose.ui.unit.dp
 
 /** A look into the game: its pictures, its texts, its stars. What is chosen on a page stays while others are looked at. */
 @Composable
-fun LibraryScreen(library: Library, onBack: () -> Unit) {
+fun LibraryScreen(library: Library, onNewGame: (() -> Unit)? = null, onBack: () -> Unit) {
+    var isAsking by remember { mutableStateOf(false) }
     var page by remember { mutableIntStateOf(0) }
     val picture = remember { mutableStateOf("0") }
     val words = remember { mutableStateOf("") }
@@ -42,7 +45,16 @@ fun LibraryScreen(library: Library, onBack: () -> Unit) {
             (event.key == Key.Tab && !event.isForTheWindow()).also { if (it && event.type == KeyEventType.KeyDown) onBack() }
         }.focusRequester(focus).focusable(),
     ) {
-        TextButton(onBack) { Text("Back to the game") }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onBack) { Text("Back to the game") }
+            if (onNewGame != null) {
+                if (!isAsking) TextButton({ isAsking = true }) { Text("New game") } else {
+                    Text("End this game?")
+                    TextButton(onNewGame) { Text("Yes") }
+                    TextButton({ isAsking = false }) { Text("No") }
+                }
+            }
+        }
         PrimaryTabRow(page) {
             for ((i, name) in listOf("Pictures", "Texts", "Systems").withIndex()) Tab(page == i, { page = i }, text = { Text(name) })
         }

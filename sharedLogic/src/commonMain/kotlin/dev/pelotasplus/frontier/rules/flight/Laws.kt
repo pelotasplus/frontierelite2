@@ -312,7 +312,7 @@ class Laws(private val state: State) {
     /** code2:1eab. */
     private fun stretched(thing: SpaceObject, missing: IntArray): IntArray {
         val shift = fit(missing[0], missing[1], missing[2])
-        val out = thing.own(IntArray(3) { s16(missing[it] shr shift) })
+        val out = thing.inward(IntArray(3) { s16(missing[it] shr shift) })
         return IntArray(3) { out[it] shl minOf(shift + 2, 4) }
     }
 

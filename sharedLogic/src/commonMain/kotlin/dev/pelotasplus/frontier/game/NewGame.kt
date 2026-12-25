@@ -208,9 +208,9 @@ class NewGame(private val rules: Rules) {
 
     /** el2m10:139e: the name of the player, and the same in capitals, as others say it. */
     private fun commander() {
-        val name = state.program["el2m10"].let { from -> generateSequence(COMMANDER) { it + 1 }.map { from.u8(it) }.takeWhile { it != 0 }.toList() } + 0
-        for ((i, letter) in name.withIndex()) {
-            put8(NAME + i, letter)
+        val name = state.program["el2m10"].let { from -> generateSequence(COMMANDER) { it + 1 }.map { from.u8(it) }.takeWhile { it != 0 }.toList() }
+        state.career.name = name.map(Int::toByte).toByteArray()
+        for ((i, letter) in (name + 0).withIndex()) {
             put8(SHOUTED + i, if (letter in 'a'.code..'z'.code) letter - 0x20 else letter)
         }
     }
@@ -238,7 +238,6 @@ class NewGame(private val rules: Rules) {
         const val MIDDLE = 0xF5
         const val INKS = 0xA2
         const val COMMANDER = 0xB2D
-        const val NAME = 0x55A5
         const val SHOUTED = 0x2109
     }
 }

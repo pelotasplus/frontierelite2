@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import dev.pelotasplus.frontier.data.GameFiles
 import dev.pelotasplus.frontier.ui.App
 import dev.pelotasplus.frontier.ui.GameStore
+import dev.pelotasplus.frontier.ui.Kept
 import dev.pelotasplus.frontier.ui.Picked
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -26,6 +27,9 @@ import kotlin.concurrent.thread
 
 /** What the player chose last. Not the activity's: Android may end that while the player chooses, and start another. */
 private var picked by mutableStateOf<Picked?>(null)
+
+/** The game goes on in the next activity. */
+private val kept = Kept()
 
 /** Files may come from far away, so [work] is done aside and [onDone] called on the main thread. */
 private fun <T> aside(work: () -> T, onDone: (T) -> Unit) {
@@ -45,7 +49,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val store = AppStore(assets, File(filesDir, "game"))
-        setContent { App(store, { picker.launch(arrayOf("*/*")) }, picked = picked) }
+        setContent { App(store, { picker.launch(arrayOf("*/*")) }, picked = picked, kept = kept) }
     }
 }
 

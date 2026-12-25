@@ -32,7 +32,7 @@ class Cockpit(private val data: Fields) {
     var scoopIn by data.i32(0x2113)
     /** DS:206d: what the ship has to move for. */
     var step by data.i64(0x206D)
-    /** DS:2132: what it touched last, as [dev.pelotasplus.frontier.rules.flight.Touch] tells it. */
+    /** DS:2132: what it touched last, as `Touch` tells it. */
     var touched by data.u8(0x2132)
     /** DS:2055: the slot of the place it is at. */
     var portSlot by data.u8(0x2055)
@@ -150,7 +150,12 @@ class PanelWords(private val data: Fields) {
 }
 
 /** What the player has made of it. */
-class Career(data: Fields) {
+class Career(private val data: Fields) {
+    /** DS:55a5, with a 0 behind it. */
+    var name: ByteArray
+        get() = data.bytes.let { from -> (NAME..<NAME + LONGEST).map { from[it] }.takeWhile { it.toInt() != 0 }.toByteArray() }
+        set(value) { (value.copyOf(minOf(value.size, LONGEST - 1)) + 0).copyInto(data.bytes, NAME) }
+
     /** DS:2093, in tenths of a credit. */
     var money by data.i32(0x2093)
     /** DS:20ed: a rank for each 65,536. */
@@ -160,4 +165,9 @@ class Career(data: Fields) {
     var forEmpire by data.u16(0x20F3)
     /** DS:515f: which permits we have. */
     var permits by data.i32(0x515F)
+
+    private companion object {
+        const val NAME = 0x55A5
+        const val LONGEST = 0x14
+    }
 }

@@ -10,6 +10,7 @@ import androidx.compose.ui.window.ComposeViewport
 import dev.pelotasplus.frontier.data.GameFiles
 import dev.pelotasplus.frontier.ui.App
 import dev.pelotasplus.frontier.ui.GameStore
+import dev.pelotasplus.frontier.ui.Kept
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.khronos.webgl.ArrayBuffer
@@ -26,6 +27,9 @@ import org.w3c.xhr.ARRAYBUFFER
 import org.w3c.xhr.XMLHttpRequest
 import org.w3c.xhr.XMLHttpRequestResponseType
 
+/** The page's: what is drawn may be lost and made anew. */
+private val kept = Kept()
+
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     val screen = document.createElement("div") as HTMLElement
@@ -33,7 +37,7 @@ fun main() {
     screen.style.height = "100%"
     document.body!!.appendChild(screen)
     var isShown by mutableStateOf(true)
-    ComposeViewport(screen) { if (isShown) App(BrowserStore, ::pickFiles) }
+    ComposeViewport(screen) { if (isShown) App(BrowserStore, ::pickFiles, kept = kept) }
     withCanvas { canvas ->
         canvas.focus()
         // Browsers take the graphics away from tabs in the background, and Compose would stay blank for good.

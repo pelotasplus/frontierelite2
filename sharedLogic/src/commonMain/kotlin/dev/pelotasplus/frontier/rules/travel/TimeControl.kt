@@ -30,6 +30,10 @@ class TimeControl(private val state: State) {
 
     companion object {
         const val FIRST = 0xC1
+        /** Which of the five paces that is, from 0; -1 for a pause and the clouds'. */
+        fun number(pace: Int) = PACES.indexOfFirst { it.first == pace }
+        /** The number of the fastest. */
+        const val MOST = 4
         const val IN_CLOUDS = 0x0F880000
         const val IN_CLOUDS_SHIFT = 0x12
         /** After so much of the clock all things think again: a second at the normal pace. */

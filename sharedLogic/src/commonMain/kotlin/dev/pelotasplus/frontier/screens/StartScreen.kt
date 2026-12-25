@@ -11,6 +11,7 @@ import dev.pelotasplus.frontier.draw.view.World
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.numbers.Dice
 import dev.pelotasplus.frontier.numbers.stepOf
+import dev.pelotasplus.frontier.rules.Cockpit
 
 /** The opening with the choice of a start, main:00a3, from its beginning. */
 class StartScreen(program: Program, scenery: Scenery, private val opening: Opening) {
@@ -31,7 +32,7 @@ class StartScreen(program: Program, scenery: Scenery, private val opening: Openi
         private set
 
     fun pass(input: Input, ticks: Int): Next {
-        waiting?.let { return if (Key.SPACE in input.held) Next.Stay else it }
+        waiting?.let { return if (Cockpit.SPACE in input.held) Next.Stay else it }
         world.colours.free()
         world.clock += stepOf(minOf(ticks, TICKS), PACE)
         opening.scene(world, canvas, on)
@@ -39,7 +40,7 @@ class StartScreen(program: Program, scenery: Scenery, private val opening: Openi
         opening.words(world, on)
         shown = Shown(on.pixels, world.colours.palette(fixed))
         if (chosen == null) return Next.Stay
-        if (Key.SPACE in input.held) {
+        if (Cockpit.SPACE in input.held) {
             waiting = chosen
             return Next.Stay
         }

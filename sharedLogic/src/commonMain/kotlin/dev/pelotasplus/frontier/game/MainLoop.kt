@@ -10,7 +10,10 @@ interface Screens {
     /** A key that opens another page. No: the key is for somebody else. */
     fun opens(key: Int): Boolean
 
-    /** A key for the page that is open. No: it is for nobody. */
+    /** Each pass in which the player may order something: the camera goes, and a [key] may be for the view alone. */
+    fun view(key: Int): Boolean = false
+
+    /** A key for the page that is open, 0 for none. No: it is for somebody else. */
     fun key(key: Int): Boolean
 
     /** What is seen now, as if our ship were in this [state]. */
@@ -85,6 +88,7 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
         val isDeaf = state.loop.hasNoKeys
         var left = key
         if (left != 0 && !isDeaf && screens.opens(left)) left = 0
+        if (screens.key(left)) left = 0
         state.loop.newPass()
         rules.helm.turretLooks()
         val isOver: Boolean
@@ -94,11 +98,10 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
         } else {
             isOver = rules.stages.pass(isHidden)
             // UNTIL STEP 5: here the trigger is read.
-            if (left != 0 && !isDeaf && rules.orders.take(left)) left = 0
+            if (!isDeaf && (screens.view(left) || left != 0 && rules.orders.take(left))) left = 0
             draw(now)
         }
-        if (left != 0 && rules.timeControl.take(left)) left = 0
-        if (left != 0) screens.key(left)
+        if (left != 0 && !isDeaf) rules.timeControl.take(left)
         // UNTIL STEP 6: here the time of the police goes on.
         return isOver || rules.events.isOver
     }

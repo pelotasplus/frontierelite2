@@ -3,22 +3,25 @@ package dev.pelotasplus.frontier.ui
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.draw.view.Opening as Story
 import dev.pelotasplus.frontier.draw.view.Scenery
-import dev.pelotasplus.frontier.rules.Starts
+import dev.pelotasplus.frontier.game.FlightScreen
 import dev.pelotasplus.frontier.screens.Input
 import dev.pelotasplus.frontier.screens.Next
 import dev.pelotasplus.frontier.screens.Shown
-import dev.pelotasplus.frontier.screens.StartScene
 import dev.pelotasplus.frontier.screens.StartScreen
 
-/** One game from the files on: which screen is there, and what the player did since its last pass. */
+/**
+ * One game from the files on: which screen is there, and what the player did since its last pass. It is the page's or the
+ * window's, not the composition's: that may be thrown away and made anew in the middle of a flight.
+ */
 class Session(private val program: Program) {
     sealed interface Now
     class Opening internal constructor(internal val screen: StartScreen) : Now
-    class Scene internal constructor(val start: Int, internal val screen: StartScene) : Now
+    class Flight internal constructor(val start: Int, internal val screen: FlightScreen) : Now
+
+    private class Down(val scan: Int?)
 
     private val scenery = Scenery(program)
     private val story = Story(program, scenery)
-    private val starts by lazy { Starts(program, scenery) }
 
     /** Made when it is first asked for. */
     val library by lazy { Library(program) }
@@ -26,39 +29,81 @@ class Session(private val program: Program) {
     var now: Now = opening()
         private set
     private val keys = ArrayList<Int>()
-    
+
     /** What is down, by the key itself: what it writes may change with Shift until it goes up. */
-    private val held = HashMap<Any, Int>()
+    private val held = HashMap<Any, Down>()
     private val clicks = ArrayList<Pair<Int, Int>>()
+
+    /** Where the mouse was last, and whether it moved since the last pass: at rest it leaves the pointer to the keys. */
+    private var place: Pair<Int, Int>? = null
+    private var isMoved = false
+
+    /** The left button, wherever it is, and whether it went down on the picture. */
+    private var isPressed = false
+    private var isLeftDown = false
+    private var isRightDown = false
+    private var across = 0f
+    private var down = 0f
 
     val shown: Shown get() = when (val now = now) {
         is Opening -> now.screen.shown
-        is Scene -> now.screen.shown
+        is Flight -> now.screen.shown
     }
     val clock: Int get() = when (val now = now) {
         is Opening -> now.screen.clock
-        is Scene -> now.screen.world.clock
+        is Flight -> now.screen.game.state.world.clock
     }
 
     /** A new one each time: nothing of the last run is left. */
     private fun opening() = Opening(StartScreen(program, scenery, story))
 
-    /** The keyboard repeats a key that is held; the game hears of it once. */
-    fun down(code: Int, by: Any = code) {
-        if (held.put(by, code) == null) keys += code
+    /** Ends the flight, if there is one. */
+    fun startAnew() {
+        forgetKeys()
+        now = opening()
+        pass()
+    }
+
+    /** A key writes [code] and has the number [scan] on the keyboard. The keyboard repeats it while it is held; the game hears of it once. */
+    fun down(code: Int?, by: Any = code!!, scan: Int? = null) {
+        if (by in held) return
+        held[by] = Down(scan)
+        if (code != null) keys += code
     }
 
     fun up(by: Any) {
         held -= by
     }
 
-    /** A key without a keyboard. */
-    fun press(code: Int) {
-        keys += code
+    /** The left button or a finger goes down on the picture. */
+    fun click(at: Pair<Int, Int>) {
+        clicks += at
+        isLeftDown = true
     }
 
-    fun click(place: Pair<Int, Int>) {
-        clicks += place
+    fun point(at: Pair<Int, Int>) {
+        if (at != place) isMoved = true
+        place = at
+    }
+
+    /** What the mouse went, in points of the picture. It counts while the right button is held. */
+    fun move(across: Float, down: Float) {
+        if (!isRightDown) return
+        this.across += STEPS * across
+        this.down += STEPS * down
+    }
+
+    /** What is down now. Yes: the left one just went down. */
+    fun buttons(isLeft: Boolean, isRight: Boolean): Boolean {
+        val isNew = isLeft && !isPressed
+        isPressed = isLeft
+        if (!isLeft) isLeftDown = false
+        if (isRightDown != isRight) {
+            isRightDown = isRight
+            across = 0f
+            down = 0f
+        }
+        return isNew
     }
 
     /** The window lost the keyboard, and with it what goes up now. */
@@ -66,29 +111,44 @@ class Session(private val program: Program) {
         held.clear()
         keys.clear()
         clicks.clear()
+        // Not isPressed: a button that is still down is no new click.
+        isLeftDown = false
+        isRightDown = false
     }
 
     fun pass() {
-        val input = Input(keys.toList(), held.values.toSet(), clicks.toList())
-        keys.clear()
-        clicks.clear()
-        val next = when (val now = now) {
-            is Opening -> now.screen.pass(input, TICKS)
-            is Scene -> now.screen.pass(input, TICKS)
-        }
+        val next = pass(input())
         now = when (next) {
             Next.Stay -> return
             Next.Leave -> opening()
-            is Next.Start -> Scene((next.how shr 8) + 1, StartScene(program, scenery, starts, next.how))
+            is Next.Start -> Flight((next.how shr 8) + 1, FlightScreen(program, scenery, next.how))
         }
         // The new screen has its first picture before anything is shown of it.
-        when (val now = now) {
-            is Opening -> now.screen.pass(Input(), TICKS)
-            is Scene -> now.screen.pass(Input(), TICKS)
+        pass(Input(place = place))
+    }
+
+    private fun pass(input: Input) = when (val now = now) {
+        is Opening -> now.screen.pass(input, TICKS)
+        is Flight -> now.screen.pass(input, TICKS)
+    }
+
+    private fun input(): Input {
+        val motion = across.toInt() to down.toInt()
+        // What does not make a whole step waits.
+        across -= motion.first
+        down -= motion.second
+        val buttons = (if (isLeftDown) 1 else 0) + (if (isRightDown) 2 else 0)
+        return Input(keys.toList(), held.values.mapNotNull { it.scan }.toSet(), clicks.toList(), motion, buttons, place.takeIf { isMoved }).also {
+            keys.clear()
+            clicks.clear()
+            isMoved = false
         }
     }
 
     private companion object {
         const val TICKS = 2
+
+        /** The game's mouse counts two for each point. */
+        const val STEPS = 2
     }
 }

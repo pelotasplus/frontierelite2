@@ -169,7 +169,7 @@ internal fun SpaceObject.column(n: Int) = IntArray(3) { s16(2 * n + 6 * it) }
 internal fun SpaceObject.putColumn(n: Int, v: IntArray) = v.forEachIndexed { i, part -> put16(2 * n + 6 * i, part) }
 
 /** Along its own right, up and ahead. */
-internal fun SpaceObject.own(v: IntArray) = turn(v[0], v[1], v[2], axes)
+internal fun SpaceObject.inward(v: IntArray) = turn(v[0], v[1], v[2], axes)
 
 internal fun dot(a: IntArray, b: IntArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 internal fun sum(a: IntArray, b: IntArray) = IntArray(3) { a[it] + b[it] }

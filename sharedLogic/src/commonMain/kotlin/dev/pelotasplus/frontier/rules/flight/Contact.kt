@@ -222,10 +222,10 @@ class Contact(private val state: State, private val laws: Laws) {
     /** code2:2654: into the axes that turn with the one it is in the space of. */
     private fun enterTurning(ship: SpaceObject, around: SpaceObject) {
         ship.putPlaces(0x2C, inwards(around, ship.place))
-        for (n in 0..2) ship.putColumn(n, around.own(ship.column(n)))
+        for (n in 0..2) ship.putColumn(n, around.inward(ship.column(n)))
         ship.turnedAt = 0
         ship.turning = 0xFF
-        turnSpeed(ship) { around.own(it) }
+        turnSpeed(ship) { around.inward(it) }
     }
 
     /** code2:2d25. */

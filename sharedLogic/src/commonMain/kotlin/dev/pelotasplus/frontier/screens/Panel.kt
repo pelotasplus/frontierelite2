@@ -27,6 +27,32 @@ class Panel(private val state: State, private val write: Writer, private val sca
         controls(on)
     }
 
+    /** The same for each picture, whatever changed: in the middle is what stands there, a message when there is one. */
+    fun again(said: Said?, on: Framebuffer) {
+        write.picture(0x50, 0, TOP, on)
+        write.picture(0x54, 0, TOP + 1, on)
+        clock(on)
+        when {
+            said != null -> message(said, on)
+            cockpit.areWeaponsShown -> {
+                plain(on)
+                arms(on)
+            }
+            else -> {
+                write.picture(0x4E, 0x40, TOP, on)
+                date(on)
+            }
+        }
+        controls(on)
+    }
+
+    /** The button of the pace, or that of the pause. */
+    fun pace(picture: Int, on: Framebuffer) = write.picture(picture, 0, PACES, on)
+
+    /** The places of the weapons, while they are shown (el2m03:3f55). */
+    fun arms(): List<Area> = List(8) { 7 - it }.filter { state.ship.u8(PYLONS + it) != 0 }
+        .map { Area.around(view.u16(0x7B6 + 4 * it), view.u16(0x7B8 + 4 * it), FIRST_PYLON + it, 7) } + readAreas(view, 0x756)
+
     /** The panel beside a page of this [name]. What stands in the middle comes over it. */
     fun beside(name: Int, on: Framebuffer) {
         write.picture(0x50, 0, TOP, on)
@@ -175,6 +201,8 @@ class Panel(private val state: State, private val write: Writer, private val sca
     companion object {
         const val TOP = 0xA8
         const val BUTTONS = 0xBC
+        private const val PACES = 0xB3
+        private const val FIRST_PYLON = 0x10
         const val VIEW_NAMES = 0x861A
         private const val MESSAGE_FROM = 0x9900
         private const val PYLONS = 0xAC

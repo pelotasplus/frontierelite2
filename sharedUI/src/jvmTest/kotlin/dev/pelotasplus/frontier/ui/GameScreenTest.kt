@@ -12,22 +12,27 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.pelotasplus.frontier.data.GameFiles
+import dev.pelotasplus.frontier.draw.view.Look
+import dev.pelotasplus.frontier.rules.MapWords
 import java.awt.image.BufferedImage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -74,18 +79,24 @@ class GameScreenTest {
         isWhole()
     }
 
-    @Test fun aKeyStartsAndEscapeEnds() = runComposeUiTest {
+    /** Escape stops the time and ends nothing. */
+    @Test fun aKeyStartsAndEscapeStopsTheTime() = runComposeUiTest {
         open()
         press(Key.One)
-        assertIs<Session.Scene>(session.now)
+        assertIs<Session.Flight>(session.now)
         pass(3)
         isWhole()
-        press(Key.F3)
+        val before = session.clock
+        pass()
+        assertNotEquals(before, session.clock)
         press(Key.Escape)
-        assertIs<Session.Opening>(session.now)
-        assertTrue(session.clock < 0x10000)
-        press(Key.NumPad3)
-        assertIs<Session.Scene>(session.now)
+        val stopped = session.clock
+        pass(5)
+        assertIs<Session.Flight>(session.now)
+        assertEquals(stopped, session.clock)
+        onNodeWithTag("game").performKeyInput { keyDown(Key.ShiftLeft); keyDown(Key.F1); keyUp(Key.F1); keyUp(Key.ShiftLeft) }
+        pass(3)
+        assertNotEquals(stopped, session.clock)
     }
 
     /** A keyboard sends a held key again and again. */
@@ -99,7 +110,7 @@ class GameScreenTest {
         session.up('x'.code)
         session.down('x'.code)
         session.pass()
-        assertIs<Session.Scene>(session.now)
+        assertIs<Session.Flight>(session.now)
     }
 
     /** Shift goes up between the key's way down and up, so it writes something else then. */
@@ -111,7 +122,7 @@ class GameScreenTest {
         assertIs<Session.Opening>(session.now)
         session.down(':'.code, by = 1)
         session.pass()
-        assertIs<Session.Scene>(session.now)
+        assertIs<Session.Flight>(session.now)
     }
 
     @Test fun aHeldKeyIsOneKey() = runComposeUiTest {
@@ -122,7 +133,7 @@ class GameScreenTest {
         assertTrue(session.clock >= 0x9C2334)
         onNodeWithTag("game").performKeyInput { keyUp(Key.X); keyDown(Key.X) }
         pass()
-        assertIs<Session.Scene>(session.now)
+        assertIs<Session.Flight>(session.now)
     }
 
     @Test fun aClickInTheThirdBox() = runComposeUiTest {
@@ -131,11 +142,10 @@ class GameScreenTest {
             size = DpSize(width.dp, height.dp)
             pass(2)
             press(Key.Escape)
-            val stage = stageIn(width, height)
-            onNodeWithTag("game").performTouchInput { click(Offset(stage.left + 94.5f * stage.width / 320, stage.top + 84.5f * stage.height / 200)) }
+            onNodeWithTag("game").performTouchInput { click(stageIn(width, height).at(94, 84)) }
             pass()
-            assertEquals(3, assertIs<Session.Scene>(session.now).start, "$width by $height")
-            press(Key.Escape)
+            assertEquals(3, assertIs<Session.Flight>(session.now).start, "$width by $height")
+            session.startAnew()
         }
     }
 
@@ -158,14 +168,111 @@ class GameScreenTest {
         assertTrue(session.clock < 0x10000, "the click went through to the game")
     }
 
-    /** For who has no keyboard. */
-    @Test fun theButtonBackIsOnlyInAScene() = runComposeUiTest {
+    // --------------------------------------------------------------- mouse
+
+    private fun Stage.at(x: Int, y: Int) = Offset(left + (x + 0.5f) * width / 320, top + (y + 0.5f) * height / 200)
+    private val state get() = assertIs<Session.Flight>(session.now).screen.game.state
+
+    @Test fun thePointerFollowsTheMouse() = runComposeUiTest {
         open()
-        onNodeWithText("Back").assertDoesNotExist()
-        press(Key.Two)
-        onNodeWithText("Back").performClick()
+        assertTrue(!session.shown.hasPointer)
+        press(Key.Three)
+        val stage = stageIn(640, 480)
+        for ((x, y) in listOf(100 to 50, 0 to 0, 250 to 130)) {
+            onNodeWithTag("game").performMouseInput { moveTo(stage.at(x, y)) }
+            pass()
+            assertEquals(x to y, state.devices.x to state.devices.y)
+        }
+        // It is in the picture, so the window's own is not wanted.
+        assertTrue(session.shown.hasPointer)
+        // At rest it leaves the pointer to the keys.
+        val before = state.devices.x
+        onNodeWithTag("game").performKeyInput { keyDown(Key.AltLeft); keyDown(Key.DirectionRight) }
+        pass(3)
+        onNodeWithTag("game").performKeyInput { keyUp(Key.DirectionRight); keyUp(Key.AltLeft) }
+        assertTrue(state.devices.x > before)
+    }
+
+    /** Where the mouse was in the opening, the pointer is at the start. */
+    @Test fun thePointerIsWhereTheMouseIs() = runComposeUiTest {
+        open()
+        onNodeWithTag("game").performMouseInput { moveTo(stageIn(640, 480).at(77, 33)) }
+        pass()
+        press(Key.One)
+        assertEquals(77 to 33, state.devices.x to state.devices.y)
+    }
+
+    @Test fun theRightButtonTurnsAndThePointerStays() = runComposeUiTest {
+        open()
+        press(Key.Three)
+        val stage = stageIn(640, 480)
+        onNodeWithTag("game").performMouseInput { moveTo(stage.at(100, 50)) }
+        pass()
+        val (across, down) = state.cockpit.pointer
+        onNodeWithTag("game").performMouseInput { press(MouseButton.Secondary) }
+        // Steps of half a point each: none of them is lost.
+        repeat(20) {
+            onNodeWithTag("game").performMouseInput { moveBy(Offset(1f, -1.26f)) }
+            pass()
+        }
+        assertEquals(100 to 50, state.devices.x to state.devices.y)
+        assertEquals(10 to -10, state.cockpit.pointer[0] - across to state.cockpit.pointer[1] - down)
+        onNodeWithTag("game").performMouseInput { release(MouseButton.Secondary); moveBy(Offset(2f, 0f)) }
+        pass()
+        assertEquals(10, state.cockpit.pointer[0] - across)
+        assertEquals(111, state.devices.x)
+    }
+
+    /** The bar's second button opens the map; the right button and a press in the black open nothing. */
+    @Test fun aClickOnThePanel() = runComposeUiTest {
+        size = DpSize(900.dp, 480.dp)
+        open()
+        press(Key.One)
+        val stage = stageIn(900, 480)
+        for (button in listOf(MouseButton.Secondary, MouseButton.Primary)) {
+            assertTrue(state.cockpit.isOpen)
+            onNodeWithTag("game").performMouseInput { moveTo(stage.at(24, 192)); press(button); release(button) }
+            pass(2)
+        }
+        assertEquals(MapWords.STARS, state.panel.openMap)
+    }
+
+    // ---------------------------------------------------------------- keys
+
+    /** With Alt only the pointer's keys and the forced jump are the game's: the others change the window. */
+    @Test fun altWithAnotherKey() = runComposeUiTest {
+        open()
+        press(Key.One)
+        onNodeWithTag("game").performKeyInput { keyDown(Key.AltLeft); keyDown(Key.F2); keyUp(Key.F2) }
         pass(2)
-        assertIs<Session.Opening>(session.now)
+        assertTrue(state.cockpit.isOpen)
+        assertTrue(state.cockpit.isHeld(0x38))
+        onNodeWithTag("game").performKeyInput { keyDown(Key.Tab); keyUp(Key.Tab); keyUp(Key.AltLeft) }
+        pass(2)
+        assertEquals(0, library)
+        assertTrue(!state.cockpit.isHeld(0x38))
+        onNodeWithTag("game").performKeyInput { keyDown(Key.CtrlLeft); keyDown(Key.F2); keyUp(Key.F2); keyUp(Key.CtrlLeft) }
+        pass(2)
+        assertTrue(state.cockpit.isOpen)
+    }
+
+    /** What a key means is settled when it goes down. */
+    @Test fun shiftGoesUpFirst() {
+        val session = Session(GameFiles.open(Original.files))
+        session.down('1'.code)
+        session.pass()
+        session.up('1'.code)
+        session.pass()
+        session.down(null, by = "shift", scan = 0x2A)
+        session.down(0xC1, by = "F1", scan = 0x3B)
+        session.pass()
+        session.up("shift")
+        // The keyboard repeats it, now as another.
+        session.down(0xF1, by = "F1", scan = 0x3B)
+        session.pass()
+        session.up("F1")
+        session.pass()
+        assertEquals(Look.AHEAD, assertIs<Session.Flight>(session.now).screen.game.state.world.look)
     }
 
     @Test fun afterTenMinutesTwoTicks() = runComposeUiTest {
@@ -191,17 +298,23 @@ class GameScreenTest {
         }
     }
 
-    @Test fun keysThatWereDownWhenTheGameLostThem() = runComposeUiTest {
+    @Test fun whatWasDownWhenTheGameLostIt() = runComposeUiTest {
         open()
         press(Key.One)
-        press(Key.F3)
+        repeat(2) { press(Key.F1) }
+        val world = state.world
+        assertEquals(Look.OUTSIDE, world.look)
+        val before = world.outsideAcross
         onNodeWithTag("game").performKeyInput { keyDown(Key.DirectionLeft) }
+        onNodeWithTag("game").performMouseInput { moveTo(stageIn(640, 480).at(100, 50)); press(MouseButton.Secondary) }
         pass(2)
-        val turned = assertIs<Session.Scene>(session.now).screen.world.outsideAcross
-        assertNotEquals(0, turned)
+        val turned = world.outsideAcross
+        assertNotEquals(before, turned)
+        assertTrue(state.devices.isRightDown)
         session.forgetKeys()
         pass(5)
-        assertEquals(turned, assertIs<Session.Scene>(session.now).screen.world.outsideAcross)
+        assertEquals(turned, world.outsideAcross)
+        assertTrue(!state.devices.isRightDown)
     }
 
     /** They change the tab of the browser or the window. */
@@ -221,27 +334,106 @@ class GameScreenTest {
         assertEquals(1, backs)
     }
 
-    @Test fun theLibraryAndBack() = runComposeUiTest {
-        mainClock.autoAdvance = false
-        setContent {
-            App(object : GameStore {
-                override fun load(onDone: (Map<String, ByteArray>?) -> Unit) = onDone(Original.files)
-                override fun save(files: Map<String, ByteArray>, onDone: (Boolean) -> Unit) = onDone(false)
-            }, null)
-        }
-        pass(3)
-        press(Key.Two)
-        press(Key.Tab)
-        pass(3)
-        onNodeWithText("Pictures").assertExists()
+    // ------------------------------------------------------------- the app
+
+    private val store = object : GameStore {
+        override fun load(onDone: (Map<String, ByteArray>?) -> Unit) = onDone(Original.files)
+        override fun save(files: Map<String, ByteArray>, onDone: (Boolean) -> Unit) = onDone(false)
+    }
+
+    private fun ComposeUiTest.tab() {
         onRoot().performKeyInput { keyDown(Key.Tab); keyUp(Key.Tab) }
         pass(3)
-        // The start is still there.
-        onNodeWithText("Back").assertExists()
+    }
+
+    @Test fun theLibraryStopsTheFlight() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val kept = Kept()
+        setContent { App(store, null, kept = kept) }
+        pass(3)
+        session = kept.session!!
+        press(Key.Two)
+        pass(3)
+        press(Key.Tab)
+        pass(3)
+        val flight = session.now
+        val stopped = session.clock
+        onNodeWithText("Pictures").assertExists()
+        pass(20)
+        assertEquals(stopped, session.clock)
+        tab()
+        assertSame(flight, session.now)
+        assertTrue(session.clock > stopped)
         onNodeWithText("Library").performClick()
         pass(3)
         onNodeWithText("Back to the game").performClick()
         pass(3)
         onNodeWithTag("game").assertExists()
+        assertSame(flight, session.now)
+    }
+
+    @Test fun aNewGameIsAskedFor() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val kept = Kept()
+        setContent { App(store, null, kept = kept) }
+        pass(3)
+        session = kept.session!!
+        press(Key.Tab)
+        pass(3)
+        // Nothing to end yet.
+        onNodeWithText("New game").assertDoesNotExist()
+        tab()
+        press(Key.One)
+        press(Key.Tab)
+        pass(3)
+        onNodeWithText("New game").performClick()
+        pass(3)
+        assertIs<Session.Flight>(session.now)
+        onNodeWithText("No").performClick()
+        pass(3)
+        assertIs<Session.Flight>(session.now)
+        onNodeWithText("New game").performClick()
+        pass(3)
+        onNodeWithText("Yes").performClick()
+        pass(3)
+        assertIs<Session.Opening>(session.now)
+        onNodeWithTag("game").assertExists()
+        assertTrue(session.clock < 0x10000)
+    }
+
+    /** The browser may take the graphics away, and Android the activity: the flight is not theirs. */
+    @Test fun aWindowMadeAnewShowsTheSameFlight() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val kept = Kept()
+        var isThere by mutableStateOf(true)
+        setContent { if (isThere) App(store, null, kept = kept) }
+        pass(3)
+        session = kept.session!!
+        press(Key.Two)
+        repeat(2) {
+            pass(3)
+            val flight = session.now
+            isThere = false
+            pass(3)
+            val clock = session.clock
+            isThere = true
+            pass(3)
+            assertSame(session, kept.session)
+            assertSame(flight, session.now)
+            assertTrue(session.clock in clock + 1..clock + 5 * 1988)
+        }
+    }
+
+    /** Other files are another game. */
+    @Test fun filesChosenLaterAreANewGame() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val kept = Kept()
+        var picked by mutableStateOf<Picked?>(null)
+        setContent { App(store, null, picked = picked, kept = kept) }
+        pass(3)
+        val first = kept.session
+        picked = Picked(Original.files)
+        pass(3)
+        assertNotEquals(first, kept.session)
     }
 }

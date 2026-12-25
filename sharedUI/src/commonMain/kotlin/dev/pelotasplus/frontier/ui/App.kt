@@ -24,19 +24,28 @@ private sealed interface Showing {
 /** Files that a player chose, or null when they cannot be read. */
 class Picked(val files: Map<String, ByteArray>?)
 
+/** What lives longer than what is on the screen: the game that is played. The page, the window or the app keeps one. */
+class Kept {
+    var session: Session? = null
+        internal set
+
+    /** The files it was made from, where they came by themselves. */
+    internal var taken: Picked? = null
+}
+
 /**
  * The whole app. [pick] lets the player choose files, where the platform can, and answers null when they cannot be read;
  * [problem] says where the platform has looked for them. [picked] are files that come without the call of [pick], as on
- * Android, where the app may be started anew while the player chooses.
+ * Android, where the app may be started anew while the player chooses. The game goes on in what is [kept].
  */
 @Composable
-fun App(store: GameStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) -> Unit)?, problem: String? = null, picked: Picked? = null) {
-    var showing by remember { mutableStateOf<Showing>(Showing.Nothing) }
+fun App(store: GameStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) -> Unit)?, problem: String? = null, picked: Picked? = null, kept: Kept = remember { Kept() }) {
+    var showing by remember { mutableStateOf(kept.session?.let(Showing::Game) ?: Showing.Nothing) }
 
     /** Whether they are the game. */
     fun open(files: Map<String, ByteArray>?, otherwise: String?): Boolean {
         showing = try {
-            if (files == null) Showing.Files(otherwise) else Showing.Game(Session(GameFiles.open(files)))
+            if (files == null) Showing.Files(otherwise) else Showing.Game(Session(GameFiles.open(files)).also { kept.session = it })
         } catch (e: ImportException) {
             Showing.Files(e.message)
         }
@@ -48,7 +57,12 @@ fun App(store: GameStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) ->
         if (open(files, "The files could not be read.")) store.save(files!!) {}
     }
 
-    LaunchedEffect(store, picked) { if (picked != null) take(picked.files) else store.load { open(it, null) } }
+    LaunchedEffect(store, picked) {
+        if (picked != null && picked !== kept.taken) {
+            kept.taken = picked
+            take(picked.files)
+        } else if (kept.session == null) store.load { open(it, null) }
+    }
     MaterialTheme(darkColorScheme(background = Color.Black, surface = Color.Black)) {
         Surface(Modifier.fillMaxSize()) {
             when (val now = showing) {
@@ -57,7 +71,13 @@ fun App(store: GameStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) ->
                 is Showing.Game -> {
                     // The game stands still while the library is open.
                     var isLibrary by remember(now) { mutableStateOf(false) }
-                    if (isLibrary) LibraryScreen(now.session.library) { isLibrary = false } else GameScreen(now.session) { isLibrary = true }
+                    if (isLibrary) LibraryScreen(
+                        now.session.library,
+                        onNewGame = if (now.session.now is Session.Flight) ({
+                            now.session.startAnew()
+                            isLibrary = false
+                        }) else null,
+                    ) { isLibrary = false } else GameScreen(now.session) { isLibrary = true }
                 }
             }
         }

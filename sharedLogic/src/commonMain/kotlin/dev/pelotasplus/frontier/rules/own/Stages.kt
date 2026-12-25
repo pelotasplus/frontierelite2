@@ -28,6 +28,12 @@ class Stages(
 
     lateinit var jumps: Jumps
 
+    /** The view comes instead of the page that is open. */
+    var opensView: () -> Unit = {
+        cockpit.scene = 0xFF
+        cockpit.isLive = true
+    }
+
     /**
      * What entry 3 of module 3 does besides drawing. [isHidden]: whether something is in the way of the camera outside. Yes: the
      * game is over.
@@ -144,10 +150,7 @@ class Stages(
     /** el2m03:39b4: the view turns to what is left of the ship, or from the capsule. */
     private fun isLost() {
         if (world.state == Doing.GONE) return
-        if (!cockpit.isOpen) {
-            cockpit.scene = 0xFF
-            cockpit.isLive = true
-        }
+        if (!cockpit.isOpen) opensView()
         if (capsule.escape()) return
         world.state = Doing.GONE
         for (thing in state.things) if (isOurCloud(thing)) {
