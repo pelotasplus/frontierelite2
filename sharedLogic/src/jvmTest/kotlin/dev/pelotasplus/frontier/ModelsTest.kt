@@ -12,7 +12,7 @@ class ModelsTest {
 
     @Test fun everySetOfThisStepIsRead() {
         val sets = Original.folder("frontier.reference.dir").resolve("step2").list()!!.map { it.removeSuffix(".json.gz") }
-        assertEquals(19, sets.size)
+        assertEquals(20, sets.size)
         for (set in sets) assertEquals(Reference.cases(set, "step2").size, Reference.stream(set).count(), set)
     }
 

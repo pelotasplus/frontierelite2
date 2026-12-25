@@ -71,6 +71,8 @@ class World(val things: Array<SpaceObject>, val colours: Colours, val dice: Dice
     var air = 0x030317
     /** DS:205b: the station the ship is at. */
     var station: SpaceObject? = null
+    /** DS:1fce: whether the logo stands under the opening already. */
+    var titled = false
     /** DS:56dd: the side a ray met last. */
     var lastSide = IntArray(3)
 

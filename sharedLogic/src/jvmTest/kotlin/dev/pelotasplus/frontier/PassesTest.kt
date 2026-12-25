@@ -4,35 +4,29 @@ import dev.pelotasplus.frontier.data.Bytes
 import dev.pelotasplus.frontier.draw.Colours
 import dev.pelotasplus.frontier.draw.Palette
 import dev.pelotasplus.frontier.draw.model.ModelTable
-import dev.pelotasplus.frontier.draw.model.Models
 import dev.pelotasplus.frontier.draw.model.Shape
-import dev.pelotasplus.frontier.draw.model.Shapes
 import dev.pelotasplus.frontier.draw.model.Sight
 import dev.pelotasplus.frontier.draw.model.Stand
 import dev.pelotasplus.frontier.draw.model.Watch
-import dev.pelotasplus.frontier.draw.paint.Art
 import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.paint.DrawList
-import dev.pelotasplus.frontier.draw.paint.Painter
+import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.galaxy.FrameLeftovers
 import dev.pelotasplus.frontier.galaxy.Leftovers
 import dev.pelotasplus.frontier.numbers.Dice
-import dev.pelotasplus.frontier.numbers.Numbers
-import dev.pelotasplus.frontier.texts.Font
-import dev.pelotasplus.frontier.texts.Names
-import dev.pelotasplus.frontier.texts.Texts
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Draws the recorded passes of the original again. */
 object Passes {
-    val shapes by lazy { Shapes(Original.program) }
-    val art by lazy { Art(Original.program) }
-    val font by lazy { Font(Original.program) }
-    val numbers by lazy { Numbers(Original.program) }
-    val models by lazy { Models(Original.program, shapes, numbers, Texts(Original.program, Names(Original.program))) }
-    val painter by lazy { Painter(Original.program, font) }
+    val scenery by lazy { Scenery(Original.program) }
+    val shapes get() = scenery.shapes
+    val art get() = scenery.art
+    val font get() = scenery.font
+    val numbers get() = scenery.numbers
+    val models get() = scenery.models
+    val painter get() = scenery.painter
 
     class Drawn(val pixels: ByteArray, val colours: Colours, val dice: Dice, val list: DrawList? = null)
 
@@ -81,13 +75,13 @@ object Passes {
     }
 
     /** What differs from the recording, in words, or null. */
-    fun wrong(case: Case, ours: Drawn): String? {
+    fun wrong(case: Case, ours: Drawn, dice: Boolean = true): String? {
         difference(case.bytes("pixels"), ours.pixels)?.let { return it }
         val palette = case.bytes("palette")
         val made = ours.colours.palette(palette)
         for (n in ours.colours.given() + 0x7F) if (made.of(n) != Palette(palette).of(n)) return "colour ${n.toString(16)} is ${made.of(n)}, not ${Palette(palette).of(n)}"
-        val dice = listOf(ours.dice.a, ours.dice.b)
-        return if (case.ints("dice_after").toList() != dice) "the dice stand at $dice" else null
+        val stand = listOf(ours.dice.a, ours.dice.b)
+        return if (dice && case.ints("dice_after").toList() != stand) "the dice stand at $stand" else null
     }
 
     private fun Palette.of(n: Int) = rgb.copyOfRange(3 * n, 3 * n + 3).toList()

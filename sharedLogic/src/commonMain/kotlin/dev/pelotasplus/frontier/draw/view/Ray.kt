@@ -3,7 +3,6 @@ package dev.pelotasplus.frontier.draw.view
 import dev.pelotasplus.frontier.draw.model.ModelTable
 import dev.pelotasplus.frontier.draw.model.Shapes
 import dev.pelotasplus.frontier.draw.model.right
-import dev.pelotasplus.frontier.draw.model.share
 import dev.pelotasplus.frontier.draw.model.size
 import dev.pelotasplus.frontier.draw.paint.NONE
 import dev.pelotasplus.frontier.draw.paint.idiv
@@ -220,7 +219,7 @@ class Ray(private val world: World, private val numbers: Numbers, private val sh
             var inside = hit.inside
             val side = if (hit.place != null) {
                 val way = if (inside) way else outer.way
-                unit(IntArray(3) { s16((hit.place[it] shr 1) + times(way[it], hit.twice) shr 16) })
+                numbers.unit(IntArray(3) { s16((hit.place[it] shr 1) + times(way[it], hit.twice) shr 16) })
             } else if (thing.turns && !inside) spread(thing.s16s(0x46, 9), hit.normal!!)
             else spread(thing.axes, hit.normal!!).also { inside = inside && thing.turns }
             if (inside) {
@@ -242,12 +241,6 @@ class Ray(private val world: World, private val numbers: Numbers, private val sh
     private fun sumByItsSign(place: Long, step: Long): Long {
         val low = (place and 0xFFFFFFFF) + (step and 0xFFFFFFFF)
         return (place shr 32) + (low shr 32) + (if (low.toInt() < 0) -1 else 0) shl 32 or (low and 0xFFFFFFFF)
-    }
-
-    /** code2:0007: at a length of 4000h. */
-    private fun unit(v: IntArray): IntArray {
-        val size = numbers.length(v[0], v[1], v[2]) * 0x8101 ushr 16
-        return if (size == 0) v else IntArray(3) { share(v[it] shl 14, size) }
     }
 
     // ----------------------------------------------------------------- hulls
@@ -374,23 +367,6 @@ class Ray(private val world: World, private val numbers: Numbers, private val sh
         val a = size(part)
         val out = a * (size ushr 16) + (a * (size and 0xFFFF) ushr 16) shl 1
         return if (part < 0) -out else out
-    }
-
-    /** Half the square of a number, 32 bits of it. */
-    private fun half(value: Int): Int {
-        val size = size(value)
-        val high = size ushr 16
-        return high * high + ((high * (size and 0xFFFF) shl 1) ushr 16)
-    }
-
-    /** code2:3959: the square root of a sum of such squares, given twice. */
-    private fun root(twice: Int): Int {
-        var out = (twice ushr 1) + 0x40000000
-        while (true) {
-            val part = ((twice.toUInt().toULong() shl 32) / out.toUInt().toULong() shr 1).toInt()
-            out = (out + part) ushr 1
-            if (part - out >= -0x8000) return out
-        }
     }
 
     companion object {

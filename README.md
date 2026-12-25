@@ -70,7 +70,11 @@ the original hangs or crashes there:
 - a star whose bodies would start at distance 0 (Edexphi) gets no more of them;
 - a surface with every corner behind the eye is not drawn (`Surfaces.kt`);
 - an outline that crosses a row of the screen more than ten times loses the crossings after that (`Outline.kt`);
-- a model with a step, a point or a model in it that does not exist ends there (`Models.kt`).
+- a model with a step, a point or a model in it that does not exist ends there (`Models.kt`);
+- a ray does not see a thing whose model has no sizes in its head (`Ray.kt`).
+
+One is mended, since it hides what the makers drew: the stone with the commander's name that comes at the end of a game was
+never seen by anybody (`Gravestone.kt`).
 
 ## Credits
 

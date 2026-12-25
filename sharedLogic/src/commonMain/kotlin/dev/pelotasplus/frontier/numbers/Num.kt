@@ -25,3 +25,6 @@ value class LongNum(val bits: Long) {
 }
 
 internal fun s16(value: Int): Int = value.toShort().toInt()
+
+/** 31 bits of a division, as the game's own long division gives them (el2math3:20a5). */
+internal fun divided(value: UInt, by: UInt): UInt = ((value.toULong() shl 32) / by.toULong()).toUInt() shr 1

@@ -3,7 +3,6 @@ package dev.pelotasplus.frontier
 import dev.pelotasplus.frontier.draw.Colours
 import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.view.Ray
-import dev.pelotasplus.frontier.draw.view.Views
 import dev.pelotasplus.frontier.draw.view.World
 import dev.pelotasplus.frontier.galaxy.FrameLeftovers
 import dev.pelotasplus.frontier.galaxy.Leftovers
@@ -14,12 +13,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 object Recorded {
-    val views by lazy { Views(Original.program, Passes.numbers, Passes.shapes, Passes.models, Passes.painter) }
+    val scenery get() = Passes.scenery
+    val views get() = scenery.views
     val cases by lazy { Reference.stream("views").toList() }
 
     fun world(case: Case): World {
         val things = Array(115) { SpaceObject(ByteArray(SpaceObject.SIZE), it, 0) }
-        for (thing in case.list("things")) {
+        if (case.has("things")) for (thing in case.list("things")) {
             val (slot, flags, record) = thing.list
             things[slot.int] = SpaceObject(record.bytes, slot.int, flags.int)
         }
@@ -54,7 +54,7 @@ object Recorded {
             keepsView = case.int("keep") and 1 == 0
             pad = case.int("pad")
             air = case.ints("air").let { (r, g, b) -> (r shl 16) or (g shl 8) or b }
-            station = this.things[case.int("station")]
+            if (case.has("station")) station = this.things[case.int("station")]
         }
     }
 

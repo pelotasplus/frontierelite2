@@ -5,6 +5,7 @@ import dev.pelotasplus.frontier.data.modelHead
 import dev.pelotasplus.frontier.numbers.Moment
 import dev.pelotasplus.frontier.numbers.Num
 import dev.pelotasplus.frontier.numbers.Numbers
+import dev.pelotasplus.frontier.numbers.divided
 
 /** Makes the bodies of a system into objects, and moves them. */
 class Orbits(private val program: Program, private val numbers: Numbers) {
@@ -158,9 +159,6 @@ class Orbits(private val program: Program, private val numbers: Numbers) {
         it.y = shifted(up[1], head.exponent + 6)
         it.z = shifted(up[2], head.exponent + 6)
     }
-
-    /** 31 bits of a division, as the game's own long division gives them (el2math3:20a5). */
-    private fun divided(value: UInt, by: UInt): UInt = ((value.toULong() shl 32) / by.toULong()).toUInt() shr 1
 
     /** A vector of 16-bit parts stretched to the length [size] (el2math3:1f93). */
     private fun scaled(vector: IntArray, size: Int): IntArray {

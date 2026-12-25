@@ -8,7 +8,7 @@ class SpaceObject(val bytes: ByteArray, val slot: Int, var flag: Int) {
         require(bytes.size == SIZE)
     }
 
-    private val data = Bytes(bytes)
+    internal val data = Bytes(bytes)
 
     val name: ByteArray get() = data.untilZero(0xF6)
     val model: Int get() = data.u16(0x5A)
