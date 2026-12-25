@@ -18,7 +18,7 @@ import dev.pelotasplus.frontier.data.ImportException
 private sealed interface Showing {
     object Nothing : Showing
     class Files(val message: String?) : Showing
-    class Pages(val library: Library) : Showing
+    class Game(val session: Session) : Showing
 }
 
 /** Files that a player chose, or null when they cannot be read. */
@@ -36,11 +36,11 @@ fun App(store: GameStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) ->
     /** Whether they are the game. */
     fun open(files: Map<String, ByteArray>?, otherwise: String?): Boolean {
         showing = try {
-            if (files == null) Showing.Files(otherwise) else Showing.Pages(Library(GameFiles.open(files)))
+            if (files == null) Showing.Files(otherwise) else Showing.Game(Session(GameFiles.open(files)))
         } catch (e: ImportException) {
             Showing.Files(e.message)
         }
-        return showing is Showing.Pages
+        return showing is Showing.Game
     }
 
     // The game goes on whether they can be kept or not.
@@ -54,7 +54,11 @@ fun App(store: GameStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) ->
             when (val now = showing) {
                 Showing.Nothing -> {}
                 is Showing.Files -> FilesScreen(now.message, problem, pick?.let { choose -> { choose(::take) } })
-                is Showing.Pages -> LibraryScreen(now.library)
+                is Showing.Game -> {
+                    // The game stands still while the library is open.
+                    var isLibrary by remember(now) { mutableStateOf(false) }
+                    if (isLibrary) LibraryScreen(now.session.library) { isLibrary = false } else GameScreen(now.session) { isLibrary = true }
+                }
             }
         }
     }

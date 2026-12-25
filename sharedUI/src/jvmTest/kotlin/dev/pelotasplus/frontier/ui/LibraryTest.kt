@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -40,8 +41,30 @@ class LibraryTest {
         ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", File(folder, "$name.png"))
     }
 
+    /** The game never stands still, so the test moves its clock itself until the library is open. */
+    private fun ComposeUiTest.isGame() {
+        onNodeWithTag("game").assertExists()
+        onNodeWithText("Library").performClick()
+        mainClock.advanceTimeBy(100)
+        onNodeWithText("Systems").assertExists()
+        mainClock.autoAdvance = true
+    }
+
+    private fun ComposeUiTest.show(content: @Composable () -> Unit) {
+        mainClock.autoAdvance = false
+        setContent(content)
+        mainClock.advanceTimeBy(100)
+    }
+
+    /** A click, and the time to see what it did. */
+    private fun ComposeUiTest.tap(name: String) {
+        onNodeWithText(name).performClick()
+        mainClock.advanceTimeBy(100)
+    }
+
     @Test fun everyPage() = runComposeUiTest {
-        setContent { App(Store(Original.files), null) }
+        show { App(Store(Original.files), null) }
+        isGame()
         onNodeWithText("8 x 13", substring = true).assertExists()
         onNodeWithTag("number").performTextClearance()
         onNodeWithTag("number").performTextInput("81")
@@ -66,7 +89,7 @@ class LibraryTest {
     }
 
     @Test fun withoutFilesItAsks() = runComposeUiTest {
-        setContent { App(Store(null), null, "Looked in /x.") }
+        show { App(Store(null), null, "Looked in /x.") }
         onNodeWithText("You need your own copy of Frontier: Elite II for DOS (1993).").assertExists()
         onNodeWithText("Looked in /x.").assertExists()
         onNodeWithText("Choose the files or a zip").assertDoesNotExist()
@@ -74,18 +97,18 @@ class LibraryTest {
 
     @Test fun wrongFilesAreNamed() = runComposeUiTest {
         var picks = 0
-        setContent { App(Store(null), { onFiles -> onFiles(if (picks++ == 0) mapOf("a.txt" to ByteArray(3)) else null) }) }
-        onNodeWithText("Choose the files or a zip").performClick()
+        show { App(Store(null), { onFiles -> onFiles(if (picks++ == 0) mapOf("a.txt" to ByteArray(3)) else null) }) }
+        tap("Choose the files or a zip")
         onNodeWithText("frontier.exe is missing.").assertExists()
-        onNodeWithText("Choose the files or a zip").performClick()
+        tap("Choose the files or a zip")
         onNodeWithText("The files could not be read.").assertExists()
     }
 
     @Test fun aStoreThatKeepsNothingIsNoHindrance() = runComposeUiTest {
         val store = Store(null, keeps = false)
-        setContent { App(store, { it(Original.files) }) }
-        onNodeWithText("Choose the files or a zip").performClick()
-        onNodeWithText("Systems").assertExists()
+        show { App(store, { it(Original.files) }) }
+        tap("Choose the files or a zip")
+        isGame()
         assertEquals(Original.files.keys, store.saved?.keys)
     }
 
@@ -93,15 +116,18 @@ class LibraryTest {
     @Test fun filesThatComeWithoutBeingAskedFor() = runComposeUiTest {
         val store = Store(null)
         var picked by mutableStateOf<Picked?>(null)
-        setContent { App(store, {}, picked = picked) }
+        show { App(store, {}, picked = picked) }
         onNodeWithText("Choose the files or a zip").assertExists()
         picked = Picked(null)
+        mainClock.advanceTimeBy(100)
         onNodeWithText("The files could not be read.").assertExists()
         picked = Picked(mapOf("a.txt" to ByteArray(3)))
+        mainClock.advanceTimeBy(100)
         onNodeWithText("frontier.exe is missing.").assertExists()
         assertEquals(null, store.saved)
         picked = Picked(Original.files)
-        onNodeWithText("Systems").assertExists()
+        mainClock.advanceTimeBy(100)
+        isGame()
         assertEquals(Original.files.keys, store.saved?.keys)
     }
 
