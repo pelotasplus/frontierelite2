@@ -58,6 +58,11 @@ class Cockpit(private val data: Fields) {
     var wearIn by data.i32(0x2017)
     var partsAge by data.s16(0x211B)
     var driveAge by data.s16(0x211D)
+    /** DS:2123 and 211f: the days on which drive and parts were looked after. */
+    var driveServed by data.i32(0x2123)
+    var served by data.i32(0x211F)
+    /** DS:4b6f: how many hands the ship has room for that is looked at in the shipyard. */
+    var handsShown by data.u16(0x4B6F)
     /** DS:50df and 50e1: how many hands the ship can take, and how many there are. */
     var handsWanted by data.u16(0x50DF)
     var hands by data.u16(0x50E1)

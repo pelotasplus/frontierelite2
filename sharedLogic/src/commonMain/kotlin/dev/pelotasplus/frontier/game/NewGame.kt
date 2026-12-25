@@ -14,7 +14,6 @@ class NewGame(private val rules: Rules) {
 
     private fun put8(at: Int, value: Int) { data[at] = value.toByte() }
     private fun put16(at: Int, value: Int) { put8(at, value); put8(at + 1, value shr 8) }
-    private fun put32(at: Int, value: Int) { put16(at, value); put16(at + 2, value shr 16) }
     private fun clear(vararg places: IntRange) { for (place in places) data.fill(0, place.first, place.last + 1) }
 
     /** Before any game (el2m10:0bd9): the switches of the page of preferences as they are at first. */
@@ -155,8 +154,8 @@ class NewGame(private val rules: Rules) {
         world.ship = ship.number
         ship.mover = 3
         world.stageLeft = -1
-        put32(SERVICED, world.day - 1)
-        put32(SERVICED + 4, world.day - 1)
+        cockpit.served = world.day - 1
+        cockpit.driveServed = world.day - 1
         cockpit.partsAge = 500
         cockpit.driveAge = 500
         val seed = 0x4A0D * start.plate
@@ -233,8 +232,6 @@ class NewGame(private val rules: Rules) {
         const val TOWN_READY = 0x2132
         /** DS:20e9: what the shields have, and could have. */
         const val SHIELDS = 0x20E9
-        /** DS:211f: the days on which the ship was looked after. */
-        const val SERVICED = 0x211F
         const val MIDDLE = 0xF5
         const val INKS = 0xA2
         const val COMMANDER = 0xB2D

@@ -39,6 +39,10 @@ class Rules(val state: State, val scenery: Scenery) {
     internal val boards = Boards(state, scenery.galaxy, ports)
     internal val offers = Offers(state, scenery.galaxy)
     internal val market = Market(state, ports, boards, offers)
+    val trade = Trade(state)
+    internal val machines = Machines(state)
+    val yard = Yard(state, trade, machines) { contact.touching(it, isHard = false) }
+    val cargo = Cargo(state)
     internal val days = Days(state, ports)
     internal val orbits = Orbits(state.program, state.numbers)
     internal val afar = Afar(state, orbits)

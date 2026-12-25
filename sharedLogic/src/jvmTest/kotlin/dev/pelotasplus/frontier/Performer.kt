@@ -7,6 +7,7 @@ import dev.pelotasplus.frontier.rules.Said
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.flight.Hurts
 import dev.pelotasplus.frontier.rules.ships.Weapons
+import dev.pelotasplus.frontier.rules.trade.Yard
 import dev.pelotasplus.frontier.rules.travel.Afar
 import java.util.Base64
 
@@ -163,15 +164,33 @@ class Performer {
                 jumps.leftovers = (stack["list"] as String?)?.let { Base64.getDecoder().decode(it) } ?: ByteArray(0)
                 quiet(jumps.start(int(0) != 0))
             }
+            "trade" -> trade.trade(Port(state.world.data, int(0)), int(1), args[2] as Boolean, int(3)).toLong()
+            "fit" -> yard.fit(int(0), args.getOrNull(1)?.let { int(1) })?.toLong()
+            "remove" -> yard.remove(int(0), args.getOrNull(1)?.let { int(1) })?.toLong()
+            "repairs" -> yard.repairs().map { listOf(it.text.toLong(), it.what?.toLong(), it.cost.toLong()) }
+            "repair" -> yard.repair(int(0), args.getOrNull(1)?.let { int(1) })?.toLong()
+            "service" -> yard.service(Yard.Service.valueOf((args[0] as String).uppercase())).toLong()
+            "worth" -> yard.worth().toLong()
+            "ships" -> yard.ships(Port(state.world.data, int(0))).map { ship ->
+                listOf(ship.model, ship.number, ship.price, ship.toPay, ship.name, ship.tonnes).map { it.toLong() }
+            }
+            "exchange" -> yard.exchange(Port(state.world.data, int(0)), int(1), int(2)).toLong()
+            "jettison" -> { cargo.jettison(int(0)); written() }
+            "refuel" -> { cargo.refuel(); written() }
             else -> error("No call $name")
         } }
     }
+
+    /** What was said, in words, as the calls about contracts have it. */
+    private fun written(): Any = listOf(null, state.said.map { said ->
+        listOf(said.sender?.decodeToString().orEmpty(), state.texts.expand(said.text, said.values).decodeToString())
+    })
 
     private fun IntArray.longs() = map { it.toLong() }
 
     companion object {
         private val REAL = setOf("hurt", "hit", "acts", "moves", "lost", "remains")
-        private val NOTED = setOf("stage", "order", "may_start", "walk")
+        private val NOTED = setOf("stage", "order", "may_start", "walk", "jettison")
         private const val ROWS = 0x46CF
         private const val ROW = 24
         private const val WHO = 20
