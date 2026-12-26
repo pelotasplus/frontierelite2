@@ -142,8 +142,10 @@ private class Questions(private val state: State) {
 
     /** What the forces want. */
     private fun offered() {
-        val all = OfferList(state).all
-        must(all.size <= OfferList.MOST) { "DS:43a7: offers without an end" }
+        val offers = OfferList(state)
+        val all = offers.all
+        // Who takes one out looks for a whole 0 at the end, who reads them only for the half of it.
+        must(all.size <= OfferList.MOST && offers.numbers[6 * all.size] == 0) { "DS:43a7: offers without an end" }
         for ((n, it) in all.withIndex()) {
             must(it.what and 0xFFFF in (OfferList.ABOUT[it.text] ?: IntRange.EMPTY)) { "offer $n: ${it.text.toString(16)} about ${it.what.toString(16)}" }
             if (first == null) must(state.texts.isWhole(it.text, Values(it.star, it.date, it.pay, state.argument(it.what), Argument(it.person shr 16), starY = it.person))) { "offer $n: ${it.text.toString(16)}" }
@@ -154,13 +156,13 @@ private class Questions(private val state: State) {
     private fun goods(port: Port) {
         val ships = s16(port.shipsForSale)
         val adverts = s16(port.adverts)
-        must(ships <= SHIPS && adverts <= ADVERTS) { "a port at ${port.slot}: $ships ships and $adverts advertisements" }
+        must(ships in 0..SHIPS && adverts in 0..ADVERTS) { "a port at ${port.slot}: $ships ships and $adverts advertisements" }
         if (first != null) return
         for (n in 0..<ships) port.u16(Yard.SHIPS + 4 * n).let { must(isShip(it) && it >= Damage.FIRST_SHIP) { "a port at ${port.slot}: the model $it for sale" } }
         for (n in 0..<adverts) {
             val at = Boards.LIST + Boards.SIZE * n
             val text = port.u16(at)
-            val who = Argument(port.u16(at + 6) shr 16)
+            val who = Argument(0)
             must(text == 0 || text in Boards.OFFERS && state.texts.isWhole(text, Values(port.i32(at + 8), port.u16(at + 2), port.u16(at + 4), state.argument(port.i32(at + 12)), who))) {
                 "a port at ${port.slot}: the advertisement ${text.toString(16)}"
             }
