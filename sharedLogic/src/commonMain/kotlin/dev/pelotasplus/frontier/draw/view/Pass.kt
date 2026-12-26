@@ -91,7 +91,7 @@ internal class ViewPass(internal val tools: Tools, private val world: World, pri
     private fun note(thing: SpaceObject, seen: Seen, tooFar: Int) {
         thing.put8(0x5F, seen.shift)
         thing.put8(0x60, 0)
-        hide(thing)
+        thing.hide()
         if (tooFar >= 0) {
             val size = (1 shl tooFar) and 0xFF
             thing.put8(0x60, if (size in 1..0x7F) size else 0x7F)
@@ -102,13 +102,9 @@ internal class ViewPass(internal val tools: Tools, private val world: World, pri
         }
     }
 
-    private fun hide(thing: SpaceObject) {
-        thing.put16(0x6E, NOWHERE)
-        thing.put16(0x70, NOWHERE)
-    }
-
     /** Slot 00dc, main:127c. */
     fun things(eye: Eye) {
+        world.wereThingsDrawn = true
         world.lights(eye.thing, tools.numbers, tools.main)
         for (thing in world.things.reversed()) {
             if (thing.flag and 8 == 0 || thing.u8(0x61) != 0) continue
@@ -124,7 +120,7 @@ internal class ViewPass(internal val tools: Tools, private val world: World, pri
                 draw(thing, eye.thing, Room.WITH_HIT)
                 thing.put16(0x58, 0)
                 thing.put16(0x5A, own)
-            } else if (thing.u8(0x5D) != eye.hidden) draw(thing, eye.thing) else hide(thing)
+            } else if (thing.u8(0x5D) != eye.hidden) draw(thing, eye.thing) else thing.hide()
         }
     }
 
@@ -206,7 +202,6 @@ internal class ViewPass(internal val tools: Tools, private val world: World, pri
         const val BLAST = 0xC8
         const val BEAM = 0xBE
         const val HIT = 0xC0
-        const val NOWHERE = 0x8000
         /** Where the camera's record lies on the stack. */
         const val EYE = 0xF998
         val NO_AXES = IntArray(9)

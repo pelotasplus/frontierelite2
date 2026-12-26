@@ -2,6 +2,7 @@ package dev.pelotasplus.frontier.game
 
 import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.paint.DrawList
+import dev.pelotasplus.frontier.draw.view.hide
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.desk.Desk
 import dev.pelotasplus.frontier.rules.desk.StatusBook
@@ -177,6 +178,18 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
                 ANOTHERS -> rules.ships.think(n, units)
                 // UNTIL STEP 6: the bases of contracts.
             }
+        }
+    }
+
+    /**
+     * main:1918, right after [slow]: until the things of a view were drawn since the start or a load, those with bit 40h have no place on the
+     * screen and show no beam. ORIGINAL BUG: it was to be done in each pass, but that mark is never taken back.
+     */
+    fun forgetPlaces() {
+        if (world.wereThingsDrawn) return
+        for (thing in state.things) if (thing.flag and 0x40 != 0) {
+            thing.shows = 0
+            thing.hide()
         }
     }
 

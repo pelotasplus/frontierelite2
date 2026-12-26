@@ -123,6 +123,7 @@ class Flown(private val course: Course, private val draws: Boolean = false, priv
         differences(pass.drawn, pass.left[1]).let { if (it.isNotEmpty()) return "drawn, key ${key.toString(16)}: $it" }
         take(words)
         loop.slow()
+        loop.forgetPlaces()
         if (draws) {
             colours.settle()
             instruments.over.draw(on)
@@ -165,6 +166,7 @@ class Flown(private val course: Course, private val draws: Boolean = false, priv
             theirs.load(seen.getOrNull(1) ?: end)
             drawn()
             loop.slow()
+            loop.forgetPlaces()
             isOver = loop.after()
         }
         if (!isOver) {

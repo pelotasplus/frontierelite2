@@ -16,6 +16,14 @@ object Look {
     const val OUTSIDE = 4
 }
 
+private const val NOWHERE = 0x8000
+
+/** It has no place on the screen. */
+internal fun SpaceObject.hide() {
+    put16(0x6E, NOWHERE)
+    put16(0x70, NOWHERE)
+}
+
 /**
  * All that the 3D view is drawn from: the [things] in 115 slots, and names over the original's data segment, [data], which
  * the rules of the game share: whatever is written there under one name is seen under all.
@@ -48,6 +56,8 @@ class World(val data: ByteArray, val things: Array<SpaceObject>, val colours: Co
     var day by fields.i32(0x1FC5)
     /** DS:1fcf: the number of the pass: things keep places and turns that were found for it. */
     var stamp by fields.u8(0x1FCF)
+    /** DS:200b, bit 1: the things of a view were drawn since the start or a load. */
+    var wereThingsDrawn by fields.bit(0x200B, 1)
     /** DS:1fd1: pictures on surfaces, how fine planets are, how many rings of air are left out. */
     var detail by fields.array(0x1FD1, 3)
     /** DS:1fd7: below 0 no sky is drawn. */

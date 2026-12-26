@@ -46,6 +46,7 @@ class Game internal constructor(internal val rules: Rules, private val screens: 
         state.loop.waitingKey = 0
         if (loop.react(key, screens::isHidden, screens::build) || loop.isLoaded) return
         loop.slow()
+        loop.forgetPlaces()
         screens.paint()
         if (loop.after()) return
         screens.over()
