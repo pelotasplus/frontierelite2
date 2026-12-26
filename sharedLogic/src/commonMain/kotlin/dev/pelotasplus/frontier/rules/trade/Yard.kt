@@ -184,7 +184,7 @@ class Yard(private val state: State, private val trade: Trade, private val machi
     /** Other models have something else where a ship has the numbers it flies by. */
     private fun isReal(model: Int) = model in CAPSULE..Damage.LAST_SHIP && state.isShip(model)
 
-    /** el2m12:1f00: what ours is taken for, in credits. ORIGINAL BUG: a better drive counts 9.5 times what it costs here. */
+    /** el2m12:1f00: what ours is taken for, in credits. A better drive counts 95 % of what it costs here. */
     fun worth(): Int {
         fun ofDrive(drive: Int) = tables.u16(DRIVE_WORTH + 2 * drive)
         return 950 * (state.flightWord(ship.model, PRICE) + ofDrive(ship.drive) - ofDrive(state.flightWord(ship.model, USUAL_DRIVE) and 0xFF) and 0xFFFF)
