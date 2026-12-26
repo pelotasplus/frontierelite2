@@ -91,6 +91,8 @@ internal var SpaceObject.shieldMost by U16Of(0xB6)
 internal var SpaceObject.hull by U16Of(0xB8)
 /** What it was before it became a cloud of hyperspace. */
 internal var SpaceObject.kindBefore by U16Of(0xBA)
+/** How far its last shot went, by 80h; in the place of [kindBefore]. */
+internal var SpaceObject.shotReached by U16Of(0xBA)
 /** How long until its guns fire again, and how hot they are. */
 internal var SpaceObject.reload by U16Of(0xBC)
 internal var SpaceObject.heat by U16Of(0xBE)

@@ -48,6 +48,8 @@ class Cockpit(private val data: Fields) {
     var hullShownFor by data.u16(0x208F)
     /** DS:2091: the station that spoke to us. */
     var speaker by data.u8(0x2091)
+    /** DS:200c: the gun that was asked to fire last. */
+    var lastGun by data.u8(0x200C)
     /** DS:2054: the pylon that is armed, from 1. */
     var armed by data.u8(0x2054)
     /** DS:2133: what the engines gave before the tank was empty. */

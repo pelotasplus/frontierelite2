@@ -15,6 +15,9 @@ class Devices(data: Fields) {
     var sinceClick by data.u8(0x890C)
     var sinceClickBefore by data.u8(0x890D)
 
+    /** DS:8911: a stick with two buttons fires with the second when it is not the first that is held. No device of the app does. */
+    private var stick by data.u8(0x8911)
+    val isStickFiring get() = stick and 0x30 == 0x20
     var hasMouse by data.bit(0x8913, 0)
     /** DS:8914 and 8915: which button is down, and DS:8916 and 8917: whether it was answered. */
     var isLeftDown by data.flag(0x8914)

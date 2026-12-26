@@ -173,6 +173,8 @@ class Performer {
                 !stages.remains { hidden-- > 0 }
             }
             "lost" -> quiet(endings.vanish(state.ship, int(0)))
+            "fire" -> { guns.fire(thing(), int(1)); null }
+            "shoot" -> quiet(trigger.pass())
             "acts" -> quiet(ships.think(int(0), int(1)))
             "moves" -> quiet(ships.pass(int(0)))
             "ray" -> ray.cast(thing(), ints(1), long(2).toULong(), int(0), int(3), ints(4))?.let { hit ->
@@ -226,7 +228,7 @@ class Performer {
     private fun IntArray.longs() = map { it.toLong() }
 
     companion object {
-        private val REAL = setOf("hurt", "hit", "acts", "moves", "lost", "remains")
+        private val REAL = setOf("hurt", "hit", "acts", "moves", "lost", "remains", "shoot")
         private val NOTED = setOf("stage", "order", "may_start", "walk", "jettison", "row")
         /** UNTIL STEP 5: a station that is told to surrender calls the police, when somebody sees it. */
         private const val PIRACY = 0x0AL

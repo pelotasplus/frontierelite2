@@ -2,9 +2,10 @@ package dev.pelotasplus.frontier.rules.own
 
 import dev.pelotasplus.frontier.draw.view.plus
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.trade.Machines
 
-/** The way out of a ship that breaks up. Nobody can buy a capsule before step 5; the rule is here since the hits on our ship need it. */
-class Capsule(private val state: State, private val middle: Middle) {
+/** The way out of a ship that breaks up. */
+class Capsule(private val state: State, private val middle: Middle, private val machines: Machines) {
     private val world = state.world
 
     /** DS:07dc: the thing that moved last. */
@@ -43,6 +44,7 @@ class Capsule(private val state: State, private val middle: Middle) {
         state.status.next = 0
         new.tank = A_TONNE
         new.putPlaces(0x2C, new.place + new.column(UP).let { up -> LongArray(3) { up[it].toLong() } })
+        machines.noneLeft()
         middle.weapons()
         state.law.policeOut = 0
         state.law.isPoliceCalled = false

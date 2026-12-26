@@ -31,19 +31,21 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     internal val ships =
         Ships(state, laws, courses, contact, Autopilot(state, laws, courses, contact, upkeep, berths, reach, endings), fights, loose)
     internal val damage = Damage(state, loose, endings)
+    internal val guns = Guns(state, ray, contact, loose, upkeep, damage)
+    internal val trigger = Trigger(state, guns)
     val helm = Helm(state)
     internal val ourShip = OurShip(
         state, laws, courses, contact, ray, berths, loose, upkeep, ships, damage, helm, Around(state, laws, contact, ray, loose),
     )
     val middle = Middle(state)
-    internal val capsule = Capsule(state, middle)
+    internal val machines = Machines(state)
+    internal val capsule = Capsule(state, middle, machines)
     internal val stages = Stages(state, laws, contact, berths, ourShip, capsule)
     internal val ports = Ports(state, scenery.galaxy)
     internal val boards = Boards(state, scenery.galaxy, ports)
     internal val offers = Offers(state, scenery.galaxy)
     internal val market = Market(state, ports, boards, offers)
     val trade = Trade(state)
-    internal val machines = Machines(state)
     val yard = Yard(state, trade, machines) { contact.touching(it, isHard = false) }
     val cargo = Cargo(state)
     internal val days = Days(state, ports)

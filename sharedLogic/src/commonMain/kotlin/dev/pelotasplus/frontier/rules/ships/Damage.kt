@@ -164,8 +164,8 @@ class Damage(private val state: State, private val loose: Loose, private val end
     }
 
     /** main:1df3: a piece of cargo beside the ship, with its speed and a little more, if there is room. */
-    private fun throwOut(ship: SpaceObject, kind: Int) {
-        val piece = state.add(0x0F, ship, Loose.CARGO, lowest = FULL_ROOM) ?: return
+    internal fun throwOut(ship: SpaceObject, kind: Int): SpaceObject? {
+        val piece = state.add(0x0F, ship, Loose.CARGO, lowest = FULL_ROOM) ?: return null
         piece.put16(0x74, kind)
         (state.texts.raw(GOODS + kind) + 0).copyInto(piece.bytes, NAME)
         piece.owner = NOBODYS
@@ -177,6 +177,7 @@ class Damage(private val state: State, private val loose: Loose, private val end
         val more = intArrayOf(ahead shr 0x16, dice.second shr 0x16, across shr 0x16)
         piece.speed = sum(piece.speed, more)
         piece.putPlaces(0x2C, piece.place + LongArray(3) { more[it].toLong() })
+        return piece
     }
 
     internal companion object {

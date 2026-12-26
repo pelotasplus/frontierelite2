@@ -29,7 +29,12 @@ object Made {
         // Its head: no points, no sides and no program, a radius, and a mass of 20 tonnes in what it flies by.
         listOf(0x20, 0x1E, 0, 0, 4, 9, 0, 0x100, 0, 0, 0, 0x4000, 0x4000, 0x24, 0x28).forEachIndexed { i, v -> word(0x404 + 2 * i, v) }
         word(0x404 + 0x28 + 6, 20)
-        Program(names.associateWith { Bytes(ByteArray(0xFFFF)) } + ("seg_42aa" to Bytes(models)) + ("data" to Bytes(data)), ByteArray(0x10000))
+        val main = ByteArray(0xFFFF)
+        // How hard two of the guns hit: one that shoots and one that burns.
+        fun strong(gun: Int, value: Int) { main[0x7B + 2 * gun] = value.toByte(); main[0x7C + 2 * gun] = (value shr 8).toByte() }
+        strong(3, 1500)
+        strong(4, 1)
+        Program(names.associateWith { Bytes(ByteArray(0xFFFF)) } + ("main" to Bytes(main)) + ("seg_42aa" to Bytes(models)) + ("data" to Bytes(data)), ByteArray(0x10000))
     }
 
     fun state() = State.of(program).also { state ->
