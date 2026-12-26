@@ -1,15 +1,19 @@
 package dev.pelotasplus.frontier
 
 import dev.pelotasplus.frontier.data.SaveFile
+import dev.pelotasplus.frontier.draw.view.Look
 import dev.pelotasplus.frontier.game.Lasting
 import dev.pelotasplus.frontier.game.Pages
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.galaxy.StarNumber
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.careers.Ranks
+import dev.pelotasplus.frontier.rules.careers.Roster
 import dev.pelotasplus.frontier.rules.desk.Desk
 import dev.pelotasplus.frontier.rules.files.Health
 import dev.pelotasplus.frontier.rules.files.SaveFolder
 import dev.pelotasplus.frontier.rules.ships.Loose
+import dev.pelotasplus.frontier.rules.trade.Machines
 import dev.pelotasplus.frontier.screens.Key
 import java.io.File
 import kotlin.test.Test
@@ -20,7 +24,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Six games played and saved here, for the original to load: tools/appsaves.py. */
+/** Eight games played and saved here, for the original to load: tools/appsaves.py. */
 class AppSavesTest {
     /** Told when a file is whole, in the middle of the pass that saves. */
     private var saved: () -> Unit = {}
@@ -137,10 +141,72 @@ class AppSavesTest {
         assertEquals(400, state.ship.hull)
     }
 
-    private val games = listOf(::atTheDesk, ::afterThrowingOut, ::inHyperspace, ::landedElsewhere, ::withAFine, ::inAFight)
+    /** Three passengers, two parcels, a full crew with something owed, all three sorts of contracts, a medal and a permit; the first of those who are here is served. */
+    private fun whileSettling() = Player(lasting = lasting()).alone().apply {
+        val rules = screen.game.rules
+        val here = state.here.star
+        val there = SOMEWHERE
+        state.hold.cabins = 6
+        fun client(star: Int, kind: Int, who: Int) = rules.roster.take(star, state.world.day + 20, 400, kind, who)
+        client(here, 0, 0x1234567)
+        client(there, 4, 0x2345678)
+        client(here, 8, 0x3456789)
+        client(there, Roster.A_PARCEL, 0x456789A)
+        client(there, Roster.A_PARCEL or Roster.FOR_THE_FORCES, 0x56789AB)
+        state.hold.passengers = 6
+        state.cockpit.handsWanted = 3
+        repeat(3) { rules.crew.hire(0x777 + it, 100 + 50 * it) }
+        state.status.wagesOwed = 1230
+        for (sort in listOf(0x12, 0x03, 0x14)) rules.missions.take(sort, there, state.world.day + 30, 0x6789ABC + sort, 900, if (sort == 0x12) 0x26 else null, "Somewhere".encodeToByteArray())
+        rules.ranks.promote(Ranks.FEDERATION, 0x20, 0)
+        state.career.permits = state.career.permits or (1 shl 0x0C)
+        rules.events.send(5, state.ship)
+        until("the first of them", 1000) { state.status.clients == 4 }
+        assertTrue(state.status.isSettling)
+    }
+
+    /** One at work beside us with a tonne in it, one on board, one at another star; and a base in this system. */
+    private fun withAMachine() = Player(0x101, lasting()).alone().apply {
+        val rules = screen.game.rules
+        state.hold.room = 100
+        repeat(3) { rules.machines.buy() }
+        away()
+        state.cockpit.speedSet = 0
+        press(Player.WHEELS).go(150)
+        // Down to the ground, step by step: far above it the ship does not turn with the planet yet.
+        for (metres in listOf(3000, 200)) lower(metres * 1000).go(3)
+        lower(20).until("the ground", 100) { doing == Doing.LANDED }
+        while (state.world.look != Look.AHEAD || !state.cockpit.isOpen) press(Key.F1)
+        press('d'.code).until("it is unfolded", 400) { state.things[rules.machines[0].u8(Machines.OBJECT)].door == 0xFFFF }
+        val here = rules.machines[0]
+        assertEquals(state.here.star to 0xFFFF, here.i32(Machines.STAR) to state.things[here.u8(Machines.OBJECT)].door)
+        here.put8(Machines.HELD, 1)
+        rules.machines[2].put32(Machines.STAR, SOMEWHERE)
+        state.notes.machinesAboard = 1
+        val base = checkNotNull((1..40).firstNotNullOfOrNull { seed -> rules.elsewhere.base(state.here.star, seed)?.let { seed to it.name } })
+        rules.missions.take(4, state.here.star, state.world.day + 30, base.first, 900, null, base.second)
+        rules.missions.appear()
+        assertTrue(state.contracts[0].u8(0x0E) != 0)
+        go(20)
+    }
+
+    private fun Player.lower(height: Int) = also {
+        val ship = state.ship
+        val far = kotlin.math.sqrt(ship.place.sumOf { it.toDouble() * it })
+        val by = 1 - (state.cockpit.height - height) / far
+        ship.putPlaces(0x2C, LongArray(3) { (ship.place[it] * by).toLong() })
+        ship.speed = IntArray(3)
+        ship.speedWanted = IntArray(3)
+        ship.putColumn(UP, IntArray(3) { (ship.place[it] / far * 0x7FFF).toInt() })
+        ship.swapUpAndAhead()
+        screen.game.rules.laws.square(ship)
+        ship.swapUpAndAhead()
+    }
+
+    private val games = listOf(::atTheDesk, ::afterThrowingOut, ::inHyperspace, ::landedElsewhere, ::withAFine, ::inAFight, ::whileSettling, ::withAMachine)
 
     /** Each can be loaded again; with FRONTIER_APPSAVES they are written there, with the memory they came from. */
-    @Test fun sixGames() {
+    @Test fun eightGames() {
         val out = System.getenv("FRONTIER_APPSAVES")?.let(::File)
         for ((n, play) in games.withIndex()) {
             val player = play()
@@ -168,7 +234,7 @@ class AppSavesTest {
     @Test fun whatTheOriginalMadeOfThem() {
         val cases = Reference.head("appsaves", "step4").list("cases").map { Case(it.obj) }
         val played = Reference.courses("appsaves", "step4")
-        assertEquals(6, cases.size)
+        assertEquals(8, cases.size)
         val wrong = ArrayList<String>()
         for ((case, course) in cases zip played) {
             val ours = assertNotNull(SaveFile.read(case.bytes("file")), case.name)
@@ -195,5 +261,8 @@ class AppSavesTest {
         const val SAVE = 0xF8
         const val NAME = 0xE0
         const val ENTER = 0x0D
+
+        /** Another star. */
+        const val SOMEWHERE = 0x1234
     }
 }
