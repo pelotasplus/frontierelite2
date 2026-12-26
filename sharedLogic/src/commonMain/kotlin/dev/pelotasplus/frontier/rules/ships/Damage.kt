@@ -126,14 +126,10 @@ class Damage(private val state: State, private val loose: Loose, private val end
     /** main:1aad: a reward, a cloud, cargo, and the ship is gone. */
     private fun destroy(ship: SpaceObject, by: Int) {
         if (by != 0 && state.isOurs(by)) reward(ship)
-        val cloud = state.add(BURST_FLAGS, ship, CLOUD)
-        if (cloud != null) {
-            burst(cloud)
-            if (ship.model in FIRST_SHIP..LAST_SHIP) {
-                repeat(dice.below(6) - 1) { throwOut(ship, METAL) }
-                val load = minOf(ship.room shr 1, 4)
-                if (load != 0) repeat(dice.below(load) - 1) { throwOut(ship, main.u8(WRECK_CARGO + (dice.raw() and 0x1F))) }
-            }
+        if (explosion(ship) != null && ship.model in FIRST_SHIP..LAST_SHIP) {
+            repeat(dice.below(6) - 1) { throwOut(ship, METAL) }
+            val load = minOf(ship.room shr 1, 4)
+            if (load != 0) repeat(dice.below(load) - 1) { throwOut(ship, main.u8(WRECK_CARGO + (dice.raw() and 0x1F))) }
         }
         endings.vanish(ship, by)
     }
@@ -152,15 +148,17 @@ class Damage(private val state: State, private val loose: Loose, private val end
     }
 
     /**
-     * ORIGINAL BUG, main:1be2: the size was to go by the mass of the ship, but the model asked is that of the cloud itself, which
+     * The cloud in the place of a ship or a missile, if there is room. ORIGINAL BUG, main:1be2: the size was to go by the mass of the ship, but the model asked is that of the cloud itself, which
      * has no flight data; so all are as large as the ship was drawn.
      */
-    private fun burst(cloud: SpaceObject) {
+    internal fun explosion(ship: SpaceObject): SpaceObject? {
+        val cloud = state.add(BURST_FLAGS, ship, CLOUD) ?: return null
         cloud.mover = ANOTHERS
         cloud.order = Order.BURST
         cloud.fading = -1
         cloud.door = 0xFFFF
         loose.spin(cloud)
+        return cloud
     }
 
     /** main:1df3: a piece of cargo beside the ship, with its speed and a little more, if there is room. */

@@ -66,6 +66,8 @@ internal var SpaceObject.restsLeft by U8Of(0x61)
 internal var SpaceObject.speed by IntsOf(0x62, 3)
 /** How far its door is open, or its wheels are down: ffffh is all the way. */
 internal var SpaceObject.door by U16Of(0x74)
+/** Of a missile or a mine, in the place of [door]: how often it has thought. */
+internal var SpaceObject.thoughts by U16Of(0x74)
 /** The seed of its name, and of its looks. */
 internal var SpaceObject.seed by I32Of(0x76)
 /** What fades: what is left of it. The upper half stands first. */

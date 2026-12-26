@@ -1,13 +1,11 @@
 package dev.pelotasplus.frontier
 
 import dev.pelotasplus.frontier.game.Rules
-import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.Port
 import dev.pelotasplus.frontier.rules.Question
 import dev.pelotasplus.frontier.rules.Said
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.flight.Hurts
-import dev.pelotasplus.frontier.rules.ships.Weapons
 import dev.pelotasplus.frontier.rules.trade.Yard
 import dev.pelotasplus.frontier.rules.travel.Afar
 import java.util.Base64
@@ -24,16 +22,7 @@ class Performer {
     private var isReal = false
     private var areTold = false
 
-    /** What a rule wanted that is not there yet: such a call must not pass by luck. */
-    private class NotYet(what: String) : RuntimeException(what)
-
     init {
-        rules.fights.weapons = object : Weapons {
-            override fun fire(ship: SpaceObject, mounting: Int) = throw NotYet("fire")
-            override fun launch(ship: SpaceObject, pylon: Int, at: Int) = throw NotYet("launch")
-            override fun disturb(ship: SpaceObject) = throw NotYet("disturb")
-            override fun bomb(ship: SpaceObject) = throw NotYet("bomb")
-        }
         state.offences = { number, _ -> offences += number.toLong() }
         state.events = { number, about ->
             events += number.toLong()
@@ -70,10 +59,6 @@ class Performer {
         areTold = call.call !in NOTED
         val gives = try {
             perform(call.call, call.args)
-        } catch (e: NotYet) {
-            heldBack += call
-            wanted.merge(e.message.orEmpty(), 1, Int::plus)
-            return@mapNotNull null
         } catch (e: IllegalStateException) {
             return@mapNotNull "$call: $e"
         } catch (e: IndexOutOfBoundsException) {
@@ -175,6 +160,9 @@ class Performer {
             "lost" -> quiet(endings.vanish(state.ship, int(0)))
             "fire" -> { guns.fire(thing(), int(1)); null }
             "shoot" -> quiet(trigger.pass())
+            "launch" -> missiles.launch(thing(), int(1), int(2))
+            "ecm" -> quiet(missiles.disturb(thing()))
+            "bomb" -> quiet(missiles.bomb(thing()))
             "acts" -> quiet(ships.think(int(0), int(1)))
             "moves" -> quiet(ships.pass(int(0)))
             "ray" -> ray.cast(thing(), ints(1), long(2).toULong(), int(0), int(3), ints(4))?.let { hit ->
@@ -228,7 +216,7 @@ class Performer {
     private fun IntArray.longs() = map { it.toLong() }
 
     companion object {
-        private val REAL = setOf("hurt", "hit", "acts", "moves", "lost", "remains", "shoot")
+        private val REAL = setOf("hurt", "hit", "acts", "moves", "lost", "remains", "shoot", "launch", "ecm", "bomb")
         private val NOTED = setOf("stage", "order", "may_start", "walk", "jettison", "row")
         /** UNTIL STEP 5: a station that is told to surrender calls the police, when somebody sees it. */
         private const val PIRACY = 0x0AL

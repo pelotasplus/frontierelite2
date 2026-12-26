@@ -194,6 +194,12 @@ class Contracts(private val bytes: ByteArray) {
     /** One of them, 0 to 5, to be read. */
     operator fun get(n: Int) = Listed(bytes, at(n))
 
+    /** Whether it is to bomb this [base] of the system of this [star]. */
+    fun wantsBombed(n: Int, star: Int, base: Int): Boolean {
+        val at = at(n)
+        return bytes[at].toInt() and 0x0F in TO_BOMB && (0..3).all { bytes[at + 2 + it] == (star ushr 8 * it).toByte() } && base != 0 && bytes[at + 0x0E] == base.toByte()
+    }
+
     fun end(n: Int, how: Int) { bytes[at(n) + 1] = how.toByte() }
 
     private fun at(n: Int) = FIRST + SIZE * n
@@ -203,6 +209,7 @@ class Contracts(private val bytes: ByteArray) {
         /** Where the name of the place is. */
         const val PLACE = 0x12
         private const val FIRST = 0x4FE3
+        private val TO_BOMB = 5..6
         private const val SIZE = 0x2A
     }
 }

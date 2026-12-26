@@ -9,7 +9,7 @@ import dev.pelotasplus.frontier.rules.flight.Laws
 /** All that module 11 moves: other ships and what drifts about. [think] is its entry 6, some times a second; [pass] its entry 5, once for each picture. */
 class Ships(
     private val state: State, private val laws: Laws, private val courses: Courses, private val contact: Contact, private val autopilot: Autopilot,
-    private val fights: Fights, private val loose: Loose,
+    private val fights: Fights, private val loose: Loose, private val guns: Guns, private val missiles: Missiles,
 ) {
     /** DS:464d: for how long is thought. */
     private var thinkingFor by state.data.i32(0x464D)
@@ -20,6 +20,8 @@ class Ships(
         when (thing.order) {
             Order.FOLLOW, Order.CHASE, Order.CLOSE, Order.PASS_BY, Order.NEW_AIM, Order.SHAKE_OFF -> fights.think(thing, units)
             Order.TUFT, Order.STONE, Order.DUST, Order.THROWN_OUT, Order.DRIFTING -> loose.think(thing, units)
+            Order.MISSILE -> missiles.think(thing, units)
+            Order.MINE -> Unit
             else -> autopilot.think(thing, units)
         }
     }
@@ -33,9 +35,10 @@ class Ships(
         when (now) {
             Order.CHASE -> {
                 sail(thing, step)
-                fights.weapons.fire(thing, 0)
+                guns.fire(thing, 0)
             }
             in SAILING -> sail(thing, step)
+            Order.MISSILE, Order.MINE -> missiles.pass(thing, step)
             Order.DOCK -> drawnOn(thing, step)
             else -> loose.pass(thing, step)
         }

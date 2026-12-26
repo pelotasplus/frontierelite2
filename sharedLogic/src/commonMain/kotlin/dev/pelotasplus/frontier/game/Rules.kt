@@ -27,11 +27,12 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     internal val endings = Endings(state, berths)
     private val upkeep = Upkeep(state, laws)
     internal val loose = Loose(state, laws, contact, upkeep, endings)
-    internal val fights = Fights(state, laws, courses, upkeep)
-    internal val ships =
-        Ships(state, laws, courses, contact, Autopilot(state, laws, courses, contact, upkeep, berths, reach, endings), fights, loose)
     internal val damage = Damage(state, loose, endings)
     internal val guns = Guns(state, ray, contact, loose, upkeep, damage)
+    internal val missiles = Missiles(state, laws, courses, contact, upkeep, loose, endings, damage)
+    internal val fights = Fights(state, laws, courses, upkeep, missiles)
+    internal val ships =
+        Ships(state, laws, courses, contact, Autopilot(state, laws, courses, contact, upkeep, berths, reach, endings), fights, loose, guns, missiles)
     internal val trigger = Trigger(state, guns)
     val helm = Helm(state)
     internal val ourShip = OurShip(

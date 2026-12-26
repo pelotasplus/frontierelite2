@@ -5,27 +5,8 @@ import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.flight.Courses
 import dev.pelotasplus.frontier.rules.flight.Laws
 
-/** Guns and missiles. */
-interface Weapons {
-    fun fire(ship: SpaceObject, mounting: Int)
-    /** Yes when one left its pylon, counted from 1. */
-    fun launch(ship: SpaceObject, pylon: Int, at: Int): Boolean
-    fun disturb(ship: SpaceObject)
-    fun bomb(ship: SpaceObject)
-}
-
-// UNTIL STEP 5: nobody has any.
-object NoWeapons : Weapons {
-    override fun fire(ship: SpaceObject, mounting: Int) = Unit
-    override fun launch(ship: SpaceObject, pylon: Int, at: Int) = false
-    override fun disturb(ship: SpaceObject) = Unit
-    override fun bomb(ship: SpaceObject) = Unit
-}
-
 /** The ways of a ship in a fight. */
-class Fights(private val state: State, private val laws: Laws, private val courses: Courses, private val upkeep: Upkeep) {
-    var weapons: Weapons = NoWeapons
-
+class Fights(private val state: State, private val laws: Laws, private val courses: Courses, private val upkeep: Upkeep, private val missiles: Missiles) {
     private fun goal(ship: SpaceObject) = state.things[ship.goal]
 
     internal fun think(ship: SpaceObject, units: Int) {
@@ -96,7 +77,7 @@ class Fights(private val state: State, private val laws: Laws, private val cours
         courses.turnTowards(ship)
         if (dot(ship.way, ship.column(AHEAD)) <= 0x60000000) ship.order = Order.FOLLOW
         val dice = state.dice.raw() and 0xFFFF
-        if (dice < 0x2000 && !weapons.launch(ship, (dice and 7) + 1, ship.goal)) weapons.bomb(ship)
+        if (dice < 0x2000 && !missiles.launch(ship, (dice and 7) + 1, ship.goal)) missiles.bomb(ship)
     }
 
     /** el2m11:1d8f. */
@@ -118,7 +99,7 @@ class Fights(private val state: State, private val laws: Laws, private val cours
         laws.limited(ship, FULL_AHEAD)
         courses.turnAway(ship)
         val dice = state.dice.raw()
-        if (dice < 0) weapons.disturb(ship)
+        if (dice < 0) missiles.disturb(ship)
         ship.put16(0x88, ship.u16(0x88) + (dice and 0xFF))
         ship.put16(0x86, ship.u16(0x86) + (state.dice.raw() and 0xFF))
     }

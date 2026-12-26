@@ -116,6 +116,11 @@ class LoopFlags(private val data: Fields) {
     /** main:2422. */
     fun clear() { data.bytes[0x200B] = 0 }
 
+    /** Somebody's E.C.M. works, and it is one that stops smart missiles too; and the flash of the energy bomb. */
+    var isDisturbed by data.bit(0x200B, 2)
+    var isAllDisturbed by data.bit(0x200B, 3)
+    var isBombLit by data.bit(0x200B, 4)
+
     /** Bits 2 to 4, what flashed, are for one pass. */
     fun newPass() { data.bytes[0x200B] = (data.bytes[0x200B].toInt() and 0xE3).toByte() }
 }
