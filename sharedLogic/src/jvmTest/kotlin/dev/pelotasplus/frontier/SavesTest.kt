@@ -260,6 +260,26 @@ class SavesTest {
         }
         thing(other, "a8h", ship(0x50), ship(0x48))
         for (n in 0..7) thing(other, "ach", ship(0, n, 0x86), ship(0, n, 0x85))
+        // A cloud that becomes a ship again when it arrives, or after our jump.
+        fun cloud(order: Int, gun: Int, code: Int = 0, model: Int = A_SHIP, then: Int = Order.CHASE): State.() -> Unit = {
+            ship(gun, 0, code)()
+            things[other].order = order
+            things[other].kind = 0xBA
+            things[other].kindBefore = model
+            things[other].orderThen = then
+        }
+        for (order in listOf(Order.ARRIVE, Order.CLOUD_OUT, Order.JUMP)) {
+            thing(other, "a8h", cloud(order, 0x50), cloud(order, 0x48))
+            thing(other, "ach", cloud(order, 0, 0x86), cloud(order, 0, 0x85))
+            for (then in listOf(Order.MISSILE, Order.MINE)) thing(other, "bah", cloud(order, 0, then = then), cloud(order, 0, model = 0x0C, then = then))
+        }
+        // It comes along with us, by its owner or since it is on its way to the same star.
+        fun along(model: Int, owner: Int, way: Int): State.() -> Unit = {
+            cloud(Order.CLOUD_OUT, 0, model = model)()
+            things[other].owner = owner
+            things[other].put16(0x74, way)
+        }
+        for ((owner, way) in listOf(8 to 0, 0xFB to 0xFFFF)) thing(other, "bah", along(1, owner, way), along(A_SHIP, owner, way))
         fun missile(order: Int, model: Int): State.() -> Unit = {
             things[other].order = order
             things[other].kind = 0

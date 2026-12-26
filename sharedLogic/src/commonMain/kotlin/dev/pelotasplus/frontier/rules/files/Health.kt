@@ -14,6 +14,7 @@ import dev.pelotasplus.frontier.rules.ships.Damage
 import dev.pelotasplus.frontier.rules.trade.Boards
 import dev.pelotasplus.frontier.rules.trade.Machines
 import dev.pelotasplus.frontier.rules.trade.Yard
+import dev.pelotasplus.frontier.rules.travel.Traffic
 import dev.pelotasplus.frontier.texts.Argument
 import dev.pelotasplus.frontier.texts.Font
 import dev.pelotasplus.frontier.texts.Values
@@ -56,16 +57,17 @@ private class Questions(private val state: State) {
             if (thing.mover == ANOTHERS || thing.mover == OURS) must(isSlot(thing.goal) && isSlot(thing.goalInTheEnd), "d2h: it flies to ${thing.goal} and ${thing.goalInTheEnd}")
             must(thing.mover != OURS || thing.slot == world.ship, "5eh: a second ship of ours")
             must(thing.mover == A_BODY || thing.flag and HAS_SPACE == 0, "flag: only a body has a space around it")
-            if (thing.mover == ANOTHERS && thing.order == Order.ARRIVE) {
+            // A ship that is a cloud now: it arrives, or it comes along when we jump.
+            val isHidden = thing.mover == ANOTHERS && (thing.order == Order.ARRIVE || thing.model == Traffic.CLOUD)
+            if (isHidden && (thing.order == Order.ARRIVE || thing.owner == Traffic.FOLLOWS || thing.s16(IS_ON_ITS_WAY) < 0)) {
                 must(state.shapes.has(ModelTable.GAME, thing.kindBefore), "bah: becomes the model ${thing.kindBefore}")
             }
-            if ((thing.mover == ANOTHERS || thing.mover == OURS) && isShip(thing.model)) {
+            if ((thing.mover == ANOTHERS || thing.mover == OURS) && (isShip(thing.model) || isHidden && isShip(thing.kindBefore))) {
                 must(isGun(thing.u8(GUNS + 1)), "a8h: the gun ${thing.u8(GUNS + 1)}")
                 for (n in 0..<PYLONS) must(thing.u8(FIRST_PYLON + n) and 7 < ARMS, "ach: ${thing.u8(FIRST_PYLON + n)} at the pylon ${n + 1}")
             }
-            if (thing.mover == ANOTHERS && (thing.order == Order.MISSILE || thing.order == Order.MINE)) {
-                must(thing.model in FIRST_MISSILE..LAST_MISSILE && thing.model % 2 == 0, "5ah: the model ${thing.model} flies as a missile")
-            }
+            if (thing.mover == ANOTHERS && isAMissiles(thing.order)) must(isMissile(thing.model), "5ah: the model ${thing.model} flies as a missile")
+            if (isHidden && isAMissiles(thing.orderThen)) must(isMissile(thing.kindBefore), "bah: the model ${thing.kindBefore} will fly as a missile")
             if (thing.traits and Trait.STATION != 0 && first == null) must(state.shapes[ModelTable.GAME, thing.model].head.hull != null, "5ah: a station ${thing.model} without a hull")
             if (thing.traits and Trait.STATION != 0) must(thing.u16(Berths.LAST) < BERTHS, "a4h: ${thing.u16(Berths.LAST)} berths")
         }
@@ -163,6 +165,10 @@ private class Questions(private val state: State) {
     /** Other models have something else where a ship has the numbers it flies by. */
     private fun isShip(model: Int) = model in CAPSULE..Damage.LAST_SHIP && state.isShip(model)
 
+    private fun isAMissiles(order: Int) = order == Order.MISSILE || order == Order.MINE
+
+    private fun isMissile(model: Int) = model in FIRST_MISSILE..LAST_MISSILE && model % 2 == 0
+
     private fun isGun(code: Int) = code and 0x78 shr 3 < KINDS_OF_GUNS
 
     private fun isSlot(n: Int) = n in state.things.indices
@@ -171,6 +177,8 @@ private class Questions(private val state: State) {
         const val SEEN = 8
         const val HAS_SPACE = 0x10
         const val OURS = 3
+        /** Below 0 in a cloud: a ship on its way to another star. */
+        const val IS_ON_ITS_WAY = 0x74
         const val NAME = 0xF6
         const val NAME_SIZE = 0x14
         const val BERTHS = 8
