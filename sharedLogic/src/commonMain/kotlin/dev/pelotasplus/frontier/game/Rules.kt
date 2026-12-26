@@ -91,7 +91,7 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
         screen = turner::to,
     )
     val filing = Filing(state, disk, Health(state.program), timeControl, messages, sounds, turner::to)
-    val events = Events(state, reach, jumps, market, traffic, days, desk, radio, capsule)
+    val events = Events(state, reach, jumps, market, traffic, days, careers, mining, desk, radio, capsule)
 
     /** Somebody was taken to prison. */
     val isOver get() = events.isOver || desk.isOver

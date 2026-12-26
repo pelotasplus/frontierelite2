@@ -7,12 +7,14 @@ import dev.pelotasplus.frontier.draw.view.Look
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.careers.Missions
 import dev.pelotasplus.frontier.rules.own.Messages
 import dev.pelotasplus.frontier.rules.own.Middle
 import dev.pelotasplus.frontier.rules.ships.Berths
 import dev.pelotasplus.frontier.rules.ships.Damage
 import dev.pelotasplus.frontier.rules.trade.Boards
 import dev.pelotasplus.frontier.rules.trade.Machines
+import dev.pelotasplus.frontier.rules.trade.OfferList
 import dev.pelotasplus.frontier.rules.trade.Yard
 import dev.pelotasplus.frontier.rules.travel.Traffic
 import dev.pelotasplus.frontier.texts.Argument
@@ -41,7 +43,7 @@ private class Questions(private val state: State) {
     private fun must(isGood: Boolean, what: () -> String) { if (!isGood && first == null) first = what() }
 
     fun ask() {
-        for (questions in listOf(::slots, ::ourShip, ::things, ::detail, ::lists, ::carried)) if (first == null) questions()
+        for (questions in listOf(::slots, ::ourShip, ::things, ::detail, ::lists, ::carried, ::offered)) if (first == null) questions()
     }
 
     private fun things() {
@@ -101,6 +103,7 @@ private class Questions(private val state: State) {
         must(isSlot(state.here.town)) { "DS:2131: near the town ${state.here.town}" }
         must(isSlot(state.cockpit.speaker)) { "DS:2091: ${state.cockpit.speaker} speaks" }
         must(isSlot(state.orbitMap.middle)) { "DS:21e3: ${state.orbitMap.middle} in the middle" }
+        must(isSlot(state.notes.machineNear)) { "DS:539b: the machine ${state.notes.machineNear} beside us" }
         must(isSlot(state.travel.orbitMapBody)) { "DS:2204: body ${state.travel.orbitMapBody}" }
     }
 
@@ -125,12 +128,25 @@ private class Questions(private val state: State) {
         fun isName(name: ByteArray) = name.size < NAME_SIZE && name.all { it.toInt() and 0xFF in LETTERS }
         for (n in 0..<state.contracts.count) {
             must(isName(state.contracts[n].text(Contracts.PLACE))) { "contract $n: a name that can not be written" }
+            Missions.trouble(state.contracts[n], state)?.let { must(false) { "contract $n: $it" } }
         }
         val machines = Machines(state)
         for (n in 0..<machines.count) {
             val one = machines[n]
             must(state.texts.isWhole(Machines.DOING + one.u8(Machines.WHICH), Values())) { "machine $n: does ${one.u8(Machines.WHICH)}" }
+            must(one.u8(Machines.WHICH) < Machines.GRADES) { "machine $n: digs for ${one.u8(Machines.WHICH)}" }
+            must(isSlot(one.u8(Machines.OBJECT))) { "machine $n: is the thing ${one.u8(Machines.OBJECT)}" }
             must(isName(one.text(Machines.NAME))) { "machine $n: a name that can not be written" }
+        }
+    }
+
+    /** What the forces want. */
+    private fun offered() {
+        val all = OfferList(state).all
+        must(all.size <= OfferList.MOST) { "DS:43a7: offers without an end" }
+        for ((n, it) in all.withIndex()) {
+            must(it.what and 0xFFFF in (OfferList.ABOUT[it.text] ?: IntRange.EMPTY)) { "offer $n: ${it.text.toString(16)} about ${it.what.toString(16)}" }
+            if (first == null) must(state.texts.isWhole(it.text, Values(it.star, it.date, it.pay, state.argument(it.what), Argument(it.person shr 16), starY = it.person))) { "offer $n: ${it.text.toString(16)}" }
         }
     }
 
@@ -145,7 +161,7 @@ private class Questions(private val state: State) {
             val at = Boards.LIST + Boards.SIZE * n
             val text = port.u16(at)
             val who = Argument(port.u16(at + 6) shr 16)
-            must(text == 0 || state.texts.isWhole(text, Values(port.i32(at + 8), port.u16(at + 2), port.u16(at + 4), state.argument(port.i32(at + 12)), who))) {
+            must(text == 0 || text in Boards.OFFERS && state.texts.isWhole(text, Values(port.i32(at + 8), port.u16(at + 2), port.u16(at + 4), state.argument(port.i32(at + 12)), who))) {
                 "a port at ${port.slot}: the advertisement ${text.toString(16)}"
             }
         }

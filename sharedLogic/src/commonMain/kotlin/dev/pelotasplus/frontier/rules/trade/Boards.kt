@@ -182,6 +182,8 @@ class Boards(private val state: State, private val galaxy: Galaxy, private val p
         private const val ILLEGAL_TRAP = 2
         private const val FEDERAL = 4
         private const val IMPERIAL = 8
+        /** What an advertisement can be: from the first who wants to fly with us to the last who asks for a gift. */
+        val OFFERS = 0x9819..0x982C
         private const val DEALER = 0x9828
         private const val FEDERAL_TEXT = 0x9826
         private const val IMPERIAL_TEXT = 0x9827

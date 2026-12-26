@@ -35,6 +35,9 @@ class CareersTest {
     /** With shots, police and prison. */
     @Test fun everyCareerWithAFight() = all(careers("step5"), 8, 155, "step5")
 
+    /** With contracts, passengers, a crew and mining machines. */
+    @Test fun everyCareerWithAContract() = all(careers("step6"), 40, 978, "step6")
+
     @Test fun everyRecordedFight() = all((1..19).map { "fight$it" }, 55, 1606, "step5")
 
     @Test fun everyOwnSave() = all((1..5).map { "ownsave$it" }, 5, 100)

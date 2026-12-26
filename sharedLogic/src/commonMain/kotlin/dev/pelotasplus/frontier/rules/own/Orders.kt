@@ -22,10 +22,7 @@ class Orders(
 
     lateinit var jumps: Jumps
     var atHand = AtHand { }
-
-    /** UNTIL STEP 6: nobody can be hired, and each ship flies without. */
-    var fliesWithoutCrew = false
-    private val isCrewMissing get() = !fliesWithoutCrew && cockpit.hands != cockpit.handsWanted
+    private val isCrewMissing get() = cockpit.hands != cockpit.handsWanted
 
     /** The view comes instead of the desk. */
     var opensView: () -> Unit = {}

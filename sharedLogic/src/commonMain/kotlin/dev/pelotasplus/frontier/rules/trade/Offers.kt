@@ -7,6 +7,27 @@ import dev.pelotasplus.frontier.rules.*
 /** What the forces want: the [text] says what kind it is, [what] and [person] who or what it is about. */
 data class Offer(val text: Int, val star: Int, val date: Int, val pay: Int, val what: Int, val person: Int)
 
+/** DS:43a7: six numbers each, and one behind the last that is 0. */
+internal class OfferList(state: State) {
+    val numbers = state.data.longs(0x43A7, 6 * MOST + 6)
+
+    /** As those who read it take it: it ends where the lower half of a text is 0. */
+    val all: List<Offer> get() = (0..MOST).takeWhile { numbers[6 * it] and 0xFFFF != 0 }.map { n -> numbers.let { Offer(it[6 * n] and 0xFFFF, it[6 * n + 1], it[6 * n + 2], it[6 * n + 3], it[6 * n + 4], it[6 * n + 5]) } }
+
+    companion object {
+        const val MOST = 25
+        /** Of which text each kind says what it is about. */
+        const val PARCEL = 0x9853
+        const val PICTURE = 0x9854
+        const val BOMB = 0x9855
+        const val KILLING = 0x9856
+        const val FIRST_PARCEL = 0x9957
+        const val FIRST_BASE = 0x994F
+        const val FIRST_ENEMY = 0x99A5
+        val ABOUT = mapOf(PARCEL to (FIRST_PARCEL..<FIRST_PARCEL + 16), PICTURE to (FIRST_BASE..<FIRST_PARCEL), BOMB to (FIRST_BASE..<FIRST_PARCEL), KILLING to (FIRST_ENEMY..<FIRST_ENEMY + 8))
+    }
+}
+
 /** What the forces of the two great powers offer (el2m07). */
 class Offers(private val state: State, private val galaxy: Galaxy) {
     private val tables = state.program["el2m07"]
@@ -17,12 +38,9 @@ class Offers(private val state: State, private val galaxy: Galaxy) {
     private var ours by state.data.u16(0x43A3)
     private var theirs by state.data.u16(0x43A5)
 
-    /** DS:43a7: six numbers each, and one behind the last that is 0. */
-    private val list = state.data.longs(0x43A7, 6 * MOST + 6)
-
-    /** The list as those who read it take it: it ends where the lower half of a text is 0. */
-    val all: List<Offer> get() = (0..MOST).takeWhile { list[6 * it] and 0xFFFF != 0 }
-        .map { Offer(list[6 * it] and 0xFFFF, list[6 * it + 1], list[6 * it + 2], list[6 * it + 3], list[6 * it + 4], list[6 * it + 5]) }
+    private val offered = OfferList(state)
+    private val list = offered.numbers
+    val all: List<Offer> get() = offered.all
     internal val isAny get() = list[0] != 0
 
     /** el2m12:3d14: it is taken, and those behind it move up. */
@@ -56,7 +74,7 @@ class Offers(private val state: State, private val galaxy: Galaxy) {
         if (there.people < Boards.FEWEST || there.allegiance != state.law.allegiance) return
         val person = dice.raw()
         val date = state.world.day + dice.below(0x0E) + 0x0A
-        put(0x9853, star, date, 50 * (2 * away + sort + 3), 0x9957 + sort, person)
+        put(OfferList.PARCEL, star, date, 50 * (2 * away + sort + 3), OfferList.FIRST_PARCEL + sort, person)
     }
 
     /** el2m07:0bb0, 0c19, 0c81: near the capital of the other side. */
@@ -78,9 +96,9 @@ class Offers(private val state: State, private val galaxy: Galaxy) {
             0x0CE9 -> parcel(8, 0)
             0x0CF4 -> if (standing > 0x10) parcel(4, 8)
             0x0D0D -> if (standing > 0x51) parcel(4, 12)
-            0x0BB0 -> if (standing > 0x100) against(3, 0x67B, 0x99A5, 0x9856)
-            0x0C19 -> if (standing > 0x271) against(1, 0x68B, 0x994F, 0x9854)
-            0x0C81 -> if (standing > 0x510) against(1, 0x69B, 0x994F, 0x9855)
+            0x0BB0 -> if (standing > 0x100) against(3, 0x67B, OfferList.FIRST_ENEMY, OfferList.KILLING)
+            0x0C19 -> if (standing > 0x271) against(1, 0x68B, OfferList.FIRST_BASE, OfferList.PICTURE)
+            0x0C81 -> if (standing > 0x510) against(1, 0x69B, OfferList.FIRST_BASE, OfferList.BOMB)
             else -> error("No offer at ${kind.toString(16)}h")
         }
     }
@@ -116,6 +134,6 @@ class Offers(private val state: State, private val galaxy: Galaxy) {
     }
 
     private companion object {
-        const val MOST = 25
+        const val MOST = OfferList.MOST
     }
 }

@@ -24,10 +24,6 @@ class Mining(
     /** DS:0423: whether any machine stands somewhere, as the original marks a module that has work. */
     private var atWork by state.data.u8(0x423)
 
-    /** DS:539b: the machine beside us. */
-    private var near by state.data.u8(0x539B)
-    internal fun beside(thing: SpaceObject) { near = thing.slot }
-
     private fun listChanges() {
         state.events(CHANGED, state.ship)
         if (notes.machinesAboard == machines.count) atWork = 0
@@ -93,7 +89,7 @@ class Mining(
      * when there is room for its 30 tonnes. ORIGINAL BUG: the message does not say how many tonnes, but what another routine left ([leftover]).
      */
     fun load(leftover: Int = 0) {
-        val thing = state.things.getOrNull(near) ?: return
+        val thing = state.things.getOrNull(notes.machineNear) ?: return
         val one = thing.takeIf { it.model == MACHINE }?.let(machines::of)?.let(machines::get) ?: return
         val held = one.u8(Machines.HELD)
         val room = hold.room - hold.used
@@ -154,7 +150,7 @@ class Mining(
         if (thing.order == 0) {
             thing.door = minOf(now + step, UNFOLDED)
             if (thing.u8(0x5F) <= BESIDE_US && state.world.state == Doing.LANDED) {
-                near = slot
+                notes.machineNear = slot
                 if (!notes.isMachineNear) {
                     notes.isMachineNear = true
                     state.events(CHANGED, state.ship)

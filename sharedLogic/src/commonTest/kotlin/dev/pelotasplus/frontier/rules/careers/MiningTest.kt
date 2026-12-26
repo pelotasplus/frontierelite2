@@ -43,7 +43,7 @@ class MiningTest {
         state.said.clear()
         state.world.step = 0
         val one = machines[machines.count - 1]
-        mining.beside(state.things[one.u8(Machines.OBJECT)])
+        state.notes.machineNear = one.u8(Machines.OBJECT)
         return one
     }
 

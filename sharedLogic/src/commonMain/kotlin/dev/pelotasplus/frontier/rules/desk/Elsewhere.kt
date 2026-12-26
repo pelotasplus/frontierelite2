@@ -32,7 +32,7 @@ internal class Elsewhere(private val state: State, private val systems: Systems,
             }
         }
         state.system.ports = left
-        found
+        found.also(::keep)
     }
 
     /** el2m12:38d6: what is to be photographed or destroyed: the first base, or a later one when two bits of the [seed] say so. */
@@ -44,24 +44,24 @@ internal class Elsewhere(private val state: State, private val systems: Systems,
             return bits < 0
         }
         for (thing in things) if (thing.model in BASES && (found == null || next() && next())) found = thing
-        found
+        found.also(::keep)
     }
 
     private fun search(star: Int, choose: (List<SpaceObject>) -> SpaceObject?): SpaceObject? {
         target = null
-        state.listOfThings = World.pointerTo(0) + MAPS
+        state.listOfThings = MAPS
         val system = systems.at(StarNumber(star), Leftovers(state = state.system.kept())) ?: return null
         state.system.keep(system)
         val things = orbits.objects(system, Moment(state.world.day, state.world.clock)).filter { it.flag and State.PASSING == 0 }
-        return choose(things.sortedByDescending { it.slot }).also {
-            target = it
-            state.desk.targetPort = it?.slot ?: 0
-        }
+        return choose(things.sortedByDescending { it.slot }).also { target = it }
     }
+
+    /** Where there is no port at all, the one of the last search stays. */
+    private fun keep(thing: SpaceObject?) { state.desk.targetPort = thing?.slot ?: 0 }
 
     private companion object {
         val BASES = setOf(0x7E, 0x80, 0x82)
-        /** From our things to those of the maps. */
-        const val MAPS = (0x214B - 0x2AC1) shl 16
+        /** The list of the maps' things. */
+        const val MAPS = 0x214B0004
     }
 }

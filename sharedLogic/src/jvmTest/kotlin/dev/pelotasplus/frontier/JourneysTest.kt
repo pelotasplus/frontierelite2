@@ -1,7 +1,9 @@
 package dev.pelotasplus.frontier
 
 import dev.pelotasplus.frontier.game.Game
+import dev.pelotasplus.frontier.game.Pages
 import dev.pelotasplus.frontier.game.Rules
+import dev.pelotasplus.frontier.game.Screens
 import dev.pelotasplus.frontier.galaxy.StarNumber
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.fitted
@@ -12,8 +14,22 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** The pages take their keys, but nothing is drawn: drawing would take dice. The model has no pointer, so that stays as it is. */
+class KeysOnly(private val rules: Rules) : Screens {
+    private val pages = Pages(rules)
+    // A journey may start from any page.
+    init { rules.orders.opensView = {} }
+
+    override fun opens(key: Int): Boolean {
+        val pointer = rules.state.cockpit.pointer
+        return pages.opens(key).also { rules.state.cockpit.pointer = pointer }
+    }
+    override fun view(key: Int) = pages.view(key)
+    override fun key(key: Int) = pages.key(key)
+}
+
 /** One of the long flights of tools/journeys.py: what the player does, and what comes of it. */
-class Journey(private val case: Case) {
+class Journey(private val case: Case, screens: (Rules) -> Screens = { NoScreens }) {
     val name = case.name
     private val skip = ranges(case.list("skip"))
     private val sums = case.list("sums").map { it.jsonPrimitive.content }
@@ -26,7 +42,7 @@ class Journey(private val case: Case) {
         state.load(case.bytes("start"))
         jumps.leftovers = case.bytes("list")
     }
-    val game = Game(rules, NoScreens)
+    val game = Game(rules, screens(rules))
 
     /** What is done before pass [n], and the key that is left for it. */
     fun act(n: Int): Int {
@@ -40,6 +56,7 @@ class Journey(private val case: Case) {
                 "poke" -> unpack(args[2].jsonPrimitive.content).copyInto(state.world.data, int(1))
                 "target" -> state.world.target = int(1)
                 "fit" -> state.ship.fitted = state.ship.fitted or int(1)
+                "near" -> state.things[int(1)].put8(0x5F, int(2))
                 "launch" -> rules.orders.mayStart()
                 "dock" -> rules.orders.askToDock(state.things[int(1)])
                 "star" -> {
@@ -80,10 +97,17 @@ class Journey(private val case: Case) {
 class JourneysTest {
     private val journeys = Reference.head("journeys", "step5").list("cases").map { Case(it.obj) }
 
-    @Test fun everyJourney() {
-        assertEquals(9, journeys.size)
-        val wrong = journeys.mapNotNull { case -> runCatching { Journey(case).fly() }.exceptionOrNull()?.let { "${case.name}: ${it.message?.take(1500)} ${it.stackTrace.take(3)}" } }
+    private val livings = Reference.head("livings", "step6").list("cases").map { Case(it.obj) }
+
+    private fun all(journeys: List<Case>, many: Int, passes: Int, screens: (Rules) -> Screens) {
+        assertEquals(many, journeys.size)
+        val wrong = journeys.mapNotNull { case -> runCatching { Journey(case, screens).fly() }.exceptionOrNull()?.let { "${case.name}: ${it.message?.take(1500)} ${it.stackTrace.take(3)}" } }
         assertEquals(emptyList(), wrong)
-        assertEquals(17_572, journeys.sumOf { it.list("sums").size })
+        assertEquals(passes, journeys.sumOf { it.list("sums").size })
     }
+
+    @Test fun everyJourney() = all(journeys, 9, 17_572) { NoScreens }
+
+    /** From the first word about it to the pay. */
+    @Test fun everyLiving() = all(livings, 3, 8276, ::KeysOnly)
 }

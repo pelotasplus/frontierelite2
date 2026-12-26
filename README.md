@@ -122,15 +122,12 @@ opening. **To the DOS game:** the other way; its names have at most eight letter
 A save that is damaged or was changed so that the original would crash is refused, and the game that runs goes on. When
 something cannot be kept, a full disk for example, the page says so, and the save can be loaded until the program ends.
 
-A game can be saved in the middle of a fight. What it has of contracts, passengers and crew stays as it is until step 6.
+A game can be saved in the middle of a fight.
 
 ### What stands in for later steps
 
 Each place is marked `UNTIL STEP` in the code.
 
-- step 6, `Events.kt`, `MainLoop.kt`, `Machines.kt`, `StatusBook.kt`: no contracts, no wages, no mining machine at work; what a loaded game has of them stays as it is
-- step 6, `Orders.kt`, `FlightScreen.kt`: a ship starts without its crew, for nobody can be hired; no camera
-- step 6, `Board.kt`: passengers, crew, killings and the forces stand on the bulletin board, but nobody answers
 - step 7, `Switches.kt`: the switches of the sound do nothing
 
 ### Modules
@@ -138,7 +135,7 @@ Each place is marked `UNTIL STEP` in the code.
 - `sharedLogic` — files, numbers, texts, galaxy, drawing, rules. No Compose. Its packages build on each other in one direction:
   `data`, `numbers`, `texts`, `galaxy`, `draw`, `rules`, `screens`, `game`. In `draw`: `paint` fills shapes, `model` turns a 3D
   model into shapes, `view` puts the things of a scene before the camera. In `rules`: `flight` moves things, `ships` lets others
-  think, `trade` keeps the markets, `own` is the player's ship, `travel` jumps and fills a system, `desk` talks at the desk, by radio and
+  think, `trade` keeps the markets, `own` is the player's ship, `travel` jumps and fills a system, `careers` keeps what was agreed: clients, contracts, crew, machines and ranks, `desk` talks at the desk, by radio and
   about you, `files` keeps the preferences and saved games. `game` puts them into passes
 - `sharedUI` — the Compose screens
 - `desktopApp`, `webApp`, `androidApp` — start-up, and finding and keeping the player's files

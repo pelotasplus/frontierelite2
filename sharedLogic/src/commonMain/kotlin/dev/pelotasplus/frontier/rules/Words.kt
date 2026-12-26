@@ -147,6 +147,8 @@ class Notes(data: Fields) {
     var hasAttacked by data.bit(0x2056, 3)
     /** A mining machine stands beside us. */
     var isMachineNear by data.bit(0x2056, 4)
+    /** DS:539b: which thing that is. */
+    var machineNear by data.u8(0x539B)
     /** DS:5191: how many of our mining machines we carry. */
     var machinesAboard by data.u16(0x5191)
     /** High enough for a jump. */

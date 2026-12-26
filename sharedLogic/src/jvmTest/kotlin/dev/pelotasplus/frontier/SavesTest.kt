@@ -10,6 +10,7 @@ import dev.pelotasplus.frontier.game.Rules
 import dev.pelotasplus.frontier.galaxy.Square
 import dev.pelotasplus.frontier.galaxy.StarNumber
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.desk.Desk
 import dev.pelotasplus.frontier.rules.desk.StatusBook
 import dev.pelotasplus.frontier.rules.files.Health
 import dev.pelotasplus.frontier.screens.Input
@@ -186,7 +187,8 @@ class SavesTest {
         data(0x4FE1, 7, 6)
         asked("DS:4fe1", { contracts.count = -1 })
         data(0x50E1, 21, 20)
-        data(0x4BFF, 61, 60)
+        data(0x4BFF, 60, 59)
+        data(0x539B, 115, 114)
         data(0x518F, 11, 10)
         data(0x2243, 3, 2)
         asked("DS:516f", { status.offences[2] = 0x800 }, { status.offences[2] = 0x7FF })
@@ -210,10 +212,32 @@ class SavesTest {
         sale({ ports.at(0).adverts = 19 }, { ports.at(0).adverts = 0 })
         sale({ ports.at(0).run { shipsForSale = 1; put16(0x1A0, 0x15) } }, { ports.at(0).run { shipsForSale = 1; put16(0x1A0, 0x14) } })
         sale({ ports.at(0).run { adverts = 1; put16(0x7E, 0x7F00) } }, { ports.at(0).run { adverts = 1; put16(0x7E, 0) } })
+        // An answer in place of an offer: the talk that it belongs to was never begun.
+        sale({ ports.at(0).run { adverts = 1; put16(0x7E, 0x9862) } }, { ports.at(0).run { adverts = 1; put16(0x7E, 0x9826) } })
         fun carried(address: String, at: Int, bad: Int, good: Int) =
             asked(address, { carries(this); world.data[at] = bad.toByte() }, { carries(this); world.data[at] = good.toByte() })
         carried("contract 1", 0x4FE3 + 0x2A + 0x12, 0x93, 0x92)
-        carried("machine 0", 0x5193 + 0x1F, 0x0D, 0)
+        // A contract that is none, a base that no model is for, and one that is no thing.
+        carried("contract 0", 0x4FE3, 0x17, 0x16)
+        carried("contract 1", 0x4FE3 + 0x2A, 0x84, 0x74)
+        carried("contract 1", 0x4FE3 + 0x2A + 0x0E, 115, 114)
+        carried("machine 0", 0x5193 + 0x1E, 115, 114)
+        carried("machine 0", 0x5193 + 0x1F, 9, 8)
+        // What the forces offer: the list ends by the lower half of a text.
+        fun offers(many: Int, vararg changed: Int): State.() -> Unit = {
+            val list = Fields(world.data).longs(0x43A7, 6 * 26)
+            for (n in 0..<6 * 26) list[n] = 0
+            for (n in 0..<many) intArrayOf(0x9854, 0, 0, 0, 0x994F, 0).forEachIndexed { k, v -> list[6 * n + k] = v }
+            for (n in changed.indices step 2) list[changed[n]] = changed[n + 1]
+        }
+        asked("DS:43a7", offers(26), offers(25))
+        assertEquals(null, trouble(offers(26, 150, 0x10000)))
+        asked("offer 1", offers(2, 6, 0x9852, 10, 0x9957), offers(2, 6, 0x9853, 10, 0x9957))
+        asked("offer 1", offers(2, 6, 0x9857), offers(2, 6, 0x9855))
+        asked("offer 1", offers(2, 10, 0x994E), offers(2, 10, 0x9950))
+        asked("offer 1", offers(2, 10, 0x9957), offers(2, 10, 0x9956))
+        asked("offer 1", offers(2, 6, 0x9856, 10, 0x99A4), offers(2, 6, 0x9856, 10, 0x99A5))
+        asked("offer 1", offers(2, 6, 0x9853, 10, 0xFFFF), offers(2, 6, 0x9853, 10, 0x9957))
         carried("machine 0", 0x5193 + 0x20, 0x1F, 0x20)
         // Things: a body, a station, another ship and ours.
         val before = state().apply { take(read("0OWN4._01")) }
@@ -418,6 +442,10 @@ class SavesTest {
             if (game.state.files.mode == 0 || key != Key.ESCAPE) game.pass(Input(keys = listOf(key)), 2)
             modes += game.state.files.mode
         }
+        // The board, and what its rows and the first answers do.
+        for (row in 0x80..0x86) for (key in listOf(0xF4, '1'.code + maxOf(game.rules.desk.rows.all.indexOfFirst { it.text == Desk.BOARD }, 0), row, 0x80, 0x81, 0x82)) {
+            game.pass(Input(keys = listOf(key)), 2)
+        }
         // And a fight, with whatever it has.
         game.pass(Input(keys = listOf(Key.F1)), 2)
         for (pylon in 0..8) for (key in FIGHT) {
@@ -466,7 +494,7 @@ class SavesTest {
         val PARTS = listOf("objects", "states", "events", "globals_", "stack")
         val CHANGED = listOf("jameson._01", "0OWN2._01", "0OWN4._01")
         const val GLOBALS = 0x1FC1
-        val FIGHT = "meb".map { it.code }
+        val FIGHT = "mebd".map { it.code }
         val WAYS = listOf(
             0xF4, 0x31, 0x32, 0x33, 0xF4, 0x32, 0x31, 3, 0x32, 3, 0x33, 0x90, 3, 0xF4, 0x33, 0x31, 0xF4, 0x34, 0x80, 0x90, 6, 5, 0xF3, 0xF3, 0xF3, 0xF3, 0xF3, 0xF3, 0xF3, 0xF3,
             0xF2, 0xF6, 0xF2, 0xFA, 0xF7, 0xF8, 0xF2, 0xF2, 0xF1, 0xF1, 0xF1, 7, 7, 0xF7, 0xF8, 0xF9, 0xF1, 0xF5, 0xF5, 0xC2,

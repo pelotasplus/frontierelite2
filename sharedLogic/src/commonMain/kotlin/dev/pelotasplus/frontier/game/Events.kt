@@ -3,6 +3,8 @@ package dev.pelotasplus.frontier.game
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.Doing
 import dev.pelotasplus.frontier.rules.State
+import dev.pelotasplus.frontier.rules.careers.Careers
+import dev.pelotasplus.frontier.rules.careers.Mining
 import dev.pelotasplus.frontier.rules.desk.Desk
 import dev.pelotasplus.frontier.rules.desk.Radio
 import dev.pelotasplus.frontier.rules.own.Capsule
@@ -15,7 +17,7 @@ import dev.pelotasplus.frontier.rules.travel.Traffic
 /** Slot 0048: something happened, and the modules hear of it in their order. */
 class Events(
     private val state: State, private val reach: Reach, private val jumps: Jumps, private val market: Market, private val traffic: Traffic, private val days: Days,
-    private val desk: Desk, private val radio: Radio, private val capsule: Capsule,
+    private val careers: Careers, private val mining: Mining, private val desk: Desk, private val radio: Radio, private val capsule: Capsule,
 ) {
     /** What the open page about ourselves shows has changed. */
     var changes: () -> Unit = {}
@@ -41,7 +43,6 @@ class Events(
             NEW_DAY -> market.newDay()
         }
         traffic.event(number)
-        // UNTIL STEP 6: contracts, wages and mining machines hear of nothing. There are none.
         when (number) {
             DOCKED -> {
                 desk.arrives()
@@ -49,14 +50,10 @@ class Events(
                 days.docked()
                 days.search()
             }
-            NEW_DAY -> {
-                if (days.newDay(desk::newNight)) isOver = true
-                // el2m14:23b0: on another day a shot is a new offence. In a jump no day is noticed.
-                if (state.world.state != Doing.JUMPING) {
-                    state.notes.hasFired = false
-                    state.notes.hasAttacked = false
-                }
-            }
+            NEW_DAY -> if (days.newDay(desk::newNight)) isOver = true
+        }
+        careers.event(number)
+        when (number) {
             LIST_CHANGED -> desk.changes()
             LEAVES -> {
                 state.law.policeOut = 0
@@ -64,6 +61,7 @@ class Events(
             }
             THROWN_OUT -> state.offences(LITTER, null)
         }
+        mining.event(number)
         if (number == TONNE_CAME || number == HIT || number == LIST_CHANGED) changes()
     }
 

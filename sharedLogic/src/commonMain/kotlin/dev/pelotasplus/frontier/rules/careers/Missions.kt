@@ -56,6 +56,8 @@ class Missions(private val state: State, private val traffic: Traffic, private v
             val sort = sort(contract)
             if (sort > BOMBING || sort <= KILLING && isOver(contract, 1)) continue
             val place = named(contract) ?: continue
+            // The model of no ship, in a changed file: nobody comes.
+            if (sort <= KILLING && !state.isShip(contract.u16(MODEL))) continue
             if (sort <= KILLING) traffic.victim(place, contract.u16(MODEL), contract.i32(SEED), contract.i32(DATE)) else base(contract, place)
         }
     }
@@ -162,48 +164,62 @@ class Missions(private val state: State, private val traffic: Traffic, private v
         return if (contract.u8(HOW_NEAR) <= VERY_NEAR) Outcome(GOOD_PICTURE, BEST_PICTURE, 0, true) else Outcome(PICTURE, 0x10, 0, true)
     }
 
-    private companion object {
+    companion object {
+        /** What is wrong with a contract that a saved game holds; null when it can be kept. */
+        internal fun trouble(contract: Listed, state: State): String? = contract.u8(SORT).let { number ->
+            val sort = number and 0x0F
+            when {
+                sort > BOMBING -> "the sort $sort"
+                sort <= KILLING -> null
+                number shr 4 >= KINDS_OF_BASES -> "the base ${number shr 4}"
+                contract.u8(BASE) !in state.things.indices -> "its base is ${contract.u8(BASE)}"
+                else -> null
+            }
+        }
+
+        private const val KINDS_OF_BASES = 8
+
         // The places in a contract.
-        const val SORT = 0
-        const val DONE = 1
-        const val STAR = 2
-        const val SEED = 6
-        const val DATE = 0x0A
-        const val MODEL = 0x0E
-        const val BASE = 0x0E
-        const val HOW_NEAR = 0x0F
-        const val PAY = 0x10
-        const val HOME = 0x26
+        private const val SORT = 0
+        private const val DONE = 1
+        private const val STAR = 2
+        private const val SEED = 6
+        private const val DATE = 0x0A
+        private const val MODEL = 0x0E
+        private const val BASE = 0x0E
+        private const val HOW_NEAR = 0x0F
+        private const val PAY = 0x10
+        private const val HOME = 0x26
 
         /** The last sort of each deed. */
-        const val KILLING = 2
-        const val FILMING = 4
-        const val BOMBING = 6
-        val TO_FILM = 3..4
+        private const val KILLING = 2
+        private const val FILMING = 4
+        private const val BOMBING = 6
+        private val TO_FILM = 3..4
 
-        const val TEMPLATE = 0xA3
-        const val BASES = 0x11D7
-        const val OFFICES = 0x11E7
-        const val FACES = 0x11F5
-        const val MEDALS = 0x11FC
-        const val A_BASE = 0x0E
-        const val BY_ITSELF = 0x0E
-        const val ON_THE_GROUND = 0x60
-        const val WHOSE = 0xF6
-        const val IMPERIAL = 0x2A
-        const val FEDERAL = 0x2B
-        const val NEAR = 0x11
-        const val NOW_AND_THEN = 0x1000
-        const val SHARP = 0x0D
-        const val VERY_NEAR = 0x0A
-        const val BEST_PICTURE = 0x14
+        private const val TEMPLATE = 0xA3
+        private const val BASES = 0x11D7
+        private const val OFFICES = 0x11E7
+        private const val FACES = 0x11F5
+        private const val MEDALS = 0x11FC
+        private const val A_BASE = 0x0E
+        private const val BY_ITSELF = 0x0E
+        private const val ON_THE_GROUND = 0x60
+        private const val WHOSE = 0xF6
+        private const val IMPERIAL = 0x2A
+        private const val FEDERAL = 0x2B
+        private const val NEAR = 0x11
+        private const val NOW_AND_THEN = 0x1000
+        private const val SHARP = 0x0D
+        private const val VERY_NEAR = 0x0A
+        private const val BEST_PICTURE = 0x14
 
-        const val FAILED = 0x9C26
-        const val WELL_DONE = 0x9C27
-        const val TOO_EARLY = 0x9C28
-        const val TOO_LATE = 0x9C29
-        const val PICTURE = 0x9C2A
-        const val GOOD_PICTURE = 0x9C2B
-        const val PICTURE_TAKEN = 0x8633
+        private const val FAILED = 0x9C26
+        private const val WELL_DONE = 0x9C27
+        private const val TOO_EARLY = 0x9C28
+        private const val TOO_LATE = 0x9C29
+        private const val PICTURE = 0x9C2A
+        private const val GOOD_PICTURE = 0x9C2B
+        private const val PICTURE_TAKEN = 0x8633
     }
 }

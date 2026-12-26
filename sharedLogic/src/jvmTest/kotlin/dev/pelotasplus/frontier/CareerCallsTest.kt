@@ -52,7 +52,7 @@ class CareerCallsTest {
             state.notes.machinesAboard = aboard
             state.world.state = now
             state.ship.fitted = if (isFitted) 4 else 0
-            performer.rules.mining.beside(state.things[0])
+            state.notes.machineNear = 0
             assertTrue(performer.rules.orders.take('d'.code))
             return state.said.map { it.text }
         }

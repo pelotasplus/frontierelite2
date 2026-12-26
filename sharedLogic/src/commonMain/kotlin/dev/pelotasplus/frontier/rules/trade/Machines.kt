@@ -60,6 +60,8 @@ class Machines(private val state: State) {
         const val LEFT = 5
         const val PLACE = 6
         const val OBJECT = 0x1E
+        /** What can be in the ground: so many grades. */
+        const val GRADES = 9
         const val LONGEST_NAME = 20
         /** What it does, the first of these texts, and where a machine says which. */
         const val DOING = 0xA202

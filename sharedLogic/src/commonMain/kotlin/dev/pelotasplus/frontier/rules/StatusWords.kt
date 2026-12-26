@@ -21,7 +21,7 @@ class StatusWords(data: Fields) {
 
     private val bytes = data.bytes
 
-    /** DS:4c1d: a passenger or parcel, 0 to 59, and DS:50e3: a hand, 0 to 19. */
+    /** DS:4c1d: a passenger or parcel, 0 to 58, and DS:50e3: a hand, 0 to 19. */
     fun client(n: Int) = Listed(bytes, 0x4C1D + 0x10 * n)
     fun hand(n: Int) = Listed(bytes, 0x50E3 + 6 * n)
 
@@ -42,7 +42,7 @@ class StatusWords(data: Fields) {
     }
 
     companion object {
-        const val MOST_CLIENTS = 60
+        const val MOST_CLIENTS = 59
         const val MOST_HANDS = 20
         const val BETWEEN_TWO = 10
     }

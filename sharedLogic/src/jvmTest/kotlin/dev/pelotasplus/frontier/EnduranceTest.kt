@@ -8,6 +8,8 @@ import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.galaxy.Square
 import dev.pelotasplus.frontier.galaxy.StarNumber
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.desk.Desk
+import dev.pelotasplus.frontier.rules.desk.StatusBook
 import dev.pelotasplus.frontier.screens.Input
 import kotlin.random.Random
 import kotlin.test.Test
@@ -141,7 +143,7 @@ class EnduranceTest {
             var last = ""
             try {
                 repeat(2000) {
-                    val keys = if (dice.nextInt(4) == 0) listOf(if (dice.nextInt(3) == 0) 0xC1 + dice.nextInt(5) else codes.random(dice)) else emptyList()
+                    val keys = if (dice.nextInt(4) == 0) listOf(when (dice.nextInt(9)) { in 0..2 -> 0xC1 + dice.nextInt(5); 3 -> 'd'.code; 4 -> 0xF3; 5 -> 0x80 + dice.nextInt(20); else -> codes.random(dice) }) else emptyList()
                     last = "pass $it, state ${game.state.world.state.toString(16)}, keys $keys"
                     if (dice.nextInt(20) == 0) game.state.world.data[0x8708 + dice.nextInt(0x100)] = if (dice.nextBoolean()) 0 else 0x80.toByte()
                     if (dice.nextInt(200) == 0) game.rules.orders.mayStart()
@@ -154,6 +156,120 @@ class EnduranceTest {
                 throw AssertionError("game $seed, $last", e)
             }
         }
+    }
+
+    /** Every kind of agreement, made and kept by chance; the list of things full to its last place in every tenth. */
+    @Test fun aHundredCareers() {
+        val done = sortedMapOf<String, Int>()
+        for (seed in 1..100) {
+            val dice = Random(seed)
+            val game = if (seed % 25 == 0) game(1 + seed % 3, draws = true) else Game(Original.program, Recorded.scenery, 1 + seed % 3, screens = ::KeysOnly)
+            val state = game.state
+            val rules = game.rules
+            val cabins = 1 + dice.nextInt(9)
+            var last = ""
+            fun met(what: String, isSo: Boolean) { if (isSo) done[what] = (done[what] ?: 0) + 1 }
+            fun input(key: Int = 0) {
+                last = "$last ${key.toString(16)}".takeLast(200)
+                val before = listOf(state.status.clients, state.cockpit.hands, state.contracts.count, rules.machines.count)
+                game.spared().pass(Input(keys = if (key != 0) listOf(key) else emptyList()), 1 + dice.nextInt(4))
+                val now = listOf(state.status.clients, state.cockpit.hands, state.contracts.count, rules.machines.count)
+                for ((n, what) in listOf("client", "hand", "contract", "machine").withIndex()) {
+                    met("$what comes", now[n] > before[n])
+                    met("$what goes", now[n] < before[n])
+                }
+                assertTrue(now[0] in 0..59 && now[1] in 0..20 && now[2] in 0..6 && now[3] in 0..10, "$now")
+                assertTrue(state.notes.machinesAboard in 0..now[3], "${state.notes.machinesAboard} of ${now[3]} machines")
+            }
+            try {
+                state.career.money = 50_000_000
+                state.career.score = 0x20000
+                state.career.forFederation = 0x5000
+                state.career.reputation = 3
+                state.hold.freeCabins = cabins
+                state.hold.room = 400
+                state.cockpit.handsWanted = 1 + dice.nextInt(20)
+                repeat(30) {
+                    if (state.world.state == Doing.GONE || game.isOver) return@repeat
+                    // Prison is another test's.
+                    state.law.fine = 0
+                    state.career.money = 50_000_000
+                    if (seed % 10 == 0) while (state.things.any { it.slot > 0 && it.flag == 0 }) state.add(0x4B, state.things[90], 0x4C)?.also { it.order = Order.STONE }
+                    val isInPort = state.world.state == Doing.BERTHED || state.world.state == Doing.IN_BERTH
+                    when (if (isInPort) dice.nextInt(10) else 6 + dice.nextInt(4)) {
+                        in 0..5 -> {
+                            // The board, and then whatever row there is.
+                            input(0xF4)
+                            input('1'.code + rules.desk.rows.all.indexOfFirst { it.text == Desk.BOARD })
+                            repeat(25) { input(if (dice.nextInt(6) == 0) listOf(3, 5, 6).random(dice) else 0x80 + dice.nextInt(14)) }
+                            input(0xF1)
+                        }
+                        6 -> {
+                            val was = state.world.state
+                            if (rules.machines.count < 10) {
+                                rules.machines.buy()
+                                met("machine comes", true)
+                            }
+                            // One in two is lost where it stands.
+                            if (dice.nextBoolean()) state.things.firstOrNull { it.flag != 0 && it.model == 0x78 }?.let {
+                                val many = rules.machines.count
+                                rules.endings.vanish(it)
+                                met("machine goes", rules.machines.count < many)
+                            }
+                            state.world.state = Doing.LANDED
+                            repeat(4) {
+                                input('d'.code)
+                                repeat(5) { input() }
+                            }
+                            if (state.world.state == Doing.LANDED) state.world.state = was
+                        }
+                        7 -> {
+                            input(0xF1)
+                            state.status.next = if (dice.nextBoolean()) StatusBook.THE_CREW else 2 * dice.nextInt(7)
+                            input(0xF3)
+                            repeat(6) { input(0x80 + dice.nextInt(4)) }
+                        }
+                        8 -> {
+                            // Two weeks.
+                            val day = state.world.day
+                            var n = 0
+                            while (state.world.day < day + 14 && n++ < 600 && !game.isOver) input(if (state.time.pace == TimeWords.NORMAL) FASTEST else 0)
+                        }
+                        else -> if (!game.isOver) {
+                            state.ship.drive = maxOf(state.ship.drive, 6)
+                            state.hold.goods[Hold.HYDROGEN] = 100
+                            state.hold.used = (0..<state.hold.goods.size).sumOf { state.hold.goods[it] }
+                            state.goal.away = 0
+                            // Some of what is to be done is done.
+                            if (state.contracts.count > 0 && dice.nextBoolean()) state.contracts.end(0, 0xFF)
+                            // Where somebody wants to go, or wants something done; or home.
+                            val stars = List(state.status.clients) { state.status.client(it).i32(4) } + List(state.contracts.count) { state.contracts[it].i32(if (dice.nextBoolean()) 2 else 0x26) }
+                            ((if (state.contracts.count > 0 && state.contracts[0].u8(1) != 0) state.contracts[0].i32(0x26) else stars.randomOrNull(dice))?.let { rules.scenery.galaxy.facts(StarNumber(it)) } ?: anyNextTo(rules, dice))?.let { there ->
+                                rules.jumps.choose(there)
+                                state.panel.jumpChosen = 1
+                                state.cockpit.height = -1
+                                state.world.state = Doing.BY_HAND
+                                state.goal.away = 1
+                                input(JUMP)
+                                var n = 0
+                                while (state.world.state == Doing.JUMPING && n++ < 3000) input()
+                            }
+                            // Straight into a port, if there is one.
+                            state.ports.all.firstOrNull()?.takeIf { state.world.state == Doing.BY_HAND }?.let { port ->
+                                rules.ourShip.isAt(state.things[port.slot])
+                                state.world.state = Doing.IN_BERTH
+                                rules.events.send(5, state.ship)
+                            }
+                            repeat(150) { input() }
+                        }
+                    }
+                }
+            } catch (e: Throwable) {
+                throw AssertionError("career $seed, keys $last", e)
+            }
+        }
+        val all = listOf("client", "hand", "contract", "machine").flatMap { listOf("$it comes", "$it goes") }
+        assertEquals(emptyList(), all.filter { (done[it] ?: 0) < 10 }, "$done")
     }
 
     /** Many ships, each with any gun and any missiles, among them and after us; the list of things full to its last place. */
@@ -220,14 +336,16 @@ class EnduranceTest {
     }
 
     /** Another star that the ship can reach, taken by chance. */
-    private fun nextTo(rules: Rules, dice: Random): Facts {
+    private fun nextTo(rules: Rules, dice: Random): Facts = checkNotNull(anyNextTo(rules, dice))
+
+    private fun anyNextTo(rules: Rules, dice: Random): Facts? {
         val state = rules.state
         val galaxy = rules.scenery.galaxy
         val at = StarNumber(state.here.star).square
         val here = with(state.here) { Place(x, y, z) }
         val stars = (-1..1).flatMap { x -> (-1..1).map { y -> Square(at.x + x, at.y + y) } }
             .flatMap { square -> List(galaxy.count(square)) { galaxy.facts(StarNumber(square, it)) } }.filterNotNull()
-        return stars.filter { rules.reach.measure(state.ship, galaxy.distance(it.place, here)).isPossible && it.number.bits != state.here.star }.random(dice)
+        return stars.filter { rules.reach.measure(state.ship, galaxy.distance(it.place, here)).isPossible && it.number.bits != state.here.star }.randomOrNull(dice)
     }
 
     private companion object {

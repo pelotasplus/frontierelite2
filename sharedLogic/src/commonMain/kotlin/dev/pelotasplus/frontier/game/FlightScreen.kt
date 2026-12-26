@@ -52,8 +52,6 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
 
     init {
         state.devices.hasMouse = true
-        // UNTIL STEP 6: nobody can be hired.
-        game.rules.orders.fliesWithoutCrew = true
     }
 
     /** One pass; the timer has gone on by [ticks]. */

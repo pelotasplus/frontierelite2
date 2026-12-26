@@ -182,11 +182,10 @@ class PortTest {
         player.buysAShip(manyHands(player))
         assertEquals(3, player.state.cockpit.handsWanted)
         assertEquals(0, player.state.cockpit.hands)
-        player.screen.game.rules.orders.fliesWithoutCrew = false
         player.press(Key.F4, '1'.code)
         assertEquals(NO_CREW, player.lastSaid)
         assertTrue(player.state.desk.isOpen)
-        player.screen.game.rules.orders.fliesWithoutCrew = true
+        player.state.cockpit.hands = 3
         player.flies()
         assertFalse(player.state.desk.isOpen)
     }

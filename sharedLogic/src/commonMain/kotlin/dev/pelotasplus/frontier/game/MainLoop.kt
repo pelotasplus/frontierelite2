@@ -102,7 +102,7 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
                 BODY -> rules.laws.moveBody(n)
                 OURS -> rules.ourShip.pass(n)
                 ANOTHERS -> rules.ships.pass(n)
-                // UNTIL STEP 6: mining machines.
+                A_MACHINE -> rules.mining.moves(n)
             }
         }
     }
@@ -164,7 +164,7 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
         val units = (if (gone shr 16 < each) gone / each else gone and 0xFFFFu).toInt()
         time.thoughtAt += units * TimeControl.THINKS_EACH
         rules.ourShip.warning()
-        // UNTIL STEP 6: here contracts are settled.
+        if (state.status.isSettling) rules.careers.settle()
         if (state.law.isPoliceCalled) rules.police.comes()
         state.notes.isInAFight = false
         for (n in state.things.indices.reversed()) {
@@ -175,7 +175,7 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
                 BODY -> rules.berths.stationClock(n, units)
                 OURS -> rules.ourShip.slowly(n, units)
                 ANOTHERS -> rules.ships.think(n, units)
-                // UNTIL STEP 6: the bases of contracts.
+                A_BASE -> rules.missions.leavesBase(n)
             }
         }
     }
@@ -232,6 +232,8 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
         const val THINKS = 2
         const val BODY = 1
         const val OURS = 3
+        const val A_BASE = 0x0E
+        const val A_MACHINE = 0x11
         const val NEVER = -0x100000000L
 
         /** In a jump, and on the ways into and out of a station: there nobody takes orders. */
