@@ -115,6 +115,10 @@ the first one agrees, and *Hang up* ends it. All that you agreed to is on the pa
 - *Parcels and passengers.* A passenger needs a cabin, a group as many as there are of them: fit them at the shipyard first. Go to the star
   they named, land in any port there, and in a moment each says thank you and pays. High pay means that somebody may follow you. Who asks
   for more or for money before the flight needs a good name.
+- *Room for passengers.* A cabin takes 5 tonnes and costs 1,350 to 1,800 credits, and nobody starts with one. The ship of start 1 has 3 tonnes
+  free: begin with parcels. That of start 2 has no hyperdrive and reaches no other star. For passengers at once choose start 3: `F4`, `2`, `3`, buy the
+  *Viper Defence Craft* (they pay you 30,800), fit two cabins under `F4`, `2`, `1`, and buy 4 tonnes of hydrogen on the stock market, since a
+  ship just bought has one tonne in it. It has no guns: those cost extra.
 - *Being late* costs your good name, once when the day has passed and again when the passenger leaves; with a bad name fewer people talk to
   you. Each one who arrives makes it better.
 - *The crew.* A larger ship does not start without one. Some ask for work on the board; wages are due once a week, and what you can not pay you owe.
