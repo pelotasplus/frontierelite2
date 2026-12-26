@@ -20,7 +20,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Five games played and saved here, for the original to load: tools/appsaves.py. */
+/** Six games played and saved here, for the original to load: tools/appsaves.py. */
 class AppSavesTest {
     /** Told when a file is whole, in the middle of the pass that saves. */
     private var saved: () -> Unit = {}
@@ -102,10 +102,45 @@ class AppSavesTest {
         type("Kate_9").press(ENTER)
     }
 
-    private val games = listOf(::atTheDesk, ::afterThrowingOut, ::inHyperspace, ::landedElsewhere, ::withAFine)
+    /** Two hunters, one of them burst with his cargo, a missile of ours on its way to the other, the police out for our first shot. */
+    private fun inAFight() = Player(0x201, lasting()).alone().flies().apply {
+        val rules = screen.game.rules
+        val flown = state.things.filter { it.flag != 0 }.map { it.slot }
+        fun hunter(metres: Int) = checkNotNull(rules.shipyard.make(3)).also {
+            val nose = state.ship.column(AHEAD)
+            it.space = state.ship.space
+            it.turning = state.ship.turning
+            it.goal = state.world.ship
+            it.owner = 0xFB
+            it.order = Order.NEW_AIM
+            it.putPlaces(0x2C, LongArray(3) { n -> state.ship.place[n] + metres * 1000L * nose[n] / 0x7FFF })
+            it.speed = state.ship.speed
+        }
+        isLeftAlone = false
+        fun spared() { state.ship.hull = 400 }
+        hold(1, Cockpit.SPACE)
+        assertEquals(6000, state.law.fine)
+        until("the police", 3000) { spared(); state.law.policeOut != 0 }
+        val near = hunter(900)
+        val far = hunter(3000)
+        state.world.target = far.slot
+        state.cockpit.armed = 1
+        press('m'.code)
+        near.shield = 0
+        near.hull = 1
+        go()
+        rules.damage.hurt(near, 500, state.ship.slot)
+        spared()
+        go(5)
+        fun many(what: SpaceObject.() -> Boolean) = state.things.count { it.flag != 0 && it.slot !in flown && it.what() }
+        assertTrue(many { order == Order.MISSILE } > 0 && many { order == Order.BURST } > 0 && many { model == Loose.CARGO } > 0 && many { owner == 0x0A } > 0)
+        assertEquals(400, state.ship.hull)
+    }
+
+    private val games = listOf(::atTheDesk, ::afterThrowingOut, ::inHyperspace, ::landedElsewhere, ::withAFine, ::inAFight)
 
     /** Each can be loaded again; with FRONTIER_APPSAVES they are written there, with the memory they came from. */
-    @Test fun fiveGames() {
+    @Test fun sixGames() {
         val out = System.getenv("FRONTIER_APPSAVES")?.let(::File)
         for ((n, play) in games.withIndex()) {
             val player = play()
@@ -133,7 +168,7 @@ class AppSavesTest {
     @Test fun whatTheOriginalMadeOfThem() {
         val cases = Reference.head("appsaves", "step4").list("cases").map { Case(it.obj) }
         val played = Reference.courses("appsaves", "step4")
-        assertEquals(5, cases.size)
+        assertEquals(6, cases.size)
         val wrong = ArrayList<String>()
         for ((case, course) in cases zip played) {
             val ours = assertNotNull(SaveFile.read(case.bytes("file")), case.name)
