@@ -60,6 +60,18 @@ class ReferenceTest {
         assertEquals(9, Reference.head("journeys", "step5").list("cases").size)
     }
 
+    @Test fun everyLastCareerIsRead() {
+        val sets = mapOf("contracts" to 2417, "mining" to 1661, "margins" to 213, "desk" to 1390, "counters" to 753, "shop" to 92)
+        for ((set, many) in sets) {
+            val kept = Reference.calls(set, "step6")
+            assertEquals(many, kept.cases.size, set)
+            assertTrue(kept.cases.all { it.after.over(kept.before(it)).size == SNAPSHOT }, set)
+        }
+        val careers = LAST_CAREERS.flatMap { Reference.courses("career$it", "step6") }.map { it.passes.count() + if (it.end != null) 1 else 0 }
+        assertEquals(40 to 978, careers.size to careers.sum())
+        assertEquals(3, Reference.head("livings", "step6").list("cases").size)
+    }
+
     @Test fun everyPageAndFileIsRead() {
         val sets = mapOf("status" to 135, "status-live" to 28, "status-said" to 24, "models" to 66, "talk" to 432, "odd" to 51, "prison" to 6, "radio" to 210,
             "deskpages" to 278, "deskpages-live" to 27, "filepages" to 132, "filepages-live" to 26, "disk" to 1600, "saves" to 15, "keytable" to 47)
@@ -73,3 +85,6 @@ class ReferenceTest {
 
 /** The careers that have scenes without fights, contracts and crew. */
 val CAREERS = (1..28) - setOf(2, 5, 13, 15, 16, 17, 18)
+
+/** Those with scenes about contracts, passengers, crew and machines. */
+val LAST_CAREERS = listOf(1, 2, 3, 4, 5, 6, 8, 13, 15, 17, 18)
