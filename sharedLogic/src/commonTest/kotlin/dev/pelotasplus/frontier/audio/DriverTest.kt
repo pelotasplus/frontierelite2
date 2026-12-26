@@ -21,6 +21,9 @@ internal class Told(var allowed: Set<Int> = (0..8).toSet(), private val dice: (I
 
 /** A driver's file with nothing of the game's in it: the tables point at programs of our own. Order 1 is [program]. */
 internal object MadeUp {
+    /** Both of them, for who changes the card. */
+    fun both() = Program(mapOf("el2adlib" to adlib()["el2adlib"], "el2spk" to speaker()["el2spk"]), ByteArray(0))
+
     const val AT = 0x7000
 
     private fun ByteArray.word(at: Int, value: Int) { this[at] = value.toByte(); this[at + 1] = (value shr 8).toByte() }
