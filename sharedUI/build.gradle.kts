@@ -44,6 +44,10 @@ kotlin {
     }
 
     sourceSets {
+        // The desktop and Android have Java's threads.
+        val javaMain by creating { dependsOn(commonMain.get()) }
+        jvmMain.get().dependsOn(javaMain)
+        androidMain.get().dependsOn(javaMain)
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }

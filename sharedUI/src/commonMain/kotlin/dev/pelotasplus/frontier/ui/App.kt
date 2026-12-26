@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import dev.pelotasplus.frontier.audio.Card
 import dev.pelotasplus.frontier.data.GameFiles
 import dev.pelotasplus.frontier.data.ImportException
 
@@ -25,7 +26,13 @@ private sealed interface Showing {
 class Picked(val files: Map<String, ByteArray>?)
 
 /** What lives longer than what is on the screen: the game that is played. The page, the window or the app keeps one. */
-class Kept {
+class Kept(internal val sound: SoundOutput = NoOutput) {
+    /** What the player chose, or had chosen before; null until that is known. */
+    internal var card: Card? = null
+
+    /** The app is out of sight. */
+    var isResting by sound::isResting
+
     var session: Session? = null
         internal set
 
@@ -36,16 +43,20 @@ class Kept {
 /**
  * The whole app. [store] keeps the game and [saves] what the player saves. [pick] lets the player choose files, where the platform can, and answers null when they cannot be read;
  * [problem] says where the platform has looked for them. [picked] are files that come without the call of [pick], as on
- * Android, where the app may be started anew while the player chooses. The game goes on in what is [kept].
+ * Android, where the app may be started anew while the player chooses. The game goes on in what is [kept]. [settings] keep the sound card.
  */
 @Composable
-fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) -> Unit)?, problem: String? = null, picked: Picked? = null, kept: Kept = remember { Kept() }) {
+fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) -> Unit)?, problem: String? = null, picked: Picked? = null, kept: Kept = remember { Kept() },
+        settings: Settings = NoSettings) {
     var showing by remember { mutableStateOf(kept.session?.let(Showing::Game) ?: Showing.Nothing) }
 
     /** Whether they are the game. */
     fun open(files: Map<String, ByteArray>?, otherwise: String?): Boolean {
         showing = try {
-            if (files == null) Showing.Files(otherwise) else Showing.Game(Session(GameFiles.open(files), saves).also { kept.session = it })
+            if (files == null) Showing.Files(otherwise) else Showing.Game(Session(GameFiles.open(files), saves, kept.sound).also {
+                kept.card?.let { card -> it.card = card }
+                kept.session = it
+            })
         } catch (e: ImportException) {
             Showing.Files(e.message)
         }
@@ -63,6 +74,20 @@ fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteAr
             take(picked.files)
         } else if (kept.session == null) store.load { open(it, null) }
     }
+    LaunchedEffect(settings) {
+        if (kept.card == null) settings.load { word ->
+            // Who was faster than the file has chosen.
+            if (kept.card == null) cardOf(word).let {
+                kept.card = it
+                kept.session?.card = it
+            }
+        }
+    }
+    fun choose(card: Card) {
+        kept.card = card
+        kept.session?.card = card
+        settings.keep(card.word)
+    }
     MaterialTheme(darkColorScheme(background = Color.Black, surface = Color.Black)) {
         Surface(Modifier.fillMaxSize()) {
             when (val now = showing) {
@@ -76,7 +101,7 @@ fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteAr
                             now.session.startAnew()
                             now.session.isLibrary = false
                         }) else null,
-                    ) { now.session.isLibrary = false } else GameScreen(now.session) { now.session.isLibrary = true }
+                    ) { now.session.isLibrary = false } else GameScreen(now.session, ::choose) { now.session.isLibrary = true }
                 }
             }
         }

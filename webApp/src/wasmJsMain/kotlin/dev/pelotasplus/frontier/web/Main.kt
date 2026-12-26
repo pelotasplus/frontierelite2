@@ -11,6 +11,8 @@ import dev.pelotasplus.frontier.data.GameFiles
 import dev.pelotasplus.frontier.ui.App
 import dev.pelotasplus.frontier.ui.GameStore
 import dev.pelotasplus.frontier.ui.Kept
+import dev.pelotasplus.frontier.ui.Settings
+import dev.pelotasplus.frontier.ui.soundOutput
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.khronos.webgl.ArrayBuffer
@@ -28,7 +30,7 @@ import org.w3c.xhr.XMLHttpRequest
 import org.w3c.xhr.XMLHttpRequestResponseType
 
 /** The page's: what is drawn may be lost and made anew. */
-private val kept = Kept()
+private val kept = Kept(soundOutput())
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
@@ -37,7 +39,7 @@ fun main() {
     screen.style.height = "100%"
     document.body!!.appendChild(screen)
     var isShown by mutableStateOf(true)
-    ComposeViewport(screen) { if (isShown) App(BrowserStore, BrowserSaves, ::pickFiles, kept = kept) }
+    ComposeViewport(screen) { if (isShown) App(BrowserStore, BrowserSaves, ::pickFiles, kept = kept, settings = BrowserSettings) }
     withCanvas { canvas ->
         canvas.focus()
         // Browsers take the graphics away from tabs in the background, and Compose would stay blank for good.
@@ -71,6 +73,15 @@ private object BrowserStore : GameStore {
 
     private fun kept(onDone: (Map<String, ByteArray>?) -> Unit) = readKept("files") { onDone(it?.ifEmpty { null }) }
 }
+
+/** A page may be refused even this. */
+private object BrowserSettings : Settings {
+    override fun load(onDone: (String?) -> Unit) = onDone(stored("frontier-sound"))
+    override fun keep(card: String) = store("frontier-sound", card)
+}
+
+private fun stored(name: String): String? = js("(() => { try { return localStorage.getItem(name) } catch (e) { return null } })()")
+private fun store(name: String, value: String) { js("try { localStorage.setItem(name, value) } catch (e) { }") }
 
 /** The development server names what is in game-data/ (webpack.config.d); elsewhere this finds nothing. */
 private fun served(onDone: (Map<String, ByteArray>?) -> Unit) = fetch("game-data/files.txt") { list ->

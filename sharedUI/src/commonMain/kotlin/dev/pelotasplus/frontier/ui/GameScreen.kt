@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.pelotasplus.frontier.audio.Card
 import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.screens.Shown
 
@@ -65,7 +66,7 @@ private fun Shown.image(): ImageBitmap {
 
 /** The game itself: a pass every 40 ms, its keys and its mouse. */
 @Composable
-fun GameScreen(session: Session, onLibrary: () -> Unit) {
+fun GameScreen(session: Session, onCard: (Card) -> Unit = { session.card = it }, onLibrary: () -> Unit) {
     val focus = remember { FocusRequester() }
     var image by remember(session) { mutableStateOf(session.shown.image()) }
     // The game draws its own pointer into its picture.
@@ -97,7 +98,10 @@ fun GameScreen(session: Session, onLibrary: () -> Unit) {
     ) {
         Box(Modifier.weight(1f)) {
             Picture(session, image, isPointed) { focus.requestFocus() }
-            Row(Modifier.align(Alignment.TopEnd)) { SmallButton("Library") { toLibrary() } }
+            Row(Modifier.align(Alignment.TopEnd)) {
+                SmallButton("Sound: ${session.card.word}") { onCard(session.card.next()) }
+                SmallButton("Library") { toLibrary() }
+            }
         }
         // The picture makes room for them.
         wanted?.let { Letters(it, onLetter = session::letter) }

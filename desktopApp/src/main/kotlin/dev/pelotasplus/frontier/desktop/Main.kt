@@ -7,7 +7,10 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.pelotasplus.frontier.data.GameFiles
 import dev.pelotasplus.frontier.ui.App
+import dev.pelotasplus.frontier.ui.FileSettings
 import dev.pelotasplus.frontier.ui.GameStore
+import dev.pelotasplus.frontier.ui.Kept
+import dev.pelotasplus.frontier.ui.soundOutput
 import java.io.File
 import java.io.IOException
 
@@ -16,10 +19,13 @@ fun main(args: Array<String>) {
     System.setProperty("apple.awt.application.name", "Frontier")
     val folder = File(folderArg(args, "--data-dir", "./game-data")).absoluteFile.normalize()
     val store = FolderStore(folder)
-    val saves = SaveFolderStore(File(folderArg(args, "--save-dir", "./saves")).absoluteFile.normalize())
+    val saveFolder = File(folderArg(args, "--save-dir", "./saves")).absoluteFile.normalize()
+    val saves = SaveFolderStore(saveFolder)
+    val settings = FileSettings(saveFolder)
+    val kept = Kept(soundOutput())
     application {
         Window(::exitApplication, rememberWindowState(size = DpSize(1100.dp, 820.dp)), title = "Frontier: Elite II") {
-            App(store, saves, null, "Its files, or a zip of them, belong in $folder. Another folder: --data-dir DIR.")
+            App(store, saves, null, "Its files, or a zip of them, belong in $folder. Another folder: --data-dir DIR.", kept = kept, settings = settings)
         }
     }
 }

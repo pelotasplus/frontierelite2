@@ -68,7 +68,7 @@ class GameScreenTest {
         val colours = session.shown.palette.argb()
         for (y in 5..<seen.height step 37) for (x in 5..<seen.width step 41) {
             // The buttons stand over the upper right corner.
-            if (y < 60 && x > seen.width - 220) continue
+            if (y < 60 && x > seen.width - 300) continue
             val wanted = stage.place(x, y)?.let { (a, b) -> colours[session.shown.pixels[320 * b + a].toInt() and 0xFF] } ?: (0xFF shl 24)
             assertEquals(wanted.toUInt().toString(16), seen.getRGB(x, y).toUInt().toString(16), "$x, $y of ${seen.width} by ${seen.height}")
         }

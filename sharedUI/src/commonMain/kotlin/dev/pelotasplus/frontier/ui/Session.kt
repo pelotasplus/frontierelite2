@@ -3,12 +3,15 @@ package dev.pelotasplus.frontier.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.pelotasplus.frontier.audio.Card
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.draw.view.Opening as Story
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.game.FlightScreen
 import dev.pelotasplus.frontier.game.Lasting
+import dev.pelotasplus.frontier.game.OpeningBoard
+import dev.pelotasplus.frontier.game.SoundBox
 import dev.pelotasplus.frontier.rules.files.Health
 import dev.pelotasplus.frontier.screens.Input
 import dev.pelotasplus.frontier.screens.Next
@@ -19,7 +22,7 @@ import dev.pelotasplus.frontier.screens.StartScreen
  * One game from the files on: which screen is there, and what the player did since its last pass. It is the page's or the
  * window's, not the composition's: that may be thrown away and made anew in the middle of a flight.
  */
-class Session(private val program: Program, store: SaveStore) {
+class Session(private val program: Program, store: SaveStore, private val sound: SoundOutput = NoOutput) {
     sealed interface Now
     class Opening internal constructor(internal val screen: StartScreen) : Now
     class Flight internal constructor(val start: Int, internal val screen: FlightScreen) : Now
@@ -33,6 +36,18 @@ class Session(private val program: Program, store: SaveStore) {
 
     /** What goes from one game to the next. */
     private val lasting = Lasting(saves.folder)
+
+    private val box = SoundBox(program)
+    private var chosen by mutableStateOf(box.card)
+
+    /** What the player hears it with. Each choice asks for the device again. */
+    internal var card: Card
+        get() = chosen
+        set(value) {
+            chosen = value
+            box.card = value
+            sound.tryAgain()
+        }
 
     /** Made when it is first asked for. */
     val library by lazy { Library(program) }
@@ -75,7 +90,11 @@ class Session(private val program: Program, store: SaveStore) {
     }
 
     /** A new one each time: nothing of the last run is left. */
-    private fun opening() = Opening(StartScreen(program, scenery, story))
+    private fun opening(): Opening {
+        val board = OpeningBoard(program, lasting)
+        val slots = box.plays(board)
+        return Opening(StartScreen(program, scenery, story, slots, board.isEndless, board.dice))
+    }
 
     /** Ends the flight, if there is one. */
     fun startAnew() {
@@ -148,6 +167,12 @@ class Session(private val program: Program, store: SaveStore) {
     }
 
     fun pass() {
+        step()
+        // Once, also when a new screen had its first pass within this one.
+        sound.post(box.pass(TICKS))
+    }
+
+    private fun step() {
         var next = pass(input())
         if (next is Next.Start) {
             waiting = next.takeIf { it.how >= FROM_A_FILE && !saves.isLoaded }
@@ -159,7 +184,7 @@ class Session(private val program: Program, store: SaveStore) {
         now = when (val next = next) {
             Next.Stay -> return
             Next.Leave -> opening()
-            is Next.Start -> Flight((next.how shr 8) + 1, FlightScreen(program, scenery, next.how, lasting))
+            is Next.Start -> Flight((next.how shr 8) + 1, FlightScreen(program, scenery, next.how, lasting, box))
         }
         // The new screen has its first picture before anything is shown of it.
         pass(Input(place = place))

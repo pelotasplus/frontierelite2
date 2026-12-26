@@ -17,8 +17,10 @@ import androidx.compose.runtime.setValue
 import dev.pelotasplus.frontier.data.GameFiles
 import dev.pelotasplus.frontier.ui.App
 import dev.pelotasplus.frontier.ui.GameStore
+import dev.pelotasplus.frontier.ui.FileSettings
 import dev.pelotasplus.frontier.ui.Kept
 import dev.pelotasplus.frontier.ui.Picked
+import dev.pelotasplus.frontier.ui.soundOutput
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -29,7 +31,7 @@ import kotlin.concurrent.thread
 private var picked by mutableStateOf<Picked?>(null)
 
 /** The game goes on in the next activity. */
-private val kept = Kept()
+private val kept = Kept(soundOutput())
 
 /** Files may come from far away, so [work] is done aside and [onDone] called on the main thread. */
 internal fun <T> aside(work: () -> T, onDone: (T) -> Unit) {
@@ -55,7 +57,17 @@ class MainActivity : ComponentActivity() {
         AppSaves.folder = File(filesDir, "saves")
         AppSaves.askFor = { savePicker.launch(arrayOf("*/*")) }
         AppSaves.askWhere = saveMaker::launch
-        setContent { App(store, AppSaves, { picker.launch(arrayOf("*/*")) }, picked = picked, kept = kept) }
+        setContent { App(store, AppSaves, { picker.launch(arrayOf("*/*")) }, picked = picked, kept = kept, settings = FileSettings(filesDir)) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        kept.isResting = false
+    }
+
+    override fun onStop() {
+        kept.isResting = true
+        super.onStop()
     }
 }
 
