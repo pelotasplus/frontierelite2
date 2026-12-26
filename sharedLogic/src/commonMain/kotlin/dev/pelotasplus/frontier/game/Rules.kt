@@ -70,10 +70,11 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     private val counter = Counter(state)
     private val policeman = PoliceDesk(counter, trade)
     val radio = Radio(counter, trade, orders)
-    val status = StatusBook(state, cargo, machines, ranks) { turner.to(it) }
+    val status = StatusBook(state, cargo, machines, ranks, crew) { turner.to(it) }
     val desk = Desk(
         counter,
-        Trading(counter, trade, ports, policeman).talks + YardTalk(counter, trade, yard).talks + Board(counter, trade).talks + policeman.talks + radio.talks +
+        Trading(counter, trade, ports, policeman).talks + YardTalk(counter, trade, yard).talks + Board(counter, trade).talks + Passages(counter, trade, roster).talks +
+            Hiring(counter, crew).talks + Searches(counter, trade, roster, ports).talks + policeman.talks + radio.talks +
             (Desk.LAUNCH to Talk { _, _, _ -> if (orders.mayStart()) counter.isOver = true }),
         says = {
             messages.put()

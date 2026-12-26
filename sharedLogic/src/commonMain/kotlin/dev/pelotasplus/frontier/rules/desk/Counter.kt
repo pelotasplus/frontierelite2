@@ -3,6 +3,7 @@ package dev.pelotasplus.frontier.rules.desk
 import dev.pelotasplus.frontier.draw.view.World
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.trade.Boards
 import dev.pelotasplus.frontier.texts.Argument
 import dev.pelotasplus.frontier.texts.Values
 
@@ -26,12 +27,18 @@ class Counter(val state: State) {
     fun seed(turns: Int) = here.i32(0x76).rotateLeft(turns)
 
     /** el2m12:0fc5: a line below the page. A number that points to a name stands for it. */
-    fun tell(text: Int, a: Int? = null, b: Int? = null, c: Int? = null, d: Int? = null, e: Int? = null) {
-        state.said.addLast(Said(text, true, Values(a, b, c, d?.let(state::argument), e?.let(::Argument))))
+    fun tell(text: Int, a: Int? = null, b: Int? = null, c: Int? = null, d: Int? = null, e: Argument? = null) {
+        state.said.addLast(Said(text, true, Values(a, b, c, d?.let(state::argument), e)))
     }
 
     /** el2m12:42c9: what we said, and the reply. */
-    fun answer(row: Row, reply: Int, c: Int = row.c) = tell(ANSWER, row.a, row.text, c, row.who, reply)
+    fun answer(row: Row, reply: Int, a: Int = row.a, c: Int = row.c, d: Int = row.who) = tell(ANSWER, a, row.text, c, d, Argument(reply))
+
+    /** The lower half of a value of the talk; the original leaves the upper one as it was. */
+    internal fun keep(k: Int, value: Int) { words.talk[k] = words.talk[k] and 0xFFFF.inv() or (value and 0xFFFF) }
+
+    /** el2m12:445b: an advertisement that was answered; its place stays empty and is still counted. */
+    fun gone(line: Int) = port.put16((words.port + Boards.LIST + Boards.SIZE * line and 0xFFFF) - words.port, 0)
 
     fun show(seed: Int, kind: Int, title: Int? = null, wait: Int = LONG_WAIT) {
         words.face = seed

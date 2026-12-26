@@ -3,6 +3,7 @@ package dev.pelotasplus.frontier.rules.desk
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.Hold
 import dev.pelotasplus.frontier.rules.State
+import dev.pelotasplus.frontier.rules.careers.Crew
 import dev.pelotasplus.frontier.rules.careers.Ranks
 import dev.pelotasplus.frontier.rules.drive
 import dev.pelotasplus.frontier.rules.own.Cargo
@@ -10,9 +11,13 @@ import dev.pelotasplus.frontier.rules.trade.Machines
 
 /** The pages about ourselves (el2m14, F3): which one is open, and what its rows do. [screen] opens a module. */
 class StatusBook(
-    private val state: State, private val cargo: Cargo, private val machines: Machines, private val ranks: Ranks, private val screen: (Int) -> Unit,
+    private val state: State, private val cargo: Cargo, private val machines: Machines, private val ranks: Ranks, private val crew: Crew, private val screen: (Int) -> Unit,
 ) {
     private val words = state.status
+
+    /** The open page is to be painted anew; nobody else hears of it (el2m14:1a34). */
+    var changed: () -> Unit = {}
+
     val isOpen get() = words.isOpen
     val page get() = words.page
 
@@ -53,8 +58,10 @@ class StatusBook(
         val page = words.page
         var isTaken = true
         when {
-            // UNTIL STEP 6: a hand is sent away.
-            page == THE_CREW && code in FIRST_ROW..<FIRST_ROW + HANDS -> Unit
+            page == THE_CREW && code in FIRST_ROW..<FIRST_ROW + HANDS -> if (code - FIRST_ROW < s16(state.cockpit.hands)) {
+                if (crew.dismiss(code - FIRST_ROW)) changed()
+                return true
+            }
             // UNTIL STEP 6: a machine becomes the target.
             page == MACHINES && code in FIRST_ROW..<FIRST_ROW + Machines.MOST -> Unit
             page != THE_CREW && page != MACHINES && code in FIRST_ROW..<FIRST_ROW + GOODS_SEEN ->

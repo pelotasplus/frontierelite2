@@ -22,13 +22,17 @@ class Crew(private val state: State) {
         cockpit.hands++
     }
 
-    /** el2m14:197d: only where one can walk away. */
-    fun dismiss(n: Int) {
-        if (state.world.state != Doing.BERTHED && state.world.state != Doing.IN_BERTH) return state.say(NOT_HERE)
+    /** el2m14:197d: only where one can walk away. Is he gone? */
+    fun dismiss(n: Int): Boolean {
+        if (state.world.state != Doing.BERTHED && state.world.state != Doing.IN_BERTH) {
+            state.say(NOT_HERE)
+            return false
+        }
         val who = words.hand(n).i32(0)
         state.say(GOES, values = Values(c = who), sender = state.names.of(Roster.A_PERSON, who))
         words.dropHand(n, count)
         cockpit.hands--
+        return true
     }
 
     /**

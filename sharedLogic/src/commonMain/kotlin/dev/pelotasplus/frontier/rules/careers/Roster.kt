@@ -142,15 +142,16 @@ class Roster(private val state: State, private val traffic: Traffic, private val
         const val A_PARCEL = 0x1C
         /** The upper half of the kind, and its bits. */
         const val MARKS = 3
-        const val MILITARY = 0x20
+        private const val MILITARY = 0x20
         const val REMINDED = 0x80
+        const val FOR_THE_FORCES = 0x2000
         const val FOR_THE_EMPIRE = 0x4000
+        const val CANNOT_PAY = 0x12
 
         /** The list has changed. */
         internal const val CHANGED = 0x19
         internal const val A_PERSON = 3
 
-        private const val CANNOT_PAY = 0x12
         private const val BEST_NAME = 5
         private const val DANGERS = 0x1103
         private val HUNTERS = mapOf(0x18C5 to listOf(1), 0x18E4 to listOf(3, 3), 0x18FF to listOf(2, 2, 2), 0x192D to listOf(4))

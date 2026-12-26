@@ -67,6 +67,7 @@ internal class Pages(private val rules: Rules) : Screens {
         rules.orders.opensView = ::view
         rules.filing.view = ::view
         rules.events.changes = status::again
+        rules.status.changed = status::again
     }
 
     // ---------------------------------------------------------------- keys

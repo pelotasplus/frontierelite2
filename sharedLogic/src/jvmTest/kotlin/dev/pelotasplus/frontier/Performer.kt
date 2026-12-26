@@ -71,6 +71,9 @@ class Performer {
         if (found.isEmpty()) null else "$call: ${found.take(6).joinToString("; ")}"
     }
 
+    /** The texts of all rows that the last visit chose. */
+    val chosen = HashSet<Int>()
+
     /** A visit to a port, or a talk by radio: what was chosen, what was said to it, and whether the game was over. */
     private fun visit(isByRadio: Boolean, asked: IntArray, steps: List<*>): Any {
         val told = ArrayList<Any>()
@@ -80,6 +83,7 @@ class Performer {
             state.said.clear()
             state.said.addAll(others)
         }
+        chosen.clear()
         state.law.question = Question(asked[0], asked[1], asked[2])
         rules.desk.isOver = false
         if (isByRadio) rules.radio.open() else rules.desk.open()
@@ -88,6 +92,7 @@ class Performer {
             val how = (step as List<*>)[0]
             val what = step.drop(1).map { (it as Long).toInt() }
             val text = if (how == "choose") rules.desk.rows[what[0]].text else 0
+            chosen += if (how == "key") rules.desk.rows.at(state.desk.first + (what[0] and 0x0F))?.text ?: 0 else text
             when (how) {
                 "choose" -> rules.desk.choose(what[0], what[1], what[2])
                 "turn" -> rules.desk.turn(what[0])

@@ -35,16 +35,20 @@ class Rows(private val state: State) {
 
     val all: List<Row> get() = (0..<MOST).takeWhile { longs[LONGS * it] != 0 }.map { this[it] }
 
+    /** Where in the data segment a row begins. */
+    internal fun place(n: Int) = FIRST + 4 * LONGS * n
+
     /** The number at place [k] of a row goes up. */
     internal fun more(n: Int, k: Int, by: Int) { longs[LONGS * n + k] += by }
 
     private fun text(n: Int, value: Int) { longs[LONGS * n] = value }
 
     /** The row behind the last has only a place for its text: there the time of the message begins. */
-    private val longs = Fields(state.world.data).longs(0x46CF, LONGS * MOST + 1)
+    private val longs = Fields(state.world.data).longs(FIRST, LONGS * MOST + 1)
 
     companion object {
         const val MOST = 45
+        private const val FIRST = 0x46CF
         private const val LONGS = 6
         internal const val A = 1
         internal const val B = 2

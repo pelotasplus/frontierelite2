@@ -4,8 +4,8 @@ import dev.pelotasplus.frontier.rules.trade.Boards
 import dev.pelotasplus.frontier.rules.trade.Trade
 
 /**
- * The bulletin board (el2m12:26c0), and who asks for a gift. UNTIL STEP 6: passengers, crew, missing persons, killings and the forces
- * are listed; to choose one does nothing.
+ * The bulletin board (el2m12:26c0), and who asks for a gift. UNTIL STEP 6: killings and the forces are listed; to choose one does
+ * nothing.
  */
 internal class Board(private val counter: Counter, private val trade: Trade) {
     private val state = counter.state
@@ -32,7 +32,7 @@ internal class Board(private val counter: Counter, private val trade: Trade) {
 
     /** el2m12:2797. */
     private fun gifts(row: Row, isSecond: Boolean, n: Int) {
-        words.talk[0] = 2 * (row.text - 0x9800)
+        counter.keep(0, 2 * (row.text - 0x9800))
         for ((k, value) in intArrayOf(row.a, row.b, row.c, row.d, 0, row.who).withIndex()) words.talk[1 + k] = value
         rows.clear()
         counter.show(row.who, 0, Trading.TALK_TITLE)
