@@ -28,6 +28,7 @@ internal class ThreadOutput(private val open: () -> Line?) : SoundOutput {
     private val queue = ArrayDeque<Played>()
     private var isRunning = false
     private var isClosed = false
+    private var worker: Thread? = null
 
     /** For the tests. */
     internal val waiting get() = lock.withLock { queue.size }
@@ -49,13 +50,16 @@ internal class ThreadOutput(private val open: () -> Line?) : SoundOutput {
     override fun tryAgain() = lock.withLock {
         if (isRunning || isClosed) return
         isRunning = true
-        thread(name = "sound", isDaemon = true) { run() }
-        Unit
+        worker = thread(name = "sound", isDaemon = true) { run() }
     }
 
-    override fun close() = lock.withLock {
-        isClosed = true
-        wake.signal()
+    /** The device is given back when this is over, unless it hangs. */
+    override fun close() {
+        lock.withLock {
+            isClosed = true
+            wake.signal()
+            worker
+        }?.join(LAST_WAIT)
     }
 
     private fun run() {
@@ -91,7 +95,10 @@ internal class ThreadOutput(private val open: () -> Line?) : SoundOutput {
             }
             if (rests) {
                 line.rest()
-                lock.withLock { while (isResting && !isClosed) wake.await() }
+                lock.withLock {
+                    while (isResting && !isClosed) wake.await()
+                    if (isClosed) return
+                }
                 line.goOn()
                 continue
             }
@@ -116,5 +123,7 @@ internal class ThreadOutput(private val open: () -> Line?) : SoundOutput {
     private companion object {
         const val FADES = 20
         const val MOST_WAIT = 500_000_000L
+        /** In milliseconds. */
+        const val LAST_WAIT = 300L
     }
 }

@@ -64,6 +64,29 @@ class RendererTest {
         assertTrue(voice.writes.zipWithNext().all { (a, b) -> b.first - a.first >= 2 }, "The card needs two samples for each.")
     }
 
+    /** It has to catch up just after a write. */
+    @Test fun twoSamplesARegisterInAHurry() {
+        val voice = Told()
+        val renderer = Renderer(Opl2.RATE) { voice }
+        renderer.post(played(16, 5))
+        renderer.next()
+        assertEquals(listOf(0), voice.writes.map { it.first })
+        renderer.post(played(60, 1))
+        renderer.run(200)
+        assertEquals(List(number) { it }, voice.writes.map { it.second })
+        assertTrue(voice.writes.zipWithNext().all { (a, b) -> b.first - a.first >= 2 }, "${voice.writes.take(4)}")
+    }
+
+    /** The same when the write before was the last of its tick. */
+    @Test fun theLastWriteOfATickInAHurry() {
+        val voice = Told()
+        val renderer = Renderer(Opl2.RATE) { voice }
+        renderer.post(played(16, 1))
+        renderer.next()
+        renderer.post(played(60, 1))
+        assertTrue(voice.writes.zipWithNext().all { (a, b) -> b.first - a.first >= 2 }, "${voice.writes.take(4)}")
+    }
+
     /** What came too late is not heard: ten seconds at once leave no more than a start. */
     @Test fun aLongPauseIsCaughtUp() {
         val renderer = Renderer(Opl2.RATE) { Told { LOUD } }

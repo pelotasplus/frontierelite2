@@ -60,6 +60,17 @@ class SoundBoxTest {
         assertEquals(3, game.tune)
     }
 
+    /** Without a card nobody writes the word for the tune: what the game or a save has there stays, and goes into no other game. */
+    @Test fun withoutACardTheWordIsLeftAlone() {
+        for (isFresh in listOf(true, false)) {
+            box.card = Card.NONE
+            if (!isFresh) box.plays(Told().apply { tune = 4 })
+            val next = Told().apply { tune = 0 }
+            box.plays(next)
+            assertEquals(0, next.tune, "$isFresh")
+        }
+    }
+
     @Test fun theDiceOfATune() {
         val game = Told { 1 }
         val slots = box.plays(game)

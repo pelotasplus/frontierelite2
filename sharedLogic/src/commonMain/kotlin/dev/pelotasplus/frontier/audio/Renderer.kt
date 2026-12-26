@@ -117,6 +117,8 @@ class Renderer internal constructor(rate: Int, private val voiceOf: (Card) -> Vo
     }
 
     private fun finish() {
+        // The last write was one sample ago.
+        if (gone and 1 == 1) voice?.next()
         while (written < now.size) {
             write(now[written++])
             repeat(2) { voice?.next() }

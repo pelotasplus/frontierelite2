@@ -58,9 +58,9 @@ class SoundBox(private val program: Program) : Sound {
         override fun endEffects() = now.endEffects()
     }
 
-    /** From now on this [game] is heard. The tune that plays goes on in it. */
+    /** From now on this [game] is heard. The tune that plays goes on in it; without a card nobody ever writes that word. */
     override fun plays(game: Switchboard): Slots {
-        game.tune = board.tune
+        if (card != Card.NONE) game.tune = board.tune
         this.game = game
         return slots
     }

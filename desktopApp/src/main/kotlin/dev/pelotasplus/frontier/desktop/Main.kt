@@ -10,6 +10,7 @@ import dev.pelotasplus.frontier.ui.App
 import dev.pelotasplus.frontier.ui.FileSettings
 import dev.pelotasplus.frontier.ui.GameStore
 import dev.pelotasplus.frontier.ui.Kept
+import dev.pelotasplus.frontier.ui.SoundOutput
 import dev.pelotasplus.frontier.ui.soundOutput
 import java.io.File
 import java.io.IOException
@@ -22,13 +23,18 @@ fun main(args: Array<String>) {
     val saveFolder = File(folderArg(args, "--save-dir", "./saves")).absoluteFile.normalize()
     val saves = SaveFolderStore(saveFolder)
     val settings = FileSettings(saveFolder)
-    val kept = Kept(soundOutput())
+    val sound = soundOutput()
+    val kept = Kept(sound)
+    closesAtTheEnd(sound)
     application {
         Window(::exitApplication, rememberWindowState(size = DpSize(1100.dp, 820.dp)), title = "Frontier: Elite II") {
             App(store, saves, null, "Its files, or a zip of them, belong in $folder. Another folder: --data-dir DIR.", kept = kept, settings = settings)
         }
     }
 }
+
+/** Gives the device back, however the program ends. */
+internal fun closesAtTheEnd(sound: SoundOutput, add: (Thread) -> Unit = Runtime.getRuntime()::addShutdownHook) = add(Thread(sound::close))
 
 /** The folder of an [option], as `--data-dir PATH` or `--data-dir=PATH`. */
 internal fun folderArg(args: Array<String>, option: String, otherwise: String): String {

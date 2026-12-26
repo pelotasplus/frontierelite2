@@ -14,13 +14,14 @@ class LineTest {
         val written = AtomicInteger()
         @Volatile var isClosed = false
         @Volatile var isStopped = false
+        @Volatile var starts = 0
         val line = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SourceDataLine::class.java)) { _, method, args ->
             when (method.name) {
                 "available" -> { Thread.sleep(1); room() }
                 "write" -> took(args[2] as Int).also(written::addAndGet)
                 "close" -> { isClosed = true; null }
                 "stop" -> { isStopped = true; null }
-                "start" -> { isStopped = false; null }
+                "start" -> { isStopped = false; starts++; null }
                 else -> null
             }
         } as SourceDataLine
@@ -123,7 +124,19 @@ class LineTest {
         out.isResting = false
         until("sound again") { !machine.isStopped && machine.written.get() > written }
         out.isResting = true
+        until("the rest again") { machine.isStopped }
+        val starts = machine.starts
         out.close()
-        until("the end") { machine.isClosed }
+        assertTrue(machine.isClosed, "It is closed when close() is over.")
+        assertEquals(starts, machine.starts, "It is not started for its end.")
+    }
+
+    /** One that hangs keeps nobody from leaving. */
+    @Test fun aLineThatHangs() {
+        val out = ThreadOutput { DesktopLine(Machine(room = { Thread.sleep(5000); 0 }).line) }
+        Thread.sleep(50)
+        val since = System.nanoTime()
+        out.close()
+        assertTrue(System.nanoTime() - since < 1_000_000_000L)
     }
 }
