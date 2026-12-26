@@ -2,7 +2,7 @@ package dev.pelotasplus.frontier.audio
 
 import dev.pelotasplus.frontier.data.Program
 
-/** el2spk: the PC's own loudspeaker. One voice, thirteen effects, no tune and no engine. */
+/** el2spk: the PC's own loudspeaker. One voice, fourteen effects, no tune and no engine. */
 class Speaker(program: Program, game: Switchboard) : Driver(program["el2spk"], game) {
     private var seed by memory.word(0x19E)
     private var flags by memory.byte(0x1A0)

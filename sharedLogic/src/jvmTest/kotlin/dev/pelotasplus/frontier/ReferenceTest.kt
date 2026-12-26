@@ -79,7 +79,7 @@ class ReferenceTest {
     }
 
     @Test fun everySoundIsRead() {
-        val sets = mapOf("speaker" to 410, "adlib" to 504, "asked" to 1986, "clicks" to 12, "played" to 8, "chip" to 44)
+        val sets = mapOf("speaker" to 410, "adlib" to 504, "asked" to 1986, "clicks" to 12, "played" to 8, "chip" to 44, "heard" to 251)
         for ((set, many) in sets) assertEquals(many, Reference.stream(set, "step7").count(), set)
     }
 

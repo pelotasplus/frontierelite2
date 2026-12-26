@@ -217,7 +217,7 @@ class Hyperspace(
         ship.turning = 0
         state.add(0x0A, ship, CLOUD)?.let { leavesCloud(ship, it) }
         val permit = PERMITS[here.star]
-        if (permit != null && state.career.permits ushr permit and 1 == 0) return state.offences(NO_PERMIT, null)
+        if (permit != null && state.career.permits ushr permit and 1 == 0) state.offences(NO_PERMIT, null)
         if (state.preferences.hasMusic && state.preferences.hasMusicAfterJumps) state.sounds.tune(Tune.ANY_OF_SIX)
     }
 

@@ -62,7 +62,15 @@ class Flown(private val course: Course, private val draws: Boolean = false, priv
 
     private fun differences(next: ByteArray, open: List<IntRange>): List<String> {
         rules.messages.put()
-        return Performer.differences(state.snapshot(), next, scratch + timer + words + silent + open)
+        val found = Performer.differences(state.snapshot(), next, scratch + timer + words + silent + open)
+        return if (sounds == null) found else found.filterNot(::isTheEngineHeard)
+    }
+
+    /** Bit 7 of DS:2056 tells that the engine is heard; the recordings of the state have none. */
+    private fun isTheEngineHeard(said: String): Boolean {
+        if (!said.startsWith("DS:2056: ")) return false
+        val (ours, theirs) = said.substringAfter(": ").split(", not ").map { it.toInt(16) }
+        return ours xor theirs == 0x80
     }
 
     private fun drawn() {

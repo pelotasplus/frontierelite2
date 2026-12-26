@@ -5,6 +5,7 @@ import dev.pelotasplus.frontier.game.Rules
 import dev.pelotasplus.frontier.game.Screens
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Which sound the game asks for, and when: the recorded flights, jumps, fights and careers once more. */
@@ -29,7 +30,6 @@ class HeardTest {
             return out
         }
 
-        val models get() = all.sumOf { (_, calls) -> calls.count { it[4].text == MODEL } }
     }
 
     private val scenes = Reference.head("heard", "step7").list("cases").map { Scene(it.obj) }
@@ -55,8 +55,8 @@ class HeardTest {
                 }
                 // The pass in which the game ends has its moments elsewhere, so it counts as one.
                 val wanted = scene.moments(draws).let { if (course.end == null) it else it.take(heard.moments.size - 1).plusElement(it.drop(heard.moments.size - 1).flatten()) }
-                // The recording may stop in the middle of a pass.
-                val most = if (wanted.size - heard.moments.size in 0..2) heard.moments.size else maxOf(heard.moments.size, wanted.size)
+                // The recording may go on for a pass at most.
+                val most = if (wanted.size - heard.moments.size in 0..3) heard.moments.size else maxOf(heard.moments.size, wanted.size)
                 val n = (0 until most).firstOrNull { heard.moments.getOrNull(it) != wanted.getOrNull(it) } ?: continue
                 wrong += "${scene.name}, pass ${n / 3}, part ${n % 3} of ${heard.moments.size} and ${wanted.size}: ${heard.moments.getOrNull(n)}, not ${wanted.getOrNull(n)}"
             }
@@ -65,10 +65,10 @@ class HeardTest {
         return played
     }
 
-    @Test fun everyCareer() { all("career", screens = ::Pages) }
-    @Test fun everyFlight() { all("fly", draws = true) }
-    @Test fun everyJump() { all("jump", draws = true) }
-    @Test fun everyFight() { all("fight", draws = true) }
+    @Test fun everyCareer() = assertEquals(168, all("career", screens = ::Pages))
+    @Test fun everyFlight() = assertEquals(15, all("fly", draws = true))
+    @Test fun everyJump() = assertEquals(16, all("jump", draws = true))
+    @Test fun everyFight() = assertEquals(52, all("fight", draws = true))
 
     private companion object {
         val STEPS = listOf("step3", "step4", "step5", "step6")

@@ -158,7 +158,8 @@ class Damage(private val state: State, private val loose: Loose, private val end
 
     /**
      * The cloud in the place of a ship or a missile, if there is room. ORIGINAL BUG, main:1be2: the size was to go by the mass of the ship, but the model asked is that of the cloud itself, which
-     * has no flight data; so all are as large as the ship was drawn.
+     * has no flight data; so all are as large as the ship was drawn,
+     * and the great sound for a heavy one (main:1c0c) is never asked for.
      */
     internal fun explosion(ship: SpaceObject): SpaceObject? {
         val cloud = state.add(BURST_FLAGS, ship, CLOUD) ?: return null
