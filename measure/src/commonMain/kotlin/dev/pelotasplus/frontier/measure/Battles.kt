@@ -9,7 +9,7 @@ import dev.pelotasplus.frontier.rules.Doing
 import dev.pelotasplus.frontier.screens.Key
 
 /** Fights: ships that shoot at us, many of them with missiles, the bomb, a wreck close by, and the police. */
-internal class Battles(program: Program, scenery: Scenery) : Played(program, scenery) {
+internal class Battles(program: Program, scenery: Scenery, private val ear: Ear? = null) : Played(program, scenery, ear) {
     /** The ships of this fight; others may hunt us as well. */
     private var ours = emptyList<SpaceObject>()
 
@@ -40,6 +40,14 @@ internal class Battles(program: Program, scenery: Scenery) : Played(program, sce
         check(state.things.any { it.flag != 0 && it.of(ORDER) == A_CLOUD }) { "no wreck" }
         fought("a wreck close by")
         policeOverTown()
+    }
+
+    /** Five ships that shoot, and a tune. */
+    fun withMusic(tune: Int) {
+        fight(ships = 5)
+        checkNotNull(ear).box.slots.tune(tune)
+        fought("five hunters with tune $tune")
+        check(state.files.tune == tune && ear.sum != 0f) { "it was silent" }
     }
 
     /** The first shot of the day before a town, and whom it sends. */

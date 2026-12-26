@@ -30,6 +30,7 @@ fun measure(pack: ByteArray) {
     val hasDesks = files.remove("desks") != null
     val hasBattles = files.remove("battles") != null
     val hasCareers = files.remove("careers") != null
+    val hasSounds = files.remove("sounds") != null
     val views = readViews(Bytes(files.remove("views")!!))
     val program = GameFiles.open(files)
     val scenery = Scenery(program)
@@ -50,6 +51,7 @@ fun measure(pack: ByteArray) {
         }
     }
     for (picture in pictures) picture.draw(picture.world())
+    val medians = HashMap<Picture, Long>()
     for (picture in pictures) {
         val took = LongArray(PASSES) {
             val world = picture.world()
@@ -58,12 +60,17 @@ fun measure(pack: ByteArray) {
             from.elapsedNow().inWholeMicroseconds
         }
         took.sort()
+        medians[picture] = took[PASSES / 2]
         println("${picture.name} median ${took[PASSES / 2]} us slowest ${took.last()} us")
     }
     if (isPlayed) Flights(program, scenery).measure()
     if (hasDesks) Desks(program, scenery).measure()
     if (hasBattles) Battles(program, scenery).measure()
     if (hasCareers) Careers(program, scenery).measure()
+    if (hasSounds) {
+        fun slowest(kind: String) = pictures.filter { it.name.startsWith(kind) }.maxBy(medians::getValue).let { picture -> { picture.draw(picture.world()) } }
+        Sounds(program, scenery, slowest("view"), slowest("scene")).measure()
+    }
     if (kept == Int.MIN_VALUE) println("nothing was done")
     println("measured")
 }

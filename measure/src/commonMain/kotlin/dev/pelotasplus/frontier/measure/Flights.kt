@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.measure
 
+import dev.pelotasplus.frontier.audio.Silent
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.game.FlightScreen
@@ -11,16 +12,21 @@ import dev.pelotasplus.frontier.screens.Key
 import kotlin.time.TimeSource
 
 /** A game that is played by keys, and how long its whole passes take: the rules, the picture, the panel and the palette. */
-internal abstract class Played(private val program: Program, private val scenery: Scenery) {
+internal abstract class Played(private val program: Program, private val scenery: Scenery, private val ear: Ear? = null) {
     protected val disk = SaveFolder()
     private val lasting = Lasting(disk)
     protected lateinit var screen: FlightScreen
         private set
     protected val state get() = screen.game.state
 
-    protected fun start(how: Int) { screen = FlightScreen(program, scenery, how, lasting) }
-    protected fun go(passes: Int = 1, vararg held: Int) = repeat(passes) { screen.pass(Input(held = held.toSet()), TICKS) }
-    protected fun press(vararg keys: Int) = keys.forEach { screen.pass(Input(keys = listOf(it)), TICKS) }
+    private fun pass(input: Input) {
+        screen.pass(input, TICKS)
+        ear?.hear()
+    }
+
+    protected fun start(how: Int) { screen = FlightScreen(program, scenery, how, lasting, ear?.box ?: Silent) }
+    protected fun go(passes: Int = 1, vararg held: Int) = repeat(passes) { pass(Input(held = held.toSet())) }
+    protected fun press(vararg keys: Int) = keys.forEach { pass(Input(keys = listOf(it))) }
 
     protected fun until(what: String, isDone: () -> Boolean) {
         repeat(MOST) { if (isDone()) return else go() }
@@ -29,7 +35,7 @@ internal abstract class Played(private val program: Program, private val scenery
 
     protected fun timed(vararg keys: Int): Long {
         val from = TimeSource.Monotonic.markNow()
-        screen.pass(Input(keys = keys.toList()), TICKS)
+        pass(Input(keys = keys.toList()))
         return from.elapsedNow().inWholeMicroseconds
     }
 

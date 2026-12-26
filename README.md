@@ -7,7 +7,8 @@ Kotlin from a complete description of the DOS version, and checked against what 
 look at all the maps and jump to other stars; crash, and you see the stone the makers drew. You can trade, buy fittings,
 repairs and other ships, read the bulletin board, talk by radio, pay the police, and save: games go to the DOS version and
 back. Pirates attack, you shoot back with guns and missiles, and the police come after who breaks the law. You can carry
-passengers and parcels, hire a crew, work for the forces of both great powers and dig with machines. There is no sound yet. Behind the game is a library with its 225 pictures, its texts in its
+passengers and parcels, hire a crew, work for the forces of both great powers and dig with machines. It sounds as it did on an AdLib card or on the
+speaker of a PC, with all its music. Behind the game is a library with its 225 pictures, its texts in its
 own font, every star system of its galaxy with all bodies, and your saved games.
 
 ## Getting the game data
@@ -132,6 +133,19 @@ the first one agrees, and *Hang up* ends it. All that you agreed to is on the pa
 - *Mining.* An MB4 from the shipyard weighs 30 tonnes. Land away from ports, `D` sets it down, and it says what is in the ground. It digs a tonne a week
   and holds ten. Come back, land beside it (a click on its row makes it the target), `D` empties it into the hold, and once more takes it in.
 
+### Sound
+
+The app runs the game's own sound programs and plays them on an AdLib card or a PC speaker written in Kotlin. The button `Sound:` above the
+game goes round *AdLib*, *Speaker* and *Off*, and the app remembers it. The speaker has effects only, as in the original: no music, no engine.
+The Roland of the original is not offered: it was a device of its own, with sounds that are not in the game.
+
+What is heard is chosen in the preferences (`Esc` twice): effects, the beeps of the keys, music at all, after a jump, for docking and in fights,
+which of the tunes, and *always*, which plays one after the other.
+
+- **A browser is silent until the first click or key** in the page: that is its rule, not ours.
+- The library, a hidden page and an app in the background are silent, and the game stands still.
+- A computer without a sound device plays the game all the same, silent.
+
 ### Saved games
 
 They are files of the original's own format, `NAME._01` and so on, 3 to 21 KB in our tests.
@@ -154,10 +168,11 @@ A game can be saved in the middle of a fight, and while those who arrived are st
   `data`, `numbers`, `audio`, `texts`, `galaxy`, `draw`, `rules`, `screens`, `game`. In `draw`: `paint` fills shapes, `model` turns a 3D
   model into shapes, `view` puts the things of a scene before the camera. In `rules`: `flight` moves things, `ships` lets others
   think, `trade` keeps the markets, `own` is the player's ship, `travel` jumps and fills a system, `careers` keeps what was agreed: clients, contracts, crew, machines and ranks, `desk` talks at the desk, by radio and
-  about you, `files` keeps the preferences and saved games. `game` puts them into passes
+  about you, `files` keeps the preferences and saved games. `game` puts them into passes.
+  `audio` has the two sound programs, the chip of the AdLib card and the speaker, and makes samples of what they write; the rules only ask for a sound by its number
 - `sharedUI` — the Compose screens
 - `desktopApp`, `webApp`, `androidApp` — start-up, and finding and keeping the player's files
-- `measure` — how long pictures take on the desktop and in a browser; part of no other module
+- `measure` — how long pictures and their sound take on the desktop and in a browser; part of no other module
 
 ### Tests
 
@@ -210,6 +225,8 @@ never seen by anybody (`Gravestone.kt`).
 
 - **[Spice86](https://github.com/OpenRakis/Spice86)** — a PC emulator built for reverse engineering, which ran the DOS
   game while it was taken apart and recorded what this one is checked against.
+- **[Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3)** — the emulator of the sound chip that ours is measured with. Ours is written
+  anew and simpler; nothing of Nuked OPL3 is in this repository.
 
 And, of course, **David Braben** and everyone who made the game.
 
