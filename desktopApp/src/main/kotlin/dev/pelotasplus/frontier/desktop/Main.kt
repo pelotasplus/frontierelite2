@@ -16,9 +16,10 @@ fun main(args: Array<String>) {
     System.setProperty("apple.awt.application.name", "Frontier")
     val folder = File(dataDirArg(args)).absoluteFile.normalize()
     val store = FolderStore(folder)
+    val saves = SaveFolderStore(File("./saves").absoluteFile.normalize())
     application {
         Window(::exitApplication, rememberWindowState(size = DpSize(1100.dp, 820.dp)), title = "Frontier: Elite II") {
-            App(store, null, "Its files, or a zip of them, belong in $folder. Another folder: --data-dir DIR.")
+            App(store, saves, null, "Its files, or a zip of them, belong in $folder. Another folder: --data-dir DIR.")
         }
     }
 }

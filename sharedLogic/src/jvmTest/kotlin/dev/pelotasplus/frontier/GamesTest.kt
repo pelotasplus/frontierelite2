@@ -81,6 +81,31 @@ class GamesTest {
         assertEquals(1, another.screen.game.rules.filing.rows.count { it.size > 0 })
     }
 
+    /** The list was open when a file came from outside. */
+    @Test fun aFileComesWhileTheListIsOpen() {
+        val folder = SaveFolder()
+        val player = Player(LIST, Lasting(folder))
+        fun files() = player.screen.game.rules.filing.rows.filter { it.size > 0 }.map { it.name }
+        assertEquals(emptyList(), files())
+        folder.put("KATE._07", ByteArray(700))
+        player.screen.filesChanged()
+        assertEquals(listOf("KATE._07"), files())
+        // Elsewhere nothing opens by it.
+        val other = Player(1, Lasting(folder))
+        other.screen.filesChanged()
+        assertEquals(0, other.state.files.mode)
+    }
+
+    /** What stands on the key of the minus with Shift is a sign of a name, the minus is none. */
+    @Test fun theLineInAName() {
+        val player = Player(1)
+        player.files(SAVE).press(Filing.NAME_KEY, 'B'.code, 'b'.code, '_'.code, '-'.code)
+        assertEquals("JamesonB", player.state.career.name.decodeToString())
+        repeat(8) { player.press(8) }
+        player.press('B'.code, 'b'.code, '_'.code)
+        assertEquals("Bb_", player.state.career.name.decodeToString())
+    }
+
     /** What waits to be said is in the save with its values and who says it. The one that is on the screen is not drawn again, as in the original. */
     @Test fun whatWasSaid() {
         val player = Player()

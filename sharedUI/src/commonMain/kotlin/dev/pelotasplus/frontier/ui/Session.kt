@@ -1,11 +1,12 @@
 package dev.pelotasplus.frontier.ui
 
 import dev.pelotasplus.frontier.data.Program
+import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.draw.view.Opening as Story
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.game.FlightScreen
 import dev.pelotasplus.frontier.game.Lasting
-import dev.pelotasplus.frontier.rules.files.SaveFolder
+import dev.pelotasplus.frontier.rules.files.Health
 import dev.pelotasplus.frontier.screens.Input
 import dev.pelotasplus.frontier.screens.Next
 import dev.pelotasplus.frontier.screens.Shown
@@ -15,7 +16,7 @@ import dev.pelotasplus.frontier.screens.StartScreen
  * One game from the files on: which screen is there, and what the player did since its last pass. It is the page's or the
  * window's, not the composition's: that may be thrown away and made anew in the middle of a flight.
  */
-class Session(private val program: Program) {
+class Session(private val program: Program, store: SaveStore) {
     sealed interface Now
     class Opening internal constructor(internal val screen: StartScreen) : Now
     class Flight internal constructor(val start: Int, internal val screen: FlightScreen) : Now
@@ -25,8 +26,10 @@ class Session(private val program: Program) {
     private val scenery = Scenery(program)
     private val story = Story(program, scenery)
 
+    val saves = Saves(store) { data -> SaveFile.read(data)?.let(Health(program)::isGood) ?: false }.apply { changed = { (now as? Flight)?.screen?.filesChanged() } }
+
     /** What goes from one game to the next. */
-    private val lasting = Lasting(SaveFolder())
+    private val lasting = Lasting(saves.folder)
 
     /** Made when it is first asked for. */
     val library by lazy { Library(program) }
@@ -34,6 +37,9 @@ class Session(private val program: Program) {
     var now: Now = opening()
         private set
     private val keys = ArrayList<Int>()
+
+    /** A start from a file, chosen before the files are there. */
+    private var waiting: Next.Start? = null
 
     /** What is down, by the key itself: what it writes may change with Shift until it goes up. */
     private val held = HashMap<Any, Down>()
@@ -83,6 +89,12 @@ class Session(private val program: Program) {
     /** One of the keys that have no name goes up, and what it writes may be another thing now: all of them count as up. */
     fun nameless(): Boolean = held.keys.removeAll { it is Int }
 
+    /** The letter that the policeman at the desk wants, 0 for A; null while nobody asks for one. */
+    val wanted: Int? get() = (now as? Flight)?.screen?.wanted
+
+    /** An answer without a keyboard. */
+    fun letter(n: Int) { keys += 'a'.code + n }
+
     /** The left button or a finger goes down on the picture. */
     fun click(at: Pair<Int, Int>) {
         clicks += at
@@ -125,8 +137,15 @@ class Session(private val program: Program) {
     }
 
     fun pass() {
-        val next = pass(input())
-        now = when (next) {
+        var next = pass(input())
+        if (next is Next.Start) {
+            waiting = next.takeIf { it.how >= FROM_A_FILE && !saves.isLoaded }
+            if (waiting != null) return
+        } else if (saves.isLoaded) waiting?.let {
+            waiting = null
+            next = it
+        }
+        now = when (val next = next) {
             Next.Stay -> return
             Next.Leave -> opening()
             is Next.Start -> Flight((next.how shr 8) + 1, FlightScreen(program, scenery, next.how, lasting))
@@ -155,6 +174,7 @@ class Session(private val program: Program) {
 
     private companion object {
         const val TICKS = 2
+        const val FROM_A_FILE = 0x400
 
         /** The game's mouse counts two for each point. */
         const val STEPS = 2

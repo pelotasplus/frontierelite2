@@ -47,7 +47,7 @@ class GameScreenTest {
 
     private fun ComposeUiTest.open() {
         mainClock.autoAdvance = false
-        session = Session(GameFiles.open(Original.files))
+        session = Session(GameFiles.open(Original.files), MemoryStore())
         setContent { Box(Modifier.requiredSize(size)) { GameScreen(session) { library++ } } }
         pass()
     }
@@ -105,7 +105,7 @@ class GameScreenTest {
 
     /** A keyboard sends a held key again and again. */
     @Test fun aRepeatedKeyIsOneKey() {
-        val session = Session(GameFiles.open(Original.files))
+        val session = Session(GameFiles.open(Original.files), MemoryStore())
         session.down('x'.code)
         session.pass()
         repeat(3) { session.down('x'.code) }
@@ -119,7 +119,7 @@ class GameScreenTest {
 
     /** Shift goes up between the key's way down and up, so it writes something else then. */
     @Test fun aKeyThatChangesWhatItWrites() {
-        val session = Session(GameFiles.open(Original.files))
+        val session = Session(GameFiles.open(Original.files), MemoryStore())
         session.down(':'.code, by = 1)
         session.up(by = 1)
         session.pass()
@@ -295,7 +295,7 @@ class GameScreenTest {
 
     /** What a key means is settled when it goes down. */
     @Test fun shiftGoesUpFirst() {
-        val session = Session(GameFiles.open(Original.files))
+        val session = Session(GameFiles.open(Original.files), MemoryStore())
         session.down('1'.code)
         session.pass()
         session.up('1'.code)
@@ -359,7 +359,7 @@ class GameScreenTest {
         mainClock.autoAdvance = false
         var backs = 0
         val library = Original.library
-        setContent { LibraryScreen(library) { backs++ } }
+        setContent { LibraryScreen(library, Saves(MemoryStore()) { true }) { backs++ } }
         pass()
         for (more in listOf(Key.CtrlLeft, Key.AltLeft, Key.MetaLeft)) {
             onRoot().performKeyInput { keyDown(more); keyDown(Key.Tab); keyUp(Key.Tab); keyUp(more) }
@@ -386,7 +386,7 @@ class GameScreenTest {
     @Test fun theLibraryStopsTheFlight() = runComposeUiTest {
         mainClock.autoAdvance = false
         val kept = Kept()
-        setContent { App(store, null, kept = kept) }
+        setContent { App(store, MemoryStore(), null, kept = kept) }
         pass(3)
         session = kept.session!!
         press(Key.Two)
@@ -412,7 +412,7 @@ class GameScreenTest {
     @Test fun aNewGameIsAskedFor() = runComposeUiTest {
         mainClock.autoAdvance = false
         val kept = Kept()
-        setContent { App(store, null, kept = kept) }
+        setContent { App(store, MemoryStore(), null, kept = kept) }
         pass(3)
         session = kept.session!!
         press(Key.Tab)
@@ -443,7 +443,7 @@ class GameScreenTest {
         mainClock.autoAdvance = false
         val kept = Kept()
         var isThere by mutableStateOf(true)
-        setContent { if (isThere) App(store, null, kept = kept) }
+        setContent { if (isThere) App(store, MemoryStore(), null, kept = kept) }
         pass(3)
         session = kept.session!!
         press(Key.Two)
@@ -466,7 +466,7 @@ class GameScreenTest {
         mainClock.autoAdvance = false
         val kept = Kept()
         var picked by mutableStateOf<Picked?>(null)
-        setContent { App(store, null, picked = picked, kept = kept) }
+        setContent { App(store, MemoryStore(), null, picked = picked, kept = kept) }
         pass(3)
         val first = kept.session
         picked = Picked(Original.files)

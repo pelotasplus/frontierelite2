@@ -34,18 +34,18 @@ class Kept {
 }
 
 /**
- * The whole app. [pick] lets the player choose files, where the platform can, and answers null when they cannot be read;
+ * The whole app. [store] keeps the game and [saves] what the player saves. [pick] lets the player choose files, where the platform can, and answers null when they cannot be read;
  * [problem] says where the platform has looked for them. [picked] are files that come without the call of [pick], as on
  * Android, where the app may be started anew while the player chooses. The game goes on in what is [kept].
  */
 @Composable
-fun App(store: GameStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) -> Unit)?, problem: String? = null, picked: Picked? = null, kept: Kept = remember { Kept() }) {
+fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) -> Unit)?, problem: String? = null, picked: Picked? = null, kept: Kept = remember { Kept() }) {
     var showing by remember { mutableStateOf(kept.session?.let(Showing::Game) ?: Showing.Nothing) }
 
     /** Whether they are the game. */
     fun open(files: Map<String, ByteArray>?, otherwise: String?): Boolean {
         showing = try {
-            if (files == null) Showing.Files(otherwise) else Showing.Game(Session(GameFiles.open(files)).also { kept.session = it })
+            if (files == null) Showing.Files(otherwise) else Showing.Game(Session(GameFiles.open(files), saves).also { kept.session = it })
         } catch (e: ImportException) {
             Showing.Files(e.message)
         }
@@ -72,7 +72,7 @@ fun App(store: GameStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) ->
                     // The game stands still while the library is open.
                     var isLibrary by remember(now) { mutableStateOf(false) }
                     if (isLibrary) LibraryScreen(
-                        now.session.library,
+                        now.session.library, now.session.saves,
                         onNewGame = if (now.session.now is Session.Flight) ({
                             now.session.startAnew()
                             isLibrary = false

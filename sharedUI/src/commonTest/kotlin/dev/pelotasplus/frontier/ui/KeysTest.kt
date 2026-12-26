@@ -21,7 +21,10 @@ class KeysTest {
 
     @Test fun lettersByWhatTheyWrite() {
         assertEquals('q'.code, codeOf(Button.A, 'q'.code))
-        assertEquals('q'.code, codeOf(Button.A, 'Q'.code))
+        // As typed: in a name they are large and small.
+        assertEquals('Q'.code, codeOf(Button.A, 'Q'.code, isShifted = true))
+        assertEquals('_'.code, codeOf(Button.Minus, '_'.code, isShifted = true))
+        assertEquals(Key.NEARER, codeOf(Button.Minus, '-'.code))
         assertEquals(Key.OTHER, codeOf(Button.Unknown, 'ß'.code))
     }
 

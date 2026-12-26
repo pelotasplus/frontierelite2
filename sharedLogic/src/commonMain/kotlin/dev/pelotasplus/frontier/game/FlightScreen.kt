@@ -97,6 +97,9 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
         keyboard.hear(input)
     }
 
+    /** Somebody outside has put a file into the folder. */
+    fun filesChanged() = game.rules.filing.refresh()
+
     /** What lasts longer than a game goes to the next. */
     fun leave(): Next {
         lasting.from(state)

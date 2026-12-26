@@ -32,7 +32,7 @@ private var picked by mutableStateOf<Picked?>(null)
 private val kept = Kept()
 
 /** Files may come from far away, so [work] is done aside and [onDone] called on the main thread. */
-private fun <T> aside(work: () -> T, onDone: (T) -> Unit) {
+internal fun <T> aside(work: () -> T, onDone: (T) -> Unit) {
     thread {
         val made = work()
         Handler(Looper.getMainLooper()).post { onDone(made) }
@@ -45,24 +45,35 @@ class MainActivity : ComponentActivity() {
         if (uris.isNotEmpty()) aside({ Picked(read(resolver, uris)) }) { picked = it }
     }
 
+    private val savePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { AppSaves.picked(applicationContext.contentResolver, it) }
+    private val saveMaker = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { AppSaves.made(applicationContext, it) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val store = AppStore(assets, File(filesDir, "game"))
-        setContent { App(store, { picker.launch(arrayOf("*/*")) }, picked = picked, kept = kept) }
+        AppSaves.folder = File(filesDir, "saves")
+        AppSaves.askFor = { savePicker.launch(arrayOf("*/*")) }
+        AppSaves.askWhere = saveMaker::launch
+        setContent { App(store, AppSaves, { picker.launch(arrayOf("*/*")) }, picked = picked, kept = kept) }
     }
 }
 
-private fun read(resolver: ContentResolver, uris: List<Uri>): Map<String, ByteArray>? = try {
-    val named = uris.associateBy { uri ->
-        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-            ?: uri.lastPathSegment.orEmpty()
-    }
-    named.filterKeys(GameFiles::mayHold).mapValues { (_, uri) -> resolver.openInputStream(uri)?.use { it.most() } ?: throw IOException("no content") }
+private fun read(resolver: ContentResolver, uris: List<Uri>): Map<String, ByteArray>? = orNull {
+    uris.associateBy { resolver.nameOf(it) }.filterKeys(GameFiles::mayHold).mapValues { (_, uri) -> resolver.read(uri) }
+}
+
+internal fun ContentResolver.nameOf(uri: Uri): String =
+    query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: uri.lastPathSegment.orEmpty()
+
+internal fun ContentResolver.read(uri: Uri): ByteArray = openInputStream(uri)?.use { it.most() } ?: throw IOException("no content")
+
+/** The app that has the file may refuse it in any way. */
+internal fun <T> orNull(what: () -> T): T? = try {
+    what()
 } catch (_: IOException) {
     null
 } catch (_: RuntimeException) {
-    // The app that has the file may refuse it in any way.
     null
 }
 

@@ -5,6 +5,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SaveFolderTest {
@@ -50,5 +51,28 @@ class SaveFolderTest {
         assertEquals(3, code { disk.open("C:\\GAMES\\X") })
         assertEquals(3, code { disk.create("C:\\GAMES\\X") })
         assertTrue(changed.isEmpty())
+    }
+
+    /** From outside, by whoever keeps the files: it hears nothing of it. */
+    @Test fun filesFromOutside() {
+        val heard = ArrayList<String>()
+        val folder = SaveFolder(mapOf("A._01" to byteArrayOf(1))) { name, _ -> heard += name }
+        folder.put("B._02", byteArrayOf(2, 3))
+        assertEquals(listOf("A._01", "B._02"), folder.files.keys.sorted())
+        assertEquals(listOf(1, 2), folder.find("C:\\COMMANDR\\", false).map { it.size })
+        assertEquals(emptyList(), heard)
+    }
+
+    /** What DOS can call it, with the endings of the game; a name that is there gets the next one that is free. */
+    @Test fun aNameForAFileFromOutside() {
+        val folder = SaveFolder(mapOf("JAMESON._01" to byteArrayOf(1), "JAMESON._02" to byteArrayOf(1), "OLD._99" to byteArrayOf(1)))
+        val wanted = mapOf(
+            "KATE._07" to "KATE._07", "kate._07" to "KATE._07", "/a/b/kate._07" to "KATE._07", "C:\\X\\kate._07" to "KATE._07",
+            "JAMESON._01" to "JAMESON._03", "jameson._02" to "JAMESON._03", "OLD._99" to "OLD._01",
+            "My best commander.sav" to "MYBESTCO._01", "JAMESON._05 (1)" to "JAMESON._05", "JAMESON (1)._05" to "JAMESON1._05", "JAMESON._05.bin" to "JAMESON._05",
+            "éß" to "GAME._01", "" to "GAME._01", "._03" to "GAME._03", "a_b._xx" to "A_B._01",
+        )
+        assertEquals(wanted, wanted.mapValues { folder.nameFor(it.key) })
+        assertNull(SaveFolder((1..99).associate { "A._" + it.toString().padStart(2, '0') to ByteArray(1) }).nameFor("a._07"))
     }
 }

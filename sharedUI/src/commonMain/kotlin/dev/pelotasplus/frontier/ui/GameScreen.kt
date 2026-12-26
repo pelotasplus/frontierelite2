@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -69,7 +70,7 @@ fun GameScreen(session: Session, onLibrary: () -> Unit) {
     var image by remember(session) { mutableStateOf(session.shown.image()) }
     // The game draws its own pointer into its picture.
     var isPointed by remember(session) { mutableStateOf(session.shown.hasPointer) }
-    var isOverStage by remember { mutableStateOf(false) }
+    var wanted by remember(session) { mutableStateOf(session.wanted) }
     val toLibrary by rememberUpdatedState(onLibrary)
 
     val isFocused = LocalWindowInfo.current.isWindowFocused
@@ -83,33 +84,47 @@ fun GameScreen(session: Session, onLibrary: () -> Unit) {
                 session.pass()
                 image = session.shown.image()
                 isPointed = session.shown.hasPointer
+                wanted = session.wanted
             }
         }
     }
-    Box(
+    Column(
         Modifier.fillMaxSize().background(Color.Black).testTag("game")
             .onPreviewKeyEvent { session.take(it) { toLibrary() } }
             .onFocusChanged { if (!it.hasFocus) session.forgetKeys() }
-            .focusRequester(focus).focusable(),
+            .focusRequester(focus).focusable().safeDrawingPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Canvas(
-            Modifier.fillMaxSize().safeDrawingPadding().pointerHoverIcon(if (isPointed && isOverStage) NO_POINTER else PointerIcon.Default).pointerInput(session) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        if (event.type == PointerEventType.Press) focus.requestFocus()
-                        val stage = stageIn(size.width, size.height)
-                        isOverStage = session.take(event, stage) && event.type != PointerEventType.Exit
-                    }
-                }
-            },
-        ) {
-            val stage = stageIn(size.width.toInt(), size.height.toInt())
-            if (stage.width > 0 && stage.height > 0) {
-                drawImage(image, dstOffset = IntOffset(stage.left, stage.top), dstSize = IntSize(stage.width, stage.height), filterQuality = FilterQuality.None)
-            }
+        Box(Modifier.weight(1f)) {
+            Picture(session, image, isPointed) { focus.requestFocus() }
+            Row(Modifier.align(Alignment.TopEnd)) { SmallButton("Library") { toLibrary() } }
         }
-        Row(Modifier.align(Alignment.TopEnd).safeDrawingPadding()) { SmallButton("Library") { toLibrary() } }
+        // The picture makes room for them.
+        wanted?.let { Letters(it, onLetter = session::letter) }
+        session.saves.line?.let { Text(it, Modifier.padding(4.dp), color = Color.White, fontSize = 14.sp) }
+    }
+}
+
+/** The game's picture, as large as there is room. [onPress] is any press on it or beside it. */
+@Composable
+private fun Picture(session: Session, image: ImageBitmap, isPointed: Boolean, onPress: () -> Unit) {
+    var isOverStage by remember { mutableStateOf(false) }
+    Canvas(
+        Modifier.fillMaxSize().pointerHoverIcon(if (isPointed && isOverStage) NO_POINTER else PointerIcon.Default).pointerInput(session) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    if (event.type == PointerEventType.Press) onPress()
+                    val stage = stageIn(size.width, size.height)
+                    isOverStage = session.take(event, stage) && event.type != PointerEventType.Exit
+                }
+            }
+        },
+    ) {
+        val stage = stageIn(size.width.toInt(), size.height.toInt())
+        if (stage.width > 0 && stage.height > 0) {
+            drawImage(image, dstOffset = IntOffset(stage.left, stage.top), dstSize = IntSize(stage.width, stage.height), filterQuality = FilterQuality.None)
+        }
     }
 }
 

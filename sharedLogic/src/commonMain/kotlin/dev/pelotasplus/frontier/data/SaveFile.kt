@@ -66,9 +66,12 @@ class SaveFile(val objects: ByteArray, val modules: ByteArray, val events: ByteA
         /** How long each part is, and whether its zeros are packed. */
         private val PARTS = listOf(0x80EE to true, 0x100 to false, 0x100 to false, 0x360A to true, 0x51 to true)
 
+        /** Whether it begins like a save and could be as long; it may still be a damaged one. */
+        fun isOne(data: ByteArray) = data.size in SMALLEST..LARGEST && data.size % 2 == 0 && data[0] == VERSION && data[1] == ZERO
+
         /** What is in a file; null when the original would refuse it, or write over its own memory. */
         fun read(data: ByteArray): SaveFile? {
-            if (data.size !in SMALLEST..LARGEST || data.size % 2 != 0 || data[0] != VERSION || data[1] != ZERO) return null
+            if (!isOne(data)) return null
             val (plain, key) = crypt(data.copyOfRange(2, data.size - 4), isPlain = false)
             if (key != Bytes(data).i32(data.size - 4)) return null
             var at = 0

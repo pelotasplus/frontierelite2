@@ -44,12 +44,11 @@ fun scanOf(key: Button): Int? = SCANS[key]
 /** What a French keyboard writes with the keys of the digits. The fourth may be the English apostrophe as well, and is none then. */
 private const val WITHOUT_SHIFT = "&é\"'("
 
-/** The original's code of a key: digits by their place on the keyboard, letters by what they write. Null for one the game leaves alone. */
-fun codeOf(key: Button, letter: Int, isShifted: Boolean = false): Int? = PLACES[key] ?: functionOf(key, isShifted) ?: when (val c = if (letter in 0x21..0xFFFD) letter.toChar() else return null) {
+/** The original's code of a key: digits by their place on the keyboard, letters by what they write, large and small. Null for one the game leaves alone. */
+fun codeOf(key: Button, letter: Int, isShifted: Boolean = false): Int? = letter.takeIf { it == '_'.code } ?: PLACES[key] ?: functionOf(key, isShifted) ?: when (val c = if (letter in 0x21..0xFFFD) letter.toChar() else return null) {
     in WITHOUT_SHIFT -> if (isShifted || key == Button.Apostrophe && c == '\'') c.code else '1'.code + WITHOUT_SHIFT.indexOf(c)
     '+' -> Key.FARTHER
     '-' -> Key.NEARER
-    in 'A'..'Z' -> c.lowercaseChar().code
     in '!'..'~' -> c.code
     else -> Key.OTHER
 }

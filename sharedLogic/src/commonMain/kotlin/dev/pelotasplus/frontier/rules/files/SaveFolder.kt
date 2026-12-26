@@ -8,6 +8,23 @@ class SaveFolder(files: Map<String, ByteArray> = emptyMap(), private val changed
     private val kept = files.toMutableMap()
     private val written = HashSet<String>()
 
+    val files: Map<String, ByteArray> get() = kept
+
+    /** A file from outside. */
+    fun put(name: String, data: ByteArray) { kept[name] = data }
+
+    /** How a file from outside is called here: a name for DOS with an ending of the game, and the next ending when it is there. Null: none is free. */
+    fun nameFor(name: String): String? {
+        val short = name.substringAfterLast('/').substringAfterLast('\\')
+        val ending = ENDING.findAll(short).lastOrNull()
+        val letters = (if (ending != null) short.substring(0, ending.range.first) else short.substringBeforeLast('.'))
+        val base = letters.filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '_' }.take(LONGEST).uppercase().ifEmpty { "GAME" }
+        val endings = listOf(ending?.value ?: ending(1)) + (1..MOST).map(::ending)
+        return endings.map { base + it }.firstOrNull { it !in kept }
+    }
+
+    private fun ending(n: Int) = "._" + n.toString().padStart(2, '0')
+
     override val drives = "C"
     override val drive = 'C'
     override fun current() = ""
@@ -59,6 +76,9 @@ class SaveFolder(files: Map<String, ByteArray> = emptyMap(), private val changed
     }
 
     private companion object {
+        val ENDING = Regex("""\._[0-9][0-9]""")
+        const val MOST = 99
+        const val LONGEST = 8
         const val NAME = "COMMANDR"
         const val ROOT = "C:\\"
         const val FOLDER = "$ROOT$NAME\\"

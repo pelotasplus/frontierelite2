@@ -208,6 +208,9 @@ class Filing(
         readFolder()
     }
 
+    /** The folder is another one, by somebody outside: an open list tells of it. */
+    fun refresh() { if (words.mode in LOAD..DELETE && notice == null) readFolder() }
+
     /** el2m10:163d. No sign tells that there are more. */
     private fun add(sort: Sort, name: String, size: Int = 0) {
         if (count < MOST) table[count++] = FileRow(sort, name.take(LETTERS), size)

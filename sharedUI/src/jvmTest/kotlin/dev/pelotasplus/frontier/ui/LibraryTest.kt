@@ -63,7 +63,7 @@ class LibraryTest {
     }
 
     @Test fun everyPage() = runComposeUiTest {
-        show { App(Store(Original.files), null) }
+        show { App(Store(Original.files), MemoryStore(), null) }
         isGame()
         onNodeWithText("8 x 13", substring = true).assertExists()
         onNodeWithTag("number").performTextClearance()
@@ -89,7 +89,7 @@ class LibraryTest {
     }
 
     @Test fun withoutFilesItAsks() = runComposeUiTest {
-        show { App(Store(null), null, "Looked in /x.") }
+        show { App(Store(null), MemoryStore(), null, "Looked in /x.") }
         onNodeWithText("You need your own copy of Frontier: Elite II for DOS (1993).").assertExists()
         onNodeWithText("Looked in /x.").assertExists()
         onNodeWithText("Choose the files or a zip").assertDoesNotExist()
@@ -97,7 +97,7 @@ class LibraryTest {
 
     @Test fun wrongFilesAreNamed() = runComposeUiTest {
         var picks = 0
-        show { App(Store(null), { onFiles -> onFiles(if (picks++ == 0) mapOf("a.txt" to ByteArray(3)) else null) }) }
+        show { App(Store(null), MemoryStore(), { onFiles -> onFiles(if (picks++ == 0) mapOf("a.txt" to ByteArray(3)) else null) }) }
         tap("Choose the files or a zip")
         onNodeWithText("frontier.exe is missing.").assertExists()
         tap("Choose the files or a zip")
@@ -106,7 +106,7 @@ class LibraryTest {
 
     @Test fun aStoreThatKeepsNothingIsNoHindrance() = runComposeUiTest {
         val store = Store(null, keeps = false)
-        show { App(store, { it(Original.files) }) }
+        show { App(store, MemoryStore(), { it(Original.files) }) }
         tap("Choose the files or a zip")
         isGame()
         assertEquals(Original.files.keys, store.saved?.keys)
@@ -116,7 +116,7 @@ class LibraryTest {
     @Test fun filesThatComeWithoutBeingAskedFor() = runComposeUiTest {
         val store = Store(null)
         var picked by mutableStateOf<Picked?>(null)
-        show { App(store, {}, picked = picked) }
+        show { App(store, MemoryStore(), {}, picked = picked) }
         onNodeWithText("Choose the files or a zip").assertExists()
         picked = Picked(null)
         mainClock.advanceTimeBy(100)

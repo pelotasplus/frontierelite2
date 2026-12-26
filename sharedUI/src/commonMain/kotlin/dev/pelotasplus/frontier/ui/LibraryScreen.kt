@@ -29,9 +29,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 
-/** A look into the game: its pictures, its texts, its stars. What is chosen on a page stays while others are looked at. */
+/** A look into the game: its pictures, its texts, its stars; and the saves. What is chosen on a page stays while others are looked at. */
 @Composable
-fun LibraryScreen(library: Library, onNewGame: (() -> Unit)? = null, onBack: () -> Unit) {
+fun LibraryScreen(library: Library, saves: Saves, onNewGame: (() -> Unit)? = null, onBack: () -> Unit) {
     var isAsking by remember { mutableStateOf(false) }
     var page by remember { mutableIntStateOf(0) }
     val picture = remember { mutableStateOf("0") }
@@ -56,13 +56,14 @@ fun LibraryScreen(library: Library, onNewGame: (() -> Unit)? = null, onBack: () 
             }
         }
         PrimaryTabRow(page) {
-            for ((i, name) in listOf("Pictures", "Texts", "Systems").withIndex()) Tab(page == i, { page = i }, text = { Text(name) })
+            for ((i, name) in listOf("Pictures", "Texts", "Systems", "Saved games").withIndex()) Tab(page == i, { page = i }, text = { Text(name) })
         }
         Box(Modifier.fillMaxSize().padding(16.dp)) {
             when (page) {
                 0 -> PicturesPage(library, picture)
                 1 -> TextsPage(library, words, text)
-                else -> SystemsPage(library, star)
+                2 -> SystemsPage(library, star)
+                else -> SavesPage(saves)
             }
         }
     }
