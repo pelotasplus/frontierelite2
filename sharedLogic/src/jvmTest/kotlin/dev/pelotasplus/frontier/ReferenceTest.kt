@@ -47,6 +47,19 @@ class ReferenceTest {
         assertEquals(100, (1..5).sumOf { n -> Reference.courses("ownsave$n", "step4").sumOf { it.size } })
     }
 
+    @Test fun everyShotAndFightIsRead() {
+        val sets = mapOf("guns" to 1800, "missiles" to 1800, "duels" to 1800, "edges" to 1327, "orders" to 1800, "police" to 2700, "margins" to 793)
+        for ((set, many) in sets) {
+            val kept = Reference.calls(set, "step5")
+            assertEquals(many, kept.cases.size, set)
+            assertTrue(kept.cases.all { it.after.over(kept.before(it)).size == SNAPSHOT }, set)
+        }
+        fun passes(names: List<String>) = names.flatMap { Reference.courses(it, "step5") }.map { it.passes.count() + if (it.end != null) 1 else 0 }
+        assertEquals(55 to 1606, passes((1..19).map { "fight$it" }).let { it.size to it.sum() })
+        assertEquals(8 to 155, passes(listOf(14, 16, 19, 20).map { "career$it" }).let { it.size to it.sum() })
+        assertEquals(9, Reference.head("journeys", "step5").list("cases").size)
+    }
+
     @Test fun everyPageAndFileIsRead() {
         val sets = mapOf("status" to 135, "status-live" to 28, "status-said" to 24, "models" to 66, "talk" to 432, "odd" to 51, "prison" to 6, "radio" to 210,
             "deskpages" to 278, "deskpages-live" to 27, "filepages" to 132, "filepages-live" to 26, "disk" to 1600, "saves" to 15, "keytable" to 47)
