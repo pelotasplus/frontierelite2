@@ -48,6 +48,9 @@ class Radio internal constructor(private val counter: Counter, private val trade
 
     private fun end() { words.isRadioOn = false }
 
+    /** el2m12:1746, when we dock. */
+    fun close() = end()
+
     /** el2m12:0c2b. */
     fun open() {
         val ship = state.ourShip ?: state.ship

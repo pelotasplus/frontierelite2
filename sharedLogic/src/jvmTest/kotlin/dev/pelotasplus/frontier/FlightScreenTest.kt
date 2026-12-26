@@ -2,19 +2,19 @@ package dev.pelotasplus.frontier
 
 import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.view.Look
+import dev.pelotasplus.frontier.draw.view.World
 import dev.pelotasplus.frontier.game.FlightScreen
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.galaxy.StarNumber
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.desk.Desk
 import dev.pelotasplus.frontier.rules.own.Middle
 import dev.pelotasplus.frontier.screens.Input
 import dev.pelotasplus.frontier.screens.Key
 import dev.pelotasplus.frontier.screens.Next
 import dev.pelotasplus.frontier.screens.OrbitMap
 import dev.pelotasplus.frontier.screens.StarMap
-import dev.pelotasplus.frontier.screens.screenX
-import dev.pelotasplus.frontier.screens.screenY
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
@@ -26,68 +26,6 @@ import kotlin.test.assertTrue
 
 /** A game with its screen, played by keys, clicks and the mouse alone. */
 class FlightScreenTest {
-    private class Player(how: Int = 1) {
-        val screen = FlightScreen(Original.program, Recorded.scenery, how)
-        val state get() = screen.game.state
-        val doing get() = state.world.state
-        var last: Next = Next.Stay
-        val shown get() = state.panel.messageText.takeIf { state.panel.hasMessage }
-
-        init { go() }
-
-        fun pass(input: Input = Input()) = also { last = screen.pass(input, 2) }
-        fun go(passes: Int = 1) = also { repeat(passes) { pass() } }
-        fun press(vararg codes: Int) = also { for (code in codes) pass(Input(keys = listOf(code))) }
-        fun click(x: Int, y: Int) = pass(Input(clicks = listOf(x to y)))
-        fun hold(passes: Int, vararg scans: Int) = also { repeat(passes) { pass(Input(held = scans.toSet())) } }
-
-        fun until(what: String, most: Int = 9000, again: Int = 0, isDone: () -> Boolean) = also {
-            var n = 0
-            while (!isDone()) {
-                check(n++ < most) { "$what never came: state ${doing.toString(16)}, order ${state.ship.order.toString(16)}, message ${shown?.toString(16)}, height ${state.cockpit.height}" }
-                if (again != 0 && state.time.pace == TimeWords.NORMAL) press(again) else go()
-            }
-        }
-
-        fun view() = screen.shown.pixels.copyOfRange(0, 320 * 168)
-        fun panel() = screen.shown.pixels.copyOfRange(320 * 168, 64_000)
-
-        /** Turns the view from outside until the pointer can reach the thing, or takes it from the front; then clicks it. */
-        fun clickOn(thing: SpaceObject) = also {
-            for (look in listOf(Look.AHEAD, Look.REAR, Look.OUTSIDE)) {
-                while (state.world.look != look) press(Key.F1)
-                repeat(40) {
-                    if (thing.flag and 0x28 == 8 && thing.screenX in 0..316 && thing.screenY in 6..155) {
-                        // Its own mark; where another thing is as near, that one may be meant.
-                        repeat(4) {
-                            if (state.world.target != thing.slot) click(s16(thing.screenX), s16(thing.screenY))
-                        }
-                        if (state.world.target == thing.slot) return@also
-                    }
-                    if (look == Look.OUTSIDE) hold(3, 0xCB) else go()
-                }
-            }
-            error("${thing.name.decodeToString()} is nowhere to be seen")
-        }
-
-        /** As if the ground were there. */
-        fun crash() = screen.game.rules.damage.hurt(state.ship, 0x100_0000, state.world.ship)
-
-        /** Out of the port and away from it. */
-        fun away() = also {
-            press(F4)
-            go(20)
-            press(ENGINE)
-            until("the flight", 4000) { doing == Doing.BY_HAND || state.cockpit.height > 150_000 }
-            press(WHEELS)
-            // The nose up, then faster.
-            hold(17, FASTER, LETTER_A)
-            until("speed", 500) { hold(1, FASTER); state.cockpit.speedSet > 20_000 }
-            until("height", again = 0xC2) { state.cockpit.height > 60_000_000 }
-            press(0xC1)
-        }
-    }
-
     private fun things(state: State) = state.things.filter { it.flag != 0 }
 
     @Test fun startsFliesAndDocks() {
@@ -97,7 +35,7 @@ class FlightScreenTest {
         player.press(ENGINE)
         // Without leave a fine would follow; the app counts none, but one asks first.
         val other = Player()
-        other.press(F4)
+        other.launch()
         assertEquals(1, other.state.cockpit.mayGo)
         assertEquals(LEAVE, other.shown)
         other.away()
@@ -145,35 +83,46 @@ class FlightScreenTest {
         assertEquals(0 to 0, state.goal.away to state.goal.needs)
     }
 
+    /** In a port F4 is the desk, elsewhere the radio, which asks the one that is chosen there. */
     @Test fun f4AsksTheRightOne() {
         val player = Player(0x201)
         val state = player.state
         assertEquals(Doing.BERTHED, player.doing)
         player.press(F4)
+        assertEquals(Desk.MODULE, state.panel.screen)
+        player.press('1'.code, Key.F1)
         assertEquals(Doing.WAY_OUT, player.doing)
         assertEquals(LEAVE, player.shown)
-        player.press(F4).until("the flight") { player.doing == Doing.BY_HAND }
+        player.until("the flight") { player.doing == Doing.BY_HAND }
         player.until("silence") { player.shown == null }
-
-        fun asks(target: Int): Int? {
-            state.world.target = target
-            player.press(F4)
-            return player.shown.also { player.until("silence") { player.shown == null } }
-        }
-        val before = state.world.station
-        assertEquals(null, asks(0))
-        assertEquals(null, asks(things(state).first { it.traits and 0x10 == 0 && it.slot != state.world.ship }.slot))
-        assertSame(before, state.world.station)
-        val station = things(state).first { it.traits and 0x10 != 0 && it.traits and 0x20 == 0 }
-        assertNotEquals(null, asks(station.slot))
+        val station = things(state).first { it.traits and Trait.STATION != 0 && it.traits and Trait.ON_THE_GROUND == 0 }
+        player.press(F4)
+        assertEquals(Middle.VIEW, state.panel.screen)
+        val rows = player.screen.game.rules.radio.rows.all
+        val n = rows.indexOfFirst { it.who == World.pointerTo(station.slot) }
+        assertTrue(n in 0..3, "$n of ${rows.map { it.text.toString(16) }}")
+        val before = player.view()
+        player.go()
+        assertFalse(before.contentEquals(player.view()))
+        player.press('1'.code + n)
+        assertNotEquals(null, player.shown)
+        assertFalse(player.screen.game.rules.radio.isOpen)
+        assertSame(station, state.world.station)
     }
 
-    /** The same words change by each key as in the original. Those that only drawing, the desk or the status pages use are left out. */
-    @Test fun everyKeyOnEveryScreen() {
-        val head = Reference.head("keytable", "step3")
+    /** The same words change by each key as in the original. Those that only drawing uses are left out. */
+    @Test fun everyKeyOnEveryScreen() = everyKey(
+        "step3", OURS, mapOf("view" to intArrayOf(), "view outside" to intArrayOf(-1), "stars" to intArrayOf(0xF2), "system" to intArrayOf(0xF2, 0xF6),
+            "galaxy" to intArrayOf(0xF2, 0xFA), "orbits" to intArrayOf(0xF2, 0xF2)),
+    )
+
+    /** The table of the preferences was recorded with the time standing still and the view open: one more Escape opens them. */
+    @Test fun everyKeyOnTheseScreens() =
+        everyKey("step4", OURS + OF_THE_DESK, mapOf("desk" to intArrayOf(0xF4), "status" to intArrayOf(0xF3), "preferences" to intArrayOf(7)))
+
+    private fun everyKey(step: String, words: List<Int>, screens: Map<String, IntArray>) {
+        val head = Reference.head("keytable", step)
         val start = head.getValue("start").obj.let { Case(it) }
-        val screens = mapOf("view" to intArrayOf(), "view outside" to intArrayOf(-1), "stars" to intArrayOf(0xF2), "system" to intArrayOf(0xF2, 0xF6),
-            "galaxy" to intArrayOf(0xF2, 0xFA), "orbits" to intArrayOf(0xF2, 0xF2))
         val cases = head.list("cases").map { Case(it.obj) }
         val wrong = ArrayList<String>()
         for ((name, way) in screens) {
@@ -191,27 +140,26 @@ class FlightScreenTest {
             val without = open().go(2).state.world.data
             for (case in cases.filter { it.text("screen") == name }) {
                 val code = case.text("code")
-                if (code in LATER) continue
                 val key = if (code == "any") 0x7A else code.toInt(16)
                 val with = open().press(key).go().state.world.data
-                val ours = OURS.filter { with[it] != without[it] }
+                val ours = words.filter { with[it] != without[it] }
                 val ranges = case.list("changed").map { it.numbers() }
-                val theirs = OURS.filter { at -> ranges.any { (from, to) -> at in from..to } }
+                val theirs = words.filter { at -> ranges.any { (from, to) -> at in from..to } }
                 // What the recording tells is stretches: a byte within one may be the same.
-                val missing = ranges.filter { (from, to) -> (from..to).any { it in OURS } && (from..to).none { with[it] != without[it] } }
+                val missing = ranges.filter { (from, to) -> (from..to).any { it in words } && (from..to).none { with[it] != without[it] } }
                 val more = ours - theirs.toSet()
                 if (missing.isNotEmpty() || more.isNotEmpty()) {
                     wrong += "${case.name}: not ${missing.map { (a, b) -> "${a.toString(16)}-${b.toString(16)}" }}, but ${more.map { it.toString(16) }}"
                 }
             }
         }
-        assertEquals(emptyList(), wrong)
-        assertEquals(6, screens.size)
+        assertEquals(emptyList(), wrong, wrong.joinToString("\n"))
+        assertEquals(cases.size, cases.count { it.text("screen") in screens })
     }
 
     /** Into the ground with all the engine has. */
     @Test fun aCrashEndsInTheGravestone() {
-        val player = Player(0x201).press(F4)
+        val player = Player(0x201).launch()
         val state = player.state
         player.until("the flight") { player.doing == Doing.BY_HAND }
         player.press(Key.F2)
@@ -243,7 +191,7 @@ class FlightScreenTest {
     }
 
     @Test fun escStopsTheTime() {
-        val player = Player(0x201).press(F4)
+        val player = Player(0x201).launch()
         val state = player.state
         player.until("the flight") { player.doing == Doing.BY_HAND }
         player.press(Key.ESCAPE).go()
@@ -265,7 +213,7 @@ class FlightScreenTest {
     }
 
     @Test fun f2WithAnArrowHeld() {
-        val player = Player(0x201).press(F4)
+        val player = Player(0x201).launch()
         val state = player.state
         player.until("the flight") { player.doing == Doing.BY_HAND }
         player.hold(3, 0xCB)
@@ -284,7 +232,7 @@ class FlightScreenTest {
     }
 
     @Test fun f1InTheClouds() {
-        val player = Player(0x201).press(F4)
+        val player = Player(0x201).launch()
         val state = player.state
         player.until("the flight") { player.doing == Doing.BY_HAND }
         state.world.state = Doing.JUMPING
@@ -391,7 +339,7 @@ class FlightScreenTest {
 
     /** Held, the right button turns the ship; the pointer stays. */
     @Test fun theRightButtonTurnsTheShip() {
-        val player = Player(0x201).press(F4)
+        val player = Player(0x201).launch()
         val state = player.state
         player.until("the flight") { player.doing == Doing.BY_HAND }
         player.pass(Input(place = 100 to 50)).go(3)
@@ -506,21 +454,19 @@ class FlightScreenTest {
 
     private companion object {
         const val F4 = 0xF4
-        const val ENGINE = 0xF7
+        const val ENGINE = Player.ENGINE
         const val JUMP = 0xF8
-        const val WHEELS = 0xF9
         const val NAMES = 0xFA
-        const val FASTER = 0x1C
-        const val LETTER_A = 0x1E
         const val LEAVE = 0x98A4
         const val DICE = 0x1FD9
         const val ROSS = 0xA925C5C1.toInt()
         const val SOL = 0xA925C600.toInt()
 
-        /** The status pages, the desk, and what comes with weapons. */
-        val LATER = setOf("f3", "f4")
         /** What the target is. */
         val WEAPONS_BUTTON = 0xB8 to 0xC0
+
+        /** What the desk, the pages about ourselves and the preferences keep: which is open, the rows, what is said below them, and our money. */
+        val OF_THE_DESK = listOf(0x3FC..0x3FC, 0x40C..0x40C, 0x464A..0x464A, 0x46CF..0x46D0, 0x4B2F..0x4B34, 0x4B39..0x4B3A, 0x2093..0x2096).flatten()
 
         /** What the rules and the pages of this step keep in the data segment. */
         val OURS = listOf(0x390..0x391, 0x3AC..0x3AD, 0x3B4..0x3B5, 0x3C4..0x3C5, 0x1FC1..0x1FC2, 0x2075..0x2077, 0x2079..0x2079, 0x209F..0x20A6, 0x213F..0x2141, 0x2145..0x2145,

@@ -262,6 +262,8 @@ class Yard(private val state: State, private val trade: Trade, private val machi
         private const val DRIVE_WORTH = 0x6E9
         private const val DRIVE_TONNES = 0x725
         private const val PART_NAMES = 0x743
+        /** So many are in the table. */
+        const val NAMED_PARTS = 18
         private const val PART_PRICES = 0x745
         private const val PRICE = 0x0A
         private const val NAME = 0x0E
@@ -278,7 +280,7 @@ class Yard(private val state: State, private val trade: Trade, private val machi
         private const val FITTED = 0x9E
         private const val SHIELDS = 0xB4
         private const val PUSHES = 0x92
-        private const val SHIPS = 0x1A0
+        internal const val SHIPS = 0x1A0
         private const val A_TONNE = 0x20000000
         private const val NEW = 500
         const val PLATE = 0x4A0D

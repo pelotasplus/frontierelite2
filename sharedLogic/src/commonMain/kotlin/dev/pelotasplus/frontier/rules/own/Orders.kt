@@ -15,6 +15,13 @@ class Orders(
 
     lateinit var jumps: Jumps
 
+    /** UNTIL STEP 6: nobody can be hired, and each ship flies without. */
+    var isPeaceful = false
+    private val isCrewMissing get() = !isPeaceful && cockpit.hands != cockpit.handsWanted
+
+    /** The view comes instead of the desk. */
+    var opensView: () -> Unit = {}
+
     /** el2m03:27e8. No: the key is for somebody else. */
     fun take(key: Int): Boolean {
         when (key) {
@@ -56,7 +63,7 @@ class Orders(
             in Doing.IN_DOCK..<Doing.AT_REST -> Unit
             in Doing.AT_REST..0xFF -> {
                 if (now == Doing.IN_BERTH) {
-                    if (cockpit.hands != cockpit.handsWanted) return state.say(NO_CREW)
+                    if (isCrewMissing) return state.say(NO_CREW)
                     if (cockpit.mayGo == 0) {
                         state.offences(WITHOUT_LEAVE, port)
                         if (state.law.fine.toUInt() > A_LARGE_FINE) state.offences(FLED, port)
@@ -95,7 +102,7 @@ class Orders(
         val station = port
         fun no(text: Int): Boolean = false.also { state.sayFrom(station, text, isSlowing = false) }
         if (ship.drive == 0) return no(NO_DRIVE)
-        if (cockpit.hands != cockpit.handsWanted) return no(NO_CREW)
+        if (isCrewMissing) return no(NO_CREW)
         if (!berths.openDoor(station, ship.number)) return no(WAIT)
         if (station.traits and Trait.INSIDE == 0) {
             world.state = Doing.WAY_OUT
@@ -105,6 +112,7 @@ class Orders(
         cockpit.hasNoBerth = false
         state.events(STARTS, ship)
         station.flag = 0x4F
+        opensView()
         return no(GO)
     }
 

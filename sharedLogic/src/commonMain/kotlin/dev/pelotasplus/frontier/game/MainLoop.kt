@@ -3,6 +3,9 @@ package dev.pelotasplus.frontier.game
 import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.paint.DrawList
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.desk.Desk
+import dev.pelotasplus.frontier.rules.desk.StatusBook
+import dev.pelotasplus.frontier.rules.files.After
 import dev.pelotasplus.frontier.rules.travel.TimeControl
 
 /** What is open instead of the view, or over it. */
@@ -13,14 +16,20 @@ interface Screens {
     /** Each pass in which the player may order something: the camera goes, and a [key] may be for the view alone. */
     fun view(key: Int): Boolean = false
 
-    /** A key for the page that is open, 0 for none. No: it is for somebody else. */
+    /** A key for the map that is open, 0 for none. No: it is for somebody else. */
     fun key(key: Int): Boolean
 
     /** What is seen now, as if our ship were in this [state]. */
     fun build(state: Int) {}
 
+    /** The pages of the desk, about ourselves and of the files, once their keys are taken. */
+    fun page() {}
+
     /** What [build] made comes onto the screen. */
     fun paint() {}
+
+    /** After the thinking: what stands over the picture for as long as the radio is open. */
+    fun over() {}
 
     /** Is the camera of the outside view inside something? */
     fun isHidden(): Boolean = false
@@ -48,6 +57,9 @@ internal class ViewAlone(private val rules: Rules) : Screens {
     }
 }
 
+/** How a game ends: after a look at the wreck, in prison, or because the player leaves it. */
+enum class End { WRECK, PRISON, LEFT }
+
 /** The parts of one pass, in the order of the original's main loop (main:02bb). The picture is drawn between [react] and [slow]. */
 class MainLoop(private val rules: Rules, private val screens: Screens) {
     private val state = rules.state
@@ -56,6 +68,24 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
 
     /** DS:56f7: the list of all things. */
     private var list by state.data.i32(0x56F7)
+
+    /** The key that nobody took: the radio is asked after the thinking. */
+    private var left = 0
+
+    /** Why the game is over; null while it goes on. */
+    var end: End? = null
+        private set
+
+    /** In this pass a saved game was loaded: the rest of the pass is not for it. */
+    var isLoaded = false
+        private set
+
+    private fun ends(why: End): Boolean {
+        if (end == null) end = why
+        return true
+    }
+
+    private fun isImprisoned() = rules.isOver && ends(End.PRISON)
 
     /** main:0d89: every thing, from the last one down; a new one of a higher number waits. */
     fun move() {
@@ -80,30 +110,50 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
 
     /**
      * What the modules do with the [key], and with the picture besides making it. [draw] makes the view for the state it is told:
-     * in a scene as it is before that ends, else after an order was taken. So a jump shows the new system for one pass. Yes: the
-     * game is over.
+     * in a scene as it is before that ends, else after an order was taken. So a jump shows the new system for one pass. The keys of the
+     * time, of the files, of the desk and of the pages about ourselves come last. Yes: the game is over.
      */
     fun react(key: Int, isHidden: () -> Boolean = { false }, draw: (state: Int) -> Unit = {}): Boolean {
         val now = world.state
         val isDeaf = state.loop.hasNoKeys
-        var left = key
+        isLoaded = false
+        // While a name is written, or an answer is due, each key is for that.
+        val isAsked = rules.filing.isWaiting
+        left = if (isAsked) 0 else key
         if (left != 0 && !isDeaf && screens.opens(left)) left = 0
         if (screens.key(left)) left = 0
         state.loop.newPass()
         rules.helm.turretLooks()
-        val isOver: Boolean
+        val isGone: Boolean
         if (now in SCENES) {
             draw(now)
-            isOver = rules.stages.pass(isHidden)
+            isGone = rules.stages.pass(isHidden)
         } else {
-            isOver = rules.stages.pass(isHidden)
+            isGone = rules.stages.pass(isHidden)
             // UNTIL STEP 5: here the trigger is read.
             if (!isDeaf && (screens.view(left) || left != 0 && rules.orders.take(left))) left = 0
             draw(now)
         }
-        if (left != 0 && !isDeaf) rules.timeControl.take(left)
+        when (rules.filing.pass(if (isAsked) key else left)) {
+            After.NOT_TAKEN -> Unit
+            After.STAY -> left = 0
+            After.LOADED -> {
+                rules.goOn()
+                isLoaded = true
+                return false
+            }
+            After.ENDED -> return ends(End.LEFT)
+        }
+        when (state.panel.screen) {
+            Desk.MODULE -> {
+                rules.desk.key(left)
+                left = 0
+            }
+            StatusBook.MODULE -> if (rules.status.key(left)) left = 0
+        }
+        screens.page()
         // UNTIL STEP 6: here the time of the police goes on.
-        return isOver || rules.events.isOver
+        return isGone && ends(End.WRECK) || isImprisoned()
     }
 
     /** main:04d3: when 0c22eh of the clock have gone by, what does not need every picture. */
@@ -130,8 +180,13 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
         }
     }
 
-    /** main:0550: the messages go on. Yes: the game is over. */
-    fun after(): Boolean = (rules.messages.pass() && rules.days.prison()) || rules.events.isOver
+    /** main:0550: the radio and the messages go on. Yes: the game is over. */
+    fun after(): Boolean {
+        val isLeftOut = rules.radio.pass(left)
+        left = 0
+        if (isLeftOut) rules.messages.put() else if (rules.messages.pass() && rules.days.prison()) return ends(End.PRISON)
+        return isImprisoned()
+    }
 
     /** After the picture: the next pass scoops, heats and brakes by this speed. */
     fun showSpeed() = rules.ourShip.showSpeed()
@@ -156,6 +211,7 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
         }
         time.plainStep = time.plainGathered
         time.plainGathered = 0
+        isImprisoned()
     }
 
     private companion object {

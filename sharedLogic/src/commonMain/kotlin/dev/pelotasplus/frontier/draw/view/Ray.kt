@@ -260,7 +260,10 @@ class Ray(private val world: World, private val numbers: Numbers, private val sh
             var holds = true
             if (kind and 0x20 != 0) {
                 val test = data.u8(at + 1)
-                holds = (thing.u16(0x72 + 2 * data.u8(at)) shr (test and 0x1F) and 1 != 0) == (test and 0x80 != 0)
+                val word = 0x72 + 2 * data.u8(at)
+                // No model of a station or a ship asks for this; a changed file can make a thing of a model that has no hull.
+                if (word > SpaceObject.SIZE - 2) return
+                holds = (thing.u16(word) shr (test and 0x1F) and 1 != 0) == (test and 0x80 != 0)
                 at += 2
             }
             val sides = at

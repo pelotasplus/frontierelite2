@@ -55,20 +55,15 @@ class ScreensTest {
         }
     }
 
-    @Test fun oneToThreeStart() {
-        for ((key, how) in mapOf('1' to 0x001, '2' to 0x101, '3' to 0x201)) {
+    /** The last game that was saved, and the list of all of them, are 4 and 5. */
+    @Test fun oneToFiveStart() {
+        for ((key, how) in mapOf('1' to 0x001, '2' to 0x101, '3' to 0x201, '4' to 0x501, '5' to 0x401)) {
             assertEquals(how, assertIs<Next.Start>(screen().pass(keys(key.code), 2)).how)
-        }
-        for (key in "45") {
-            val screen = screen()
-            screen.passes(2)
-            assertSame(Next.Stay, screen.pass(keys(key.code), 2))
-            screen.passes(1)
         }
     }
 
     @Test fun aClickInABoxIsItsKey() {
-        for ((y, how) in mapOf(40 to 0x001, 68 to 0x101, 84 to 0x201)) {
+        for ((y, how) in mapOf(40 to 0x001, 68 to 0x101, 84 to 0x201, 104 to 0x501, 124 to 0x401)) {
             for (x in listOf(90, 98)) assertEquals(how, assertIs<Next.Start>(screen().pass(Input(clicks = listOf(x to y)), 2)).how)
             for (x in listOf(89, 99)) {
                 val screen = screen()
@@ -76,7 +71,7 @@ class ScreensTest {
                 assertEquals(0x9C2334, screen.clock)
             }
         }
-        assertSame(Next.Stay, screen().pass(Input(clicks = listOf(94 to 104)), 2))
+        assertSame(Next.Stay, screen().pass(Input(clicks = listOf(94 to 130)), 2))
     }
 
     /** The game waits until the space bar is up, and its picture stands still. */

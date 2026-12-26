@@ -4,6 +4,8 @@ import dev.pelotasplus.frontier.galaxy.Facts
 import dev.pelotasplus.frontier.galaxy.Place
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.files.After
+import dev.pelotasplus.frontier.rules.files.Filing
 import dev.pelotasplus.frontier.rules.own.Middle
 
 /** A new game (main:0c63): entry 0 of each module, one after the other. */
@@ -20,6 +22,12 @@ class NewGame(private val rules: Rules) {
     fun first() {
         world.begin()
         rules.filing.first()
+    }
+
+    /** From a file: the one used last, or, when it is [listed], one that is chosen. Until then we are at Ross 154, as from the first choice. */
+    fun load(listed: Boolean): After {
+        start(1)
+        return rules.filing.openFrom(if (listed) Filing.THE_LIST else Filing.LAST)
     }
 
     /** The [choice] 1, 2 or 3: Ross 154, Mars or Lave. */
@@ -176,6 +184,7 @@ class NewGame(private val rules: Rules) {
         rules.middle.asBefore()
         state.cockpit.scene = 0xFF
         state.cockpit.isLive = true
+        state.cockpit.pointer = state.cockpit.pointerBefore
     }
 
     /** el2m04:0126. */

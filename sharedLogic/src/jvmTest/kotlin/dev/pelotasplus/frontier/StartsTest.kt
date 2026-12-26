@@ -67,6 +67,6 @@ class StartsTest {
     }
 
     @Test fun thereIsNoOther() {
-        for (n in listOf(0, 4, 5, -1)) assertFailsWith<IllegalStateException> { world(n) }
+        for (n in listOf(0, 4, 7, -1)) assertFailsWith<IllegalStateException> { world(n) }
     }
 }

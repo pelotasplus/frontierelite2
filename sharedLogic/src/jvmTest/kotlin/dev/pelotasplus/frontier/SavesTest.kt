@@ -4,16 +4,19 @@ import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.game.Game
 import dev.pelotasplus.frontier.game.NewGame
+import dev.pelotasplus.frontier.game.Pages
 import dev.pelotasplus.frontier.game.Rules
 import dev.pelotasplus.frontier.galaxy.Square
 import dev.pelotasplus.frontier.galaxy.StarNumber
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.files.Health
 import dev.pelotasplus.frontier.screens.Input
+import java.util.Collections
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import kotlin.concurrent.thread
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -121,9 +124,14 @@ class SavesTest {
     }
 
     /** Files that somebody changed: each is refused, or can be played. */
-    @Test fun aChangedByte() = sweep(1000, 1993)
+    @Test fun aChangedByte() {
+        // Each file for itself, and with a painter of its own.
+        val found = Collections.synchronizedList(mutableListOf<Throwable>())
+        CHANGED.mapIndexed { n, name -> thread { runCatching { sweep(1000, 1993 + n, Scenery(Original.program), listOf(name)) }.onFailure(found::add) } }.forEach { it.join() }
+        assertEquals(emptyList(), found.map { it.message })
+    }
 
-    fun sweep(each: Int, seed: Int, scenery: Scenery = Recorded.scenery) {
+    fun sweep(each: Int, seed: Int, scenery: Scenery = Recorded.scenery, names: List<String> = CHANGED) {
         val dice = Random(seed)
         val wrong = mutableListOf<String>()
         var played = 0
@@ -131,7 +139,7 @@ class SavesTest {
         var thread: Thread? = null
         fun worker() = Executors.newSingleThreadExecutor { run -> Thread(run).also { it.isDaemon = true; thread = it } }
         var worker = worker()
-        for ((what, save) in changes(dice, each)) {
+        for ((what, save) in changes(dice, each, names)) {
             val file = runCatching { save?.write() }.getOrNull() ?: continue
             val again = assertNotNull(SaveFile.read(file), what)
             if (!health.isGood(again)) continue
@@ -148,7 +156,7 @@ class SavesTest {
         }
         worker.shutdownNow()
         assertTrue(wrong.isEmpty(), "${wrong.size} of $played:\n" + wrong.joinToString("\n"))
-        assertTrue(played > 2 * each, "only $played can be played")
+        assertTrue(3 * played > 2 * each * names.size, "only $played can be played")
     }
 
     /** What would lead out of a table, each at its place: every one of these is refused, and what is just inside is not. */
@@ -167,6 +175,7 @@ class SavesTest {
         data(0x21E3, 115, 114)
         data(0x2204, 115, 114)
         data(0x2077, 5, 4)
+        data(0x2054, 9, 8)
         data(0x1FD1, 3, 1)
         data(0x2075, 0x74, 0x00)
         data(0x2075, 0x01, 0x04)
@@ -176,6 +185,10 @@ class SavesTest {
         data(0x50E1, 21, 20)
         data(0x4BFF, 61, 60)
         data(0x518F, 11, 10)
+        data(0x2243, 3, 2)
+        asked("DS:516f", { status.offences[2] = 0x800 }, { status.offences[2] = 0x7FF })
+        asked("DS:515f", { career.permits = 0x8000 }, { career.permits = 0x7FFF })
+        data(0x2109, 0x93, 0x92)
         data(0x5191, 1, 0)
         data(0x4B75, 0x8C, 0x70)
         data(0x4B75, 1, 0x1C)
@@ -188,6 +201,12 @@ class SavesTest {
             ports.count = 1
             ports.at(0).slot = 115
         })
+        val at = state().apply { take(read("0OWN4._01")) }.ports.at(0).slot
+        fun sale(isBad: State.() -> Unit, isGood: State.() -> Unit) = asked("a port at $at", isBad, isGood)
+        sale({ ports.at(0).shipsForSale = 15 }, { ports.at(0).shipsForSale = 0x8000 })
+        sale({ ports.at(0).adverts = 19 }, { ports.at(0).adverts = 0 })
+        sale({ ports.at(0).run { shipsForSale = 1; put16(0x1A0, 0x15) } }, { ports.at(0).run { shipsForSale = 1; put16(0x1A0, 0x14) } })
+        sale({ ports.at(0).run { adverts = 1; put16(0x7E, 0x7F00) } }, { ports.at(0).run { adverts = 1; put16(0x7E, 0) } })
         // Things: a body, a station, another ship and ours.
         val before = state().apply { take(read("0OWN4._01")) }
         val body = before.things.first { it.flag != 0 && it.mover == A_BODY && it.traits and Trait.STATION == 0 }.slot
@@ -202,7 +221,13 @@ class SavesTest {
         })
         thing(body, "44h", { things[body].space = 115 })
         thing(body, "44h", { things[body].space = body })
+        thing(body, "44h", { things[body].space = things.first { it.flag == 0 && it.slot != 0 }.slot })
         thing(body, "f6h", { things[body].bytes.fill(65, 0xF6, 0x10A) }, { things[body].bytes.fill(65, 0xF6, 0x109) })
+        fun name(at: Int, letter: Int): State.() -> Unit = { things[body].put8(0xF6 + at, letter) }
+        thing(body, "f6h", name(0, 0x1F), name(0, 0x20))
+        thing(body, "f6h", name(1, 0x93), name(1, 0x92))
+        thing(ours, "a6h", { things[ours].drive = 15 }, { things[ours].drive = 14 })
+        thing(other, "5dh", { things[other].put8(0x5D, other - 1) })
         thing(port, "a4h", { things[port].put16(0xA4, 8) }, { things[port].put16(0xA4, 7) })
         thing(other, "d2h", { things[other].goal = 115 }, { things[other].goal = 114 })
         thing(ours, "d2h", { things[ours].goalInTheEnd = 115 }, { things[ours].goalInTheEnd = 114 })
@@ -212,10 +237,14 @@ class SavesTest {
         }, { things[other].kindBefore = 1 })
         thing(body, "5eh", { things[body].mover = 3 })
         assertEquals("thing $other + flag", trouble { things[other].flag = 0x1F }?.substringBefore(": "))
+        assertEquals("$ours + 5ah", trouble { things[ours].kind = 0x62 }?.substringBefore(": "))
+        assertEquals("$ours + a7h", trouble { things[ours].put8(0xA7, 5) }?.substringBefore(": "))
+        assertEquals("$ours + a7h", trouble { things[ours].put16(0xA7, 0x5001) }?.substringBefore(": "))
+        assertEquals(null, trouble { things[ours].put16(0xA7, 0x4F01) })
         assertEquals("$ours + 5eh", trouble { things[ours].mover = ANOTHERS }?.substringBefore(": "))
     }
 
-    private fun changes(dice: Random, each: Int): Sequence<Pair<String, SaveFile?>> = CHANGED.asSequence().flatMap { name ->
+    private fun changes(dice: Random, each: Int, names: List<String>): Sequence<Pair<String, SaveFile?>> = names.asSequence().flatMap { name ->
         val file = good.first { it.name == name }.bytes("file")
         // The checksum is a weak one: some pass.
         generateSequence { }.take(each).map {
@@ -232,10 +261,12 @@ class SavesTest {
     }
 
     private fun play(save: SaveFile, scenery: Scenery) {
-        val game = Game(Original.program, scenery, 1, isPeaceful = true)
+        val game = Game(Original.program, scenery, 1, isPeaceful = true) { Pages(it) }
         game.state.take(save)
-        game.rules.filing.goOn()
+        game.rules.goOn()
         repeat(25) { game.pass(Input(), 2) }
+        // Each page once: the desk or the radio, about ourselves, the maps, the preferences, and what they lead to.
+        for (key in WAYS) game.pass(Input(keys = listOf(key)), 2)
     }
 
     /** What is different in it, when a byte of the file was changed. */
@@ -273,6 +304,10 @@ class SavesTest {
         val PARTS = listOf("objects", "states", "events", "globals_", "stack")
         val CHANGED = listOf("jameson._01", "0OWN2._01", "0OWN4._01")
         const val GLOBALS = 0x1FC1
+        val WAYS = listOf(
+            0xF4, 0x31, 0x32, 0x33, 0xF4, 0x32, 0x31, 3, 0x32, 3, 0x33, 0x90, 3, 0xF4, 0x33, 0x31, 0xF4, 0x34, 0x80, 0x90, 6, 5, 0xF3, 0xF3, 0xF3, 0xF3, 0xF3, 0xF3, 0xF3, 0xF3,
+            0xF2, 0xF6, 0xF2, 0xFA, 0xF7, 0xF8, 0xF2, 0xF2, 0xF1, 0xF1, 0xF1, 7, 7, 0xF7, 0xF8, 0xF9, 0xF1, 0xF5, 0xF5, 0xC2,
+        )
         /** In a snapshot: the flags and things, and DS:1fc1 to DS:2f7f. */
         const val OBJECTS = 0x74 + 0x60 + 114 * 286
         const val FIRST_GLOBAL = OBJECTS + 0x400 + (0x1FC1 - 0x1F78)

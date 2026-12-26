@@ -9,6 +9,7 @@ import dev.pelotasplus.frontier.rules.DeskWords
 import dev.pelotasplus.frontier.rules.desk.Counter
 import dev.pelotasplus.frontier.rules.desk.Desk
 import dev.pelotasplus.frontier.rules.desk.Row
+import dev.pelotasplus.frontier.rules.trade.Yard
 import dev.pelotasplus.frontier.texts.Argument
 import dev.pelotasplus.frontier.texts.Values
 
@@ -64,7 +65,11 @@ class DeskPages(private val side: MapSide, private val desk: Desk, private val f
     private fun row(page: Int, row: Row, y: Int, on: Framebuffer) {
         write.picture(BUTTON, BUTTONS, y - 1, on)
         if (page in Desk.MARKET..Desk.A_SHIP) write.picture(BUTTON, SECOND_BUTTONS, y - 1, on)
-        line(row.text, Values(row.a, row.b, row.c, state.argument(row.who), Argument(row.d shr 16), starY = row.d), code.u16(COLUMN + page), y, on)
+        // ORIGINAL BUG: 18 parts have a name and a price for their repair. For the others what follows is taken, and may be no text at all; only then
+        // the name is left out here.
+        fun values(b: Int) = Values(row.a, b, row.c, state.argument(row.who), Argument(row.d shr 16), starY = row.d)
+        val isNamed = row.text != Yard.PART || row.a < Yard.NAMED_PARTS || state.texts.isWhole(row.text, values(row.b))
+        line(row.text, values(if (isNamed) row.b else NOTHING), code.u16(COLUMN + page), y, on)
     }
 
     /** el2m12:09e8. Buttons to turn the page, those of the two that lead anywhere. */
@@ -170,6 +175,7 @@ class DeskPages(private val side: MapSide, private val desk: Desk, private val f
             Desk.SERVICES to FOUR, Desk.ADVERTS to FOUR, Desk.OFFERS to FOUR, Desk.ANSWERS to FOURTEEN, Desk.REPAIRS to FOURTEEN,
             Desk.MARKET to FOURTEEN_PAIRS, Desk.UPGRADES to FOURTEEN_PAIRS, Desk.SHIPS to FOURTEEN_PAIRS, Desk.A_SHIP to FOURTEEN_PAIRS,
         )
+        private const val NOTHING = 0x3000
         private const val MONEY = 0x98D1
         private const val MORE = 0x98D2
         private const val GO_BACK = 0x98D3

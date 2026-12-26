@@ -47,6 +47,14 @@ class Texts(program: Program, private val names: Names) {
     /** The text with its gaps filled. */
     fun expand(number: Int, values: Values = Values()): ByteArray = Filler(values).also { it.write(number, 0) }.made()
 
+    /** Whether it can be filled with them. */
+    internal fun isWhole(number: Int, values: Values): Boolean = try {
+        expand(number, values)
+        true
+    } catch (_: BadText) {
+        false
+    }
+
     /** The same for a text that has no number. */
     internal fun fill(data: ByteArray, values: Values): ByteArray = Filler(values).also { it.copy(data, 0, 0) }.made()
 

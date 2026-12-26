@@ -42,6 +42,8 @@ class Course(case: Case, val head: JsonObject) {
     val list = case.bytes("list")
     val asked: IntArray? = if (case.has("asked")) case.ints("asked") else null
     private val rows = case.list("passes")
+    /** What stays open at the end of the game. */
+    val leftAtTheEnd = if (case.has("left")) ranges(case.list("left")) else emptyList()
     private val last: JsonArray? = if (case.has("end")) case.list("end").takeIf { it.isNotEmpty() } else null
 
     /** With the pass in which the game ends. */

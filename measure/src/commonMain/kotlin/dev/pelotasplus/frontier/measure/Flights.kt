@@ -3,14 +3,17 @@ package dev.pelotasplus.frontier.measure
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.game.FlightScreen
+import dev.pelotasplus.frontier.game.Lasting
 import dev.pelotasplus.frontier.rules.Doing
+import dev.pelotasplus.frontier.rules.files.SaveFolder
 import dev.pelotasplus.frontier.screens.Input
 import dev.pelotasplus.frontier.screens.Key
 import kotlin.time.TimeSource
 
 /** Whole passes of a game that is played by keys: the rules, the picture, the panel and the palette. */
 internal class Flights(private val program: Program, private val scenery: Scenery) {
-    private var screen = FlightScreen(program, scenery, LAVE)
+    private val lasting = Lasting(SaveFolder())
+    private var screen = FlightScreen(program, scenery, LAVE, lasting)
     private val state get() = screen.game.state
 
     private fun go(passes: Int = 1, vararg held: Int) = repeat(passes) { screen.pass(Input(held = held.toSet()), TICKS) }
@@ -36,12 +39,12 @@ internal class Flights(private val program: Program, private val scenery: Scener
 
     fun measure() {
         repeat(2) { isTold ->
-            screen = FlightScreen(program, scenery, LAVE)
-            press(ASK)
+            screen = FlightScreen(program, scenery, LAVE, lasting)
+            press(Key.F4, LAUNCH)
             if (isTold == 1) sixty("hall of Lave") else go(60)
         }
-        screen = FlightScreen(program, scenery, MARS)
-        press(ASK)
+        screen = FlightScreen(program, scenery, MARS, lasting)
+        press(Key.F4, LAUNCH)
         go(20)
         press(ENGINE)
         go(40)
@@ -71,8 +74,8 @@ internal class Flights(private val program: Program, private val scenery: Scener
 
     /** The pass in which another system is made, and the first pictures of it: it is there once, so it is taken as it comes. */
     private fun arrival(n: Int, from: Int, way: Int) {
-        screen = FlightScreen(program, scenery, from)
-        press(ASK)
+        screen = FlightScreen(program, scenery, from, lasting)
+        press(Key.F4, LAUNCH)
         if (from == ROSS) {
             go(20)
             press(ENGINE)
@@ -107,7 +110,7 @@ internal class Flights(private val program: Program, private val scenery: Scener
         const val ROSS = 0x001
         const val MARS = 0x101
         const val LAVE = 0x201
-        const val ASK = 0xF4
+        const val LAUNCH = '1'.code
         const val SYSTEM = 0xF6
         const val ENGINE = 0xF7
         const val JUMP = 0xF8
@@ -116,7 +119,7 @@ internal class Flights(private val program: Program, private val scenery: Scener
         const val ONCE = 0xC1
         const val TWICE = 0xC2
         const val FASTER = 0x1C
-        const val NOSE_UP = 0x1E
+        const val NOSE_UP = 0x2C
         /** The arrows: left, up, right, down. */
         val WAYS = intArrayOf(0xCB, 0xC8, 0xCD, 0xD0)
     }

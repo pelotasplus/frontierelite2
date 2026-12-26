@@ -41,6 +41,7 @@ class Desk(private val counter: Counter, private val talks: Map<Int, Talk>, priv
 
     /** el2m12:0c14: in a berth or on the ground of a port the desk; elsewhere yes: the radio is wanted. */
     fun call(): Boolean {
+        state.devices.refusal = 0
         val isInPort = state.world.state == Doing.BERTHED || state.world.state == Doing.IN_BERTH
         if (isInPort) open()
         return !isInPort
@@ -59,7 +60,8 @@ class Desk(private val counter: Counter, private val talks: Map<Int, Talk>, priv
      */
     fun key(code: Int, word: Int = FIRST_WORD): Boolean {
         val isTaken = take(code, word)
-        if (isOver) return true
+        // What only turns the page or goes back takes no time.
+        if (isOver || code in TURNS && !words.isAnswered) return isTaken || isOver
         if (words.page == A_SHIP) {
             words.shipAcross += state.time.plainStep ushr 3
             words.shipUp += state.time.plainStep ushr 4
@@ -136,6 +138,18 @@ class Desk(private val counter: Counter, private val talks: Map<Int, Talk>, priv
         if (words.page == ADVERTS) words.firstAdvert = first
     }
 
+    /** Event 5: the board begins at its first advertisement. */
+    fun arrives() { words.firstAdvert = 0 }
+
+    /** Event 0fh, in a berth: the same, and the open page is of the new day. */
+    fun newNight() {
+        words.firstAdvert = 0
+        changes()
+    }
+
+    /** Event 19h. */
+    fun changes() { if (isOpen) again() }
+
     /** el2m12:08db: a page that is open when its numbers change is made afresh. */
     fun again() {
         val text = when (words.page) {
@@ -169,6 +183,7 @@ class Desk(private val counter: Counter, private val talks: Map<Int, Talk>, priv
         private const val BACK = 3
         private const val UP = 5
         private const val DOWN = 6
+        private val TURNS = setOf(BACK, UP, DOWN)
         private const val FIRST_ROW = 0x80
         private const val LAST_ROW = 0x9F
         private const val OPENS = 0xF4

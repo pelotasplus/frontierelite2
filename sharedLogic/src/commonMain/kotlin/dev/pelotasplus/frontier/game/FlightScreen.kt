@@ -17,12 +17,15 @@ import dev.pelotasplus.frontier.screens.Next
 import dev.pelotasplus.frontier.screens.Pointer
 import dev.pelotasplus.frontier.screens.Shown
 
-/** A game as the player sees it, from the first port to the stone at its end. [how] is what the choice of the start says. */
-class FlightScreen(program: Program, private val scenery: Scenery, how: Int) {
+/**
+ * A game as the player sees it, from the first port or a saved game to the stone at its end. [how] is what the choice of the start says, and
+ * what is [lasting] comes from the game before and goes to the next.
+ */
+class FlightScreen(program: Program, private val scenery: Scenery, how: Int, private val lasting: Lasting) {
     private lateinit var pages: Pages
 
     // UNTIL STEP 5: nobody hunts the player, who has nothing to fight with.
-    val game = Game(program, scenery, (how shr 8) + 1, isPeaceful = true) { rules -> Pages(rules).also { pages = it } }
+    val game = Game(program, scenery, (how shr 8) + 1, isPeaceful = true, lasting) { rules -> Pages(rules).also { pages = it } }
     private val state = game.state
     private val fixed = Palettes(program).fixed
     private val keyboard = Keyboard(state, ::meaning)
@@ -31,6 +34,15 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int) {
 
     /** Since when the stone comes nearer; below 0 the game goes on. */
     private var stone = -1
+
+    /** The page of the prison is there. */
+    private var isInPrison = false
+
+    /** The letter that the policeman at the desk wants, 0 for A; null while nobody asks for one. It is in no manual that the app has. */
+    val wanted: Int? get() = game.rules.desk.letter
+
+    /** A name is written, so letters are letters, large and small. */
+    val isTyping get() = game.rules.filing.isTyping
 
     var shown = Shown(pages.on.pixels, palette())
         private set
@@ -42,15 +54,24 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int) {
     /** One pass; the timer has gone on by [ticks]. */
     fun pass(input: Input, ticks: Int): Next {
         if (stone >= 0) return stone(input, ticks)
+        if (isInPrison) return prison(input)
         hear(input)
         // A pause of the browser or the machine is no time of the game.
         val passed = minOf(ticks, MOST_TICKS)
         game.pass(Input(), passed)
         keyboard.tick(passed)
         pointer.tick(passed)
-        if (game.isOver) {
-            stone = 0
-            return stone(Input(), ticks = 0)
+        when (game.end) {
+            null -> Unit
+            End.LEFT -> return leave()
+            End.PRISON -> {
+                isInPrison = true
+                return prison(Input())
+            }
+            End.WRECK -> {
+                stone = 0
+                return stone(Input(), ticks = 0)
+            }
         }
         shown = state.loop.hasNoPointer.let { Shown(if (it) pages.on.pixels.copyOf() else pages.withPointer(), palette(), hasPointer = !it) }
         return Next.Stay
@@ -76,8 +97,20 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int) {
         keyboard.hear(input)
     }
 
-    /** Second keys, for what a browser or the machine keeps to itself: 5 is F5, and the brackets are the next slower and faster pace. */
-    private fun meaning(key: Int): Int {
+    /** What lasts longer than a game goes to the next. */
+    fun leave(): Next {
+        lasting.from(state)
+        return Next.Leave
+    }
+
+    /**
+     * Second keys, for what a browser or the machine keeps to itself: 5 is F5, and the brackets are the next slower and faster pace. While
+     * the radio is open 5 is its own, and in a name or an answer each key is.
+     */
+    private fun meaning(typed: Int): Int {
+        if (isTyping) return typed
+        val key = if (typed in 'A'.code..'Z'.code) typed + 0x20 else typed
+        if (game.rules.filing.isWaiting || key == '5'.code && game.rules.radio.isOpen) return key
         val pace = TimeControl.number(state.time.pace)
         return when (key) {
             '5'.code -> Key.F5
@@ -92,21 +125,32 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int) {
         state.devices.y = place.second
     }
 
-    private fun palette(): Palette = state.world.colours.palette(fixed).let { made ->
-        val flat = pages.colours ?: return@let made
+    private fun palette(own: ByteArray? = pages.colours): Palette = state.world.colours.palette(fixed).let { made ->
+        val flat = own ?: return@let made
         Palette(made.rgb.copyOf().also { flat.copyInto(it, 3 * OF_THE_VIEW) })
     }
 
     // ------------------------------------------------------------- the end
+
+    /** el2m12:4596. It waits for a key. */
+    private fun prison(input: Input): Next {
+        if (input.keys.isNotEmpty() || input.clicks.isNotEmpty()) {
+            stone = 0
+            return stone(Input(), ticks = 0)
+        }
+        pages.imprisoned()
+        shown = Shown(pages.on.pixels.copyOf(), palette(pages.prisonColours))
+        return Next.Stay
+    }
 
     private val gravestone by lazy { Gravestone(scenery) }
     private val canvas by lazy { Canvas(scenery.art) }
 
     /** main:0310. Any key ends it. */
     private fun stone(input: Input, ticks: Int): Next {
-        if (input.keys.isNotEmpty() || input.clicks.isNotEmpty()) return Next.Leave
+        if (input.keys.isNotEmpty() || input.clicks.isNotEmpty()) return leave()
         stone += stepOf(minOf(ticks, MOST_TICKS), TimeWords.NORMAL)
-        if (gravestone.over(stone)) return Next.Leave
+        if (gravestone.over(stone)) return leave()
         val world = state.world
         world.colours.free()
         world.detail = world.detail.also { it[0] = maxOf(it[0], 0) }

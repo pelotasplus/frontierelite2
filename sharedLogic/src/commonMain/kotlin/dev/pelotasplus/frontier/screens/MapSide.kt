@@ -29,6 +29,9 @@ class MapSide(
     internal val areas = readAreas(state.program["loader_data"], AREAS)
     private val words = state.panel
 
+    /** The last page had a message or the weapons in the middle of the panel. */
+    private var isFilled = false
+
     internal fun ink(n: Int) = words.ink(n).toInt() and 0xFF
 
     /** The star that is chosen. */
@@ -51,12 +54,23 @@ class MapSide(
         }
         when {
             hasStar && (owner == Middle.MAPS || words.jumpChosen != 0 && isHidden) -> star(on)
-            owner == Middle.MESSAGES -> message()?.let { panel.message(it, on) }
-            owner == Middle.VIEW -> {
+            owner == Middle.MAPS -> Unit
+            else -> middle(on)
+        }
+    }
+
+    /** A message, or the weapons. No: the scanner is there. */
+    private fun middle(on: Framebuffer): Boolean {
+        val said = message()
+        when {
+            said != null -> panel.message(said, on)
+            state.cockpit.areWeaponsShown -> {
                 panel.plain(on)
                 panel.arms(on)
             }
+            else -> return false
         }
+        return true
     }
 
     /** el2m02:3988. */
@@ -80,10 +94,15 @@ class MapSide(
         state.world.colours.air = air
     }
 
-    /** The end of a page of the desk or about ourselves: a message, and the needles, which it covers when it [isNewer]. */
-    internal fun finish(isNewer: Boolean, on: Framebuffer) {
+    /**
+     * The end of a page of the desk, about ourselves or of the files: the middle of the panel, and the needles, which a message covers when it [isNewer]. What
+     * stood there before goes away, unless the panel was drawn just now, by a page that [isFresh].
+     */
+    internal fun finish(isNewer: Boolean, on: Framebuffer, isFresh: Boolean = true) {
         if (isNewer) panel.pass(on)
-        if (words.owner == Middle.MESSAGES) message()?.let { panel.message(it, on) }
+        val before = isFilled
+        isFilled = middle(on)
+        if (before && !isFilled && !isFresh) panel.empty(on)
         if (!isNewer) panel.pass(on)
     }
 

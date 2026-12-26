@@ -52,8 +52,9 @@ class StartScreen(program: Program, scenery: Scenery, private val opening: Openi
         '1'.code -> Next.Start(0x001)
         '2'.code -> Next.Start(0x101)
         '3'.code -> Next.Start(0x201)
-        // These load a saved game, which comes later.
-        '4'.code, '5'.code -> null
+        // From the file that was used last, and from the list.
+        '4'.code -> Next.Start(0x501)
+        '5'.code -> Next.Start(0x401)
         else -> if (world.clock >= Opening.CHOICE) Next.Start(0x001) else {
             world.clock = Opening.CHOICE
             null

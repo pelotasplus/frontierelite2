@@ -4,6 +4,7 @@ import dev.pelotasplus.frontier.game.NewGame
 import dev.pelotasplus.frontier.game.Rules
 import dev.pelotasplus.frontier.rules.State
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -22,6 +23,8 @@ class NewGameTest {
             rules.messages.put()
             val found = Performer.differences(rules.state.snapshot(), case.bytes("after"), skip + ranges(case.list("left")))
             assertTrue(found.isEmpty(), "${case.name}: ${found.size}: ${found.take(40)}")
+            // Only the upper half of the pointer is among what is compared; the first steering starts from where it is.
+            assertContentEquals(intArrayOf(0, 0x200), rules.state.cockpit.pointer)
         }
     }
 

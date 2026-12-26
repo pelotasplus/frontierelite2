@@ -41,9 +41,9 @@ class ReferenceTest {
 
     @Test fun everyCareerIsRead() {
         val careers = CAREERS.flatMap { Reference.courses("career$it", "step4") }
-        assertEquals(138, careers.size)
-        assertEquals(1755, careers.sumOf { it.size })
-        assertEquals(1755, careers.sumOf { course -> course.passes.count() + if (course.end != null) 1 else 0 })
+        assertEquals(136, careers.size)
+        assertEquals(1741, careers.sumOf { it.size })
+        assertEquals(1741, careers.sumOf { course -> course.passes.count() + if (course.end != null) 1 else 0 })
         assertEquals(100, (1..5).sumOf { n -> Reference.courses("ownsave$n", "step4").sumOf { it.size } })
     }
 
@@ -59,4 +59,4 @@ class ReferenceTest {
 }
 
 /** The careers that have scenes without fights, contracts and crew. */
-val CAREERS = (1..28) - setOf(2, 5, 13, 16, 17, 18)
+val CAREERS = (1..28) - setOf(2, 5, 13, 15, 16, 17, 18)

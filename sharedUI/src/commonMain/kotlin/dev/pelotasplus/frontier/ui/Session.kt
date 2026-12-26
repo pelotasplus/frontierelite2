@@ -4,6 +4,8 @@ import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.draw.view.Opening as Story
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.game.FlightScreen
+import dev.pelotasplus.frontier.game.Lasting
+import dev.pelotasplus.frontier.rules.files.SaveFolder
 import dev.pelotasplus.frontier.screens.Input
 import dev.pelotasplus.frontier.screens.Next
 import dev.pelotasplus.frontier.screens.Shown
@@ -22,6 +24,9 @@ class Session(private val program: Program) {
 
     private val scenery = Scenery(program)
     private val story = Story(program, scenery)
+
+    /** What goes from one game to the next. */
+    private val lasting = Lasting(SaveFolder())
 
     /** Made when it is first asked for. */
     val library by lazy { Library(program) }
@@ -60,6 +65,7 @@ class Session(private val program: Program) {
     /** Ends the flight, if there is one. */
     fun startAnew() {
         forgetKeys()
+        (now as? Flight)?.screen?.leave()
         now = opening()
         pass()
     }
@@ -123,7 +129,7 @@ class Session(private val program: Program) {
         now = when (next) {
             Next.Stay -> return
             Next.Leave -> opening()
-            is Next.Start -> Flight((next.how shr 8) + 1, FlightScreen(program, scenery, next.how))
+            is Next.Start -> Flight((next.how shr 8) + 1, FlightScreen(program, scenery, next.how, lasting))
         }
         // The new screen has its first picture before anything is shown of it.
         pass(Input(place = place))

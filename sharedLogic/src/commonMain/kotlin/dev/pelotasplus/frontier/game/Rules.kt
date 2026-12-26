@@ -71,14 +71,18 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
         screen = turner::to,
     )
     val filing = Filing(state, disk, Health(state.program), timeControl, messages, sounds, turner::to)
-    val events = Events(state, reach, jumps, market, traffic, days)
+    val events = Events(state, reach, jumps, market, traffic, days, desk, radio)
 
-    /** UNTIL STEP 5: nobody hunts us, and who cannot pay is not fined. */
+    /** Somebody was taken to prison. */
+    val isOver get() = events.isOver || desk.isOver
+
+    /** UNTIL STEP 5: nobody hunts us, who cannot pay is not fined, and nobody asks for a crew. */
     var isPeaceful = false
         set(value) {
             field = value
             traffic.isPeaceful = value
             days.isPeaceful = value
+            orders.isPeaceful = value
         }
 
     init {
@@ -86,19 +90,27 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
         turner.whenClosed(Desk.MODULE, desk::close)
         turner.whenClosed(StatusBook.MODULE, status::close)
         turner.whenClosed(Filing.MODULE, filing::close)
-        filing.view = {
-            if (state.panel.screen == Middle.VIEW) helm.nextView()
-            else {
-                turner.to(Middle.VIEW)
-                middle.asBefore()
-                state.cockpit.scene = 0xFF
-                state.cockpit.isLive = true
-            }
-        }
+        filing.view = ::view
         endings.lost = stages
         stages.jumps = jumps
         orders.jumps = jumps
         contact.hurts = Hurts(damage::hurt)
         state.events = events::send
+    }
+
+    /** el2m03:0d55, the key F1: the view opens; when it is open already the next one. */
+    fun view() {
+        if (state.panel.screen == Middle.VIEW) return helm.nextView()
+        turner.to(Middle.VIEW)
+        middle.asBefore()
+        state.cockpit.scene = 0xFF
+        state.cockpit.isLive = true
+    }
+
+    /** With a game that was loaded. In the peaceful game nobody in it is after us any more. */
+    fun goOn() {
+        filing.goOn()
+        messages.asLoaded()
+        if (isPeaceful) traffic.nobodyHunts()
     }
 }

@@ -43,12 +43,14 @@ class Days(private val state: State, private val ports: Ports) {
         law.letter = manual.u8(at + 3) + 'A'.code
     }
 
-    /** el2m12:082b, event 0fh: a night in a berth. Yes is prison, for an old fine. */
-    fun newDay(): Boolean {
+    /** el2m12:082b, event 0fh: a night in a berth. The desk, if it is open, comes [before] the letter. Yes is prison, for an old fine. */
+    fun newDay(before: () -> Unit = {}): Boolean {
         if (state.world.state != Doing.BERTHED && state.world.state != Doing.IN_BERTH) return false
         if (law.fine != 0) return prison()
         val fee = rate(BERTH)
-        if (isPaid(fee)) letter(BERTH_PAID, fee)
+        val isPaid = isPaid(fee)
+        before()
+        if (isPaid) letter(BERTH_PAID, fee)
         else if (!isPeaceful) {
             law.fine += fee
             letter(BERTH_FINED, fee)

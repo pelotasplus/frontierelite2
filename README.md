@@ -46,18 +46,21 @@ What the buttons of the panel do can be clicked as well.
 | Where | Key | |
 |---|---|---|
 | Opening | `1` `2` `3`, or a click on the box | Ross 154, Mars, Lave |
+| | `4` `5`, or a click on the box | the game saved last, the list of all |
 | | any other key or a click elsewhere | the choice of a start; once more: start 1 |
 | Everywhere | `Tab`, or *Library* | the library, and back; the game stands still meanwhile. *New game* is there too |
 | In the game | `F1` | the view; again: behind, from a turret, from outside |
 | | `F2` | the map of the stars; again: the orbits |
-| | `F4` | asks for leave to start or, with a port as target, to dock |
+| | `F3` | about you, the crew, the hold, the ship; again: the next page |
+| | `F4` | in a port the desk: start, shipyard, bulletin board, stock market; elsewhere the radio: leave to dock, prices, other ships |
+| | `1` to `4`, or a click | a row of the desk or the radio; `5` shows the next four of the radio |
 | | `F5` or `5` | the middle of the panel: scanner or weapons |
-| | `Esc` | stops the time |
+| | `Esc` | stops the time; again: the preferences, and in them `F7` loads, `F8` saves, `F9` deletes, `F10` ends the game |
 | | `Shift` with `F1` to `F5`, or `[` slower and `]` faster | the five paces of time |
 | Flight | `F7` | engines: on by hand, off, autopilot when there is a target |
 | | `F8` | the jump to the star chosen on the map |
 | | `F9`, `F10` | the wheels, the names of what is in sight |
-| | `A` `Z` and `,` `.` | the nose up and down, left and right |
+| | `A` `Z` and `,` `.` | the nose down and up, and to the left and right |
 | | right button held | turns the ship with the mouse |
 | | `Enter`, right `Shift` | faster, slower |
 | | a click into the view | the target |
@@ -69,11 +72,9 @@ What the buttons of the panel do can be clicked as well.
 `Alt` with `F8` forces a jump, as in the original: at your own risk. A browser and macOS keep some keys for themselves, so
 `5`, `[` and `]` are second keys that the original does not have; on a Mac the function keys may want `fn`.
 
-`4` and `5` in the opening load a saved game in the original; they do nothing yet.
-
 Only the ship of start 1 has an autopilot; at the other two `F7` turns the engines on and off.
 
-**A first flight.** Start 1. `F4`, `F7`: the ship lifts off. `F9`, hold `A` for a moment and then `Enter`, and climb to some 60 km:
+**A first flight.** Start 1. `F4`, `1`, `F7`: the ship lifts off. `F9`, hold `Z` for a moment and then `Enter`, and climb to some 60 km:
 lower down the autopilot flies into the ground, as the original's does. `F1` shows the port behind you: click it, then
 press `F7` until the panel says *Autopilot*. `]` makes the way shorter; slow down again with `[` when the ship goes round and round.
 Another star: `F2`, move the map until one within the circle is chosen, `F1`, `F8`.
@@ -82,11 +83,14 @@ Another star: `F2`, move the map until one within the circle is chosen, `F1`, `F
 
 Each place is marked `UNTIL STEP` in the code.
 
-- step 4, `Pages.kt`: `F3` opens nothing, and `F4` asks at once, without the desk and the radio; the second `Esc` opens no preferences
-- step 5, `Rules.kt`, `Traffic.kt`, `FlightScreen.kt`: nobody hunts you, for you have nothing to fight with
+- step 5, `Rules.kt`, `Traffic.kt`, `FlightScreen.kt`: nobody hunts you, for you have nothing to fight with; in a loaded game nobody does any more
 - step 5, `Orders.kt`, `MainLoop.kt`, `Fights.kt`: no weapon, no trigger, no capsule; `Events.kt`: nobody comes home in one
 - step 5, `Days.kt`: who cannot pay for a landing or a berth is not fined
-- step 6, `Events.kt`, `MainLoop.kt`, `State.kt`, `Orders.kt`: no contracts, no wages, no police, no camera, no mining machine
+- step 5, `State.kt`, `Radio.kt`: no offence is noted, not even when you ask a station to surrender
+- step 6, `Events.kt`, `MainLoop.kt`, `Machines.kt`, `StatusBook.kt`: no contracts, no wages, no police, no mining machine at work; what a loaded game has of them stays as it is
+- step 6, `Orders.kt`: a ship starts without its crew, for nobody can be hired; no camera
+- step 6, `Board.kt`: passengers, crew, killings and the forces stand on the bulletin board, but nobody answers
+- step 8, `Switches.kt`: the switches of the sound do nothing
 
 ### Modules
 

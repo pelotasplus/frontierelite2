@@ -4,6 +4,7 @@ import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.game.MainLoop
 import dev.pelotasplus.frontier.game.Rules
 import dev.pelotasplus.frontier.game.Screens
+import dev.pelotasplus.frontier.rules.Question
 import dev.pelotasplus.frontier.rules.State
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,10 +17,10 @@ object NoScreens : Screens {
 }
 
 /**
- * A recorded flight that our rules fly alone from its first state on. From the recording come only what the timer, the keys and,
- * unless [draws] does it, the drawing put in.
+ * A recorded flight that our rules fly alone from its first state on, or a scene of a career with the [screens] that it opens. From the
+ * recording come only what the timer, the keys and, unless [draws] does it, the drawing put in. [pressed] gives another key for one of them.
  */
-class Flown(private val course: Course, private val draws: Boolean = false) {
+class Flown(private val course: Course, private val draws: Boolean = false, private val pressed: State.(Int) -> Int = { it }, screens: (Rules) -> Screens = { NoScreens }) {
     /** What our picture did otherwise than the recorded one. */
     val otherwise = ArrayList<String>()
     private val colours get() = state.world.colours
@@ -28,7 +29,7 @@ class Flown(private val course: Course, private val draws: Boolean = false) {
     val rules = Rules(state, Recorded.scenery)
     private val instruments = Instruments(state)
     private val on = Framebuffer()
-    private val loop = MainLoop(rules, NoScreens)
+    private val loop = MainLoop(rules, screens(rules))
     private val theirs = State.of(Original.program)
     private val scratch = course.ranges("scratch")
     private val timer = course.ranges("timer")
@@ -39,6 +40,7 @@ class Flown(private val course: Course, private val draws: Boolean = false) {
     init {
         state.load(course.start)
         rules.jumps.leftovers = course.list
+        course.asked?.let { (page, line, word) -> state.law.question = Question(page, line, word) }
     }
 
     private fun take(places: List<IntRange>) {
@@ -80,25 +82,35 @@ class Flown(private val course: Course, private val draws: Boolean = false) {
 
     private var passes = 0
 
-    /** One pass; what is not the same, and at which of its three moments. */
-    private fun one(pass: Passed): String? {
+    private fun move(moved: ByteArray, open: List<IntRange>): List<String> {
         val before = state.snapshot()
         loop.move()
-        theirs.load(pass.moved)
-        var found = differences(pass.moved, pass.left[0])
-        if (found.isNotEmpty()) {
-            // The timer or a key came in the middle: now it is there from the beginning.
-            state.load(before)
-            take(timer)
-            loop.move()
-            found = differences(pass.moved, pass.left[0])
-        }
-        if (found.isNotEmpty()) return "moved: $found"
+        theirs.load(moved)
+        val found = differences(moved, open)
+        if (found.isEmpty()) return found
+        // The timer or a key came in the middle: now it is there from the beginning.
+        state.load(before)
+        take(timer)
+        loop.move()
+        return differences(moved, open)
+    }
+
+    private fun tick(next: ByteArray) {
+        theirs.load(next)
+        // An arrival clears the step after it was used; the clock still tells it.
+        state.time.gathered = theirs.world.step.let { if (it != 0) it else theirs.world.clock - state.world.clock }
+        state.time.plainGathered = theirs.time.plainStep
+        loop.tick()
+    }
+
+    /** One pass; what is not the same, and at which of its three moments. */
+    private fun one(pass: Passed): String? {
+        move(pass.moved, pass.left[0]).let { if (it.isNotEmpty()) return "moved: $it" }
         take(words)
         take(timer)
         val key = theirs.world.data[KEY].toInt() and 0xFF
         theirs.load(pass.drawn)
-        val isOver = loop.react(key, draw = { scene ->
+        val isOver = loop.react(state.pressed(key), draw = { scene ->
             if (draws) {
                 take(listOf(CAMERA))
                 colours.free()
@@ -108,7 +120,7 @@ class Flown(private val course: Course, private val draws: Boolean = false) {
         })
         if (draws) compare(pass)
         drawn()
-        differences(pass.drawn, pass.left[1]).let { if (it.isNotEmpty()) return "drawn: $it" }
+        differences(pass.drawn, pass.left[1]).let { if (it.isNotEmpty()) return "drawn, key ${key.toString(16)}: $it" }
         take(words)
         loop.slow()
         if (draws) {
@@ -117,11 +129,7 @@ class Flown(private val course: Course, private val draws: Boolean = false) {
         }
         if (loop.after() || isOver) return "the game ended"
         rules.ourShip.showSpeed()
-        theirs.load(pass.next)
-        // An arrival clears the step after it was used; the clock still tells it.
-        state.time.gathered = theirs.world.step.let { if (it != 0) it else theirs.world.clock - state.world.clock }
-        state.time.plainGathered = theirs.time.plainStep
-        loop.tick()
+        tick(pass.next)
         takeSeen(seen.take(1))
         takeMarks()
         differences(pass.next, pass.left[2] + picture).let { if (it.isNotEmpty()) return "next: $it" }
@@ -137,13 +145,41 @@ class Flown(private val course: Course, private val draws: Boolean = false) {
             n++
             passes = n
         }
+        course.end?.let { end ->
+            last(end)?.let { throw AssertionError("${course.name}, the last pass, ${it.take(1200)}") }
+            n++
+        }
         return n
+    }
+
+    /** The pass in which the game ends: what was seen of it, then what it has left. */
+    private fun last(all: List<ByteArray>): String? {
+        val end = all.last()
+        val seen = all.dropLast(1)
+        if (seen.isEmpty()) loop.move() else move(seen[0], course.leftAtTheEnd).let { if (it.isNotEmpty()) return "moved: $it" }
+        theirs.load(seen.firstOrNull() ?: end)
+        take(timer)
+        val key = theirs.world.data[KEY].toInt() and 0xFF
+        var isOver = loop.react(state.pressed(key))
+        if (!isOver) {
+            theirs.load(seen.getOrNull(1) ?: end)
+            drawn()
+            loop.slow()
+            isOver = loop.after()
+        }
+        if (!isOver) {
+            tick(end)
+            isOver = loop.end != null
+        }
+        return if (isOver) differences(end, picture + course.leftAtTheEnd + listOf(PRISON)).takeIf { it.isNotEmpty() }?.let { "the end: $it" } else "the game goes on"
     }
 
     private companion object {
         val DICE = 0x1FD9..0x1FE0
         val CAMERA = 0x209F..0x20A6
         val LIGHTS = 0x1FE1..0x2004
+        /** What the picture of the prison takes. */
+        val PRISON = 0x596..0x5AD
         const val FLAGS = 0x200B
         const val KEY = 0x8908
     }

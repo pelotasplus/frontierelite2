@@ -3,6 +3,8 @@ package dev.pelotasplus.frontier.game
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.Doing
 import dev.pelotasplus.frontier.rules.State
+import dev.pelotasplus.frontier.rules.desk.Desk
+import dev.pelotasplus.frontier.rules.desk.Radio
 import dev.pelotasplus.frontier.rules.own.Jumps
 import dev.pelotasplus.frontier.rules.ships.Reach
 import dev.pelotasplus.frontier.rules.trade.Days
@@ -12,7 +14,11 @@ import dev.pelotasplus.frontier.rules.travel.Traffic
 /** Slot 0048: something happened, and the modules hear of it in their order. */
 class Events(
     private val state: State, private val reach: Reach, private val jumps: Jumps, private val market: Market, private val traffic: Traffic, private val days: Days,
+    private val desk: Desk, private val radio: Radio,
 ) {
+    /** What the open page about ourselves shows has changed. */
+    var changes: () -> Unit = {}
+
     /** Somebody was taken to prison. */
     var isOver = false
 
@@ -36,19 +42,23 @@ class Events(
         // UNTIL STEP 6: contracts, wages and mining machines hear of nothing. There are none.
         when (number) {
             DOCKED -> {
+                desk.arrives()
+                radio.close()
                 days.docked()
                 days.search()
-                // el2m03:3bdc: when this is not below 0 the original asks its question about the manual. The app never does.
+                // el2m03:3bdc: when this is not below 0 the desk asks its question about the manual.
                 state.world.stageLeft = state.time.sinceStart - state.law.trust
                 // UNTIL STEP 5: here who comes in a capsule gets a new small ship.
             }
-            NEW_DAY -> if (days.newDay()) isOver = true
+            NEW_DAY -> if (days.newDay(desk::newNight)) isOver = true
+            LIST_CHANGED -> desk.changes()
             LEAVES -> {
                 state.law.policeOut = 0
                 state.law.isPoliceCalled = false
             }
             THROWN_OUT -> state.offences(LITTER, null)
         }
+        if (number == TONNE_CAME || number == HIT || number == LIST_CHANGED) changes()
     }
 
     companion object {
@@ -62,6 +72,7 @@ class Events(
         const val TIME_IS_UP = 0x15
         const val TONNE_CAME = 0x16
         const val HIT = 0x17
+        const val LIST_CHANGED = 0x19
         private const val LITTER = 8
     }
 }

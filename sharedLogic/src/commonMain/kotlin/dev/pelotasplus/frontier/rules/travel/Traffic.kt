@@ -137,6 +137,12 @@ class Traffic(
         if (isPeaceful) for (ship in state.things) if (ship.flag != 0 && ship.mover == ANOTHERS && ship.owner in HUNTERS && ship.goal == world.ship) state.remove(ship)
     }
 
+    /** For a game that was loaded: whoever flies at us is gone, and nothing of him is left. */
+    fun nobodyHunts() {
+        for (ship in state.things) if (ship.flag != 0 && ship.mover == ANOTHERS && ship.goal == world.ship) endings.vanish(ship)
+        state.notes.isInAFight = false
+    }
+
     // ------------------------------------------------------------- events
 
     /** DS:4653: the slots of those who come along; 0 behind the last. */

@@ -56,9 +56,9 @@ class StatusPages(private val side: MapSide, private val book: StatusBook, priva
             on.box(0xBD, 0x13D, 2, 0x82, 0)
             ourShip(on, leftovers)
         } else world.colours.air = world.air
-        isFresh = false
         ships = 1
-        side.finish(isMessageNewer, on)
+        side.finish(isMessageNewer, on, isFresh)
+        isFresh = false
     }
 
     private fun page(page: Int, on: Framebuffer) {
@@ -107,9 +107,12 @@ class StatusPages(private val side: MapSide, private val book: StatusBook, priva
                 x = 0x60
                 y = FITTED_FROM
             }
+            // The last three have no name; only where there is no text at all it is left out here.
+            val name = code.u16(FITTED + 2 * n)
+            if (!state.texts.isWhole(name, Values())) continue
             // ORIGINAL BUG: the last of 32 parts would always be broken.
             val isSound = n < 31 && broken ushr n and 1 == 0
-            write.text(code.u16(FITTED + 2 * n), Values(), x, y, on, side.ink(if (isSound) WHITE_INK else PanelWords.RED))
+            write.text(name, Values(), x, y, on, side.ink(if (isSound) WHITE_INK else PanelWords.RED))
             y += 9
         }
         val found = reach.measure(ship, 1)

@@ -54,7 +54,7 @@ class MadeGameTest {
     }
 
     @Test fun keysByChance() {
-        assertEquals(listOf("b4980ba3b85edad4adcb129fb9f8b73df5064519", "527822a2c7a3ff903a43a6a9980732c014740277"), listOf(flown(1), flown(2)))
+        assertEquals(listOf("3b3ffc2abad92d4e6c34272c01d1f7cb6f1cd80e", "9eec9ec926fdcdecb5440404f2daa5da4d91303e"), listOf(flown(1), flown(2)))
     }
 
     private companion object {

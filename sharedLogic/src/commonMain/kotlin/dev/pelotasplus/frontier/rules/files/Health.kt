@@ -5,11 +5,18 @@ import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.draw.model.ModelTable
 import dev.pelotasplus.frontier.draw.view.Look
 import dev.pelotasplus.frontier.galaxy.SpaceObject
+import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.own.Messages
 import dev.pelotasplus.frontier.rules.own.Middle
 import dev.pelotasplus.frontier.rules.ships.Berths
+import dev.pelotasplus.frontier.rules.ships.Damage
+import dev.pelotasplus.frontier.rules.trade.Boards
 import dev.pelotasplus.frontier.rules.trade.Machines
+import dev.pelotasplus.frontier.rules.trade.Yard
+import dev.pelotasplus.frontier.texts.Argument
+import dev.pelotasplus.frontier.texts.Font
+import dev.pelotasplus.frontier.texts.Values
 
 /**
  * Whether a saved game that can be read can also be played. The original asks nothing and goes wrong anywhere in its memory; here such a
@@ -40,8 +47,11 @@ private class Questions(private val state: State) {
         for (thing in state.things) if (thing.flag != 0) {
             fun must(isGood: Boolean, at: String) = must(isGood) { "thing ${thing.slot} + $at" }
             must(state.shapes.has(ModelTable.GAME, thing.model) || thing.model == 0 && thing.flag and SEEN == 0, "5ah: model ${thing.model}")
-            must(isSlot(thing.parent), "44h: counted from ${thing.parent}")
+            must(isSlot(thing.parent) && (thing.parent == 0 || state.things[thing.parent].flag != 0), "44h: counted from ${thing.parent}")
             must(thing.bytes.drop(NAME).take(NAME_SIZE).any { it.toInt() == 0 }, "f6h: a name without an end")
+            must(thing.name.all { it.toInt() and 0xFF in LETTERS }, "f6h: a name that can not be written")
+            if (thing.mover == ANOTHERS || thing.mover == OURS) must(thing.drive < DRIVES, "a6h: the drive ${thing.drive}")
+            if (thing.mover == ANOTHERS || thing.mover == OURS) must(thing.number == thing.slot, "5dh: it takes itself for ${thing.number}")
             must(isInTheOpen(thing), "44h: counted from itself")
             if (thing.mover == ANOTHERS || thing.mover == OURS) must(isSlot(thing.goal) && isSlot(thing.goalInTheEnd), "d2h: it flies to ${thing.goal} and ${thing.goalInTheEnd}")
             must(thing.mover != OURS || thing.slot == world.ship, "5eh: a second ship of ours")
@@ -49,6 +59,7 @@ private class Questions(private val state: State) {
             if (thing.mover == ANOTHERS && thing.order == Order.ARRIVE) {
                 must(state.shapes.has(ModelTable.GAME, thing.kindBefore), "bah: becomes the model ${thing.kindBefore}")
             }
+            if (thing.traits and Trait.STATION != 0 && first == null) must(state.shapes[ModelTable.GAME, thing.model].head.hull != null, "5ah: a station ${thing.model} without a hull")
             if (thing.traits and Trait.STATION != 0) must(thing.u16(Berths.LAST) < BERTHS, "a4h: ${thing.u16(Berths.LAST)} berths")
         }
     }
@@ -57,7 +68,15 @@ private class Questions(private val state: State) {
         must(world.state <= Doing.UP && world.state % 4 == 0) { "DS:2075: state ${world.state}" }
         if (!isSlot(world.ship)) return must(false) { "DS:2053: our ship is ${world.ship}" }
         must(state.ship.flag != 0 && state.ship.mover == OURS) { "${world.ship} + 5eh: not our ship" }
+        must(isShip(state.ship.model)) { "${world.ship} + 5ah: ours is no ship" }
+        if (first != null) return
+        val guns = state.ship.u8(GUNS)
+        must(guns <= MOST_GUNS && (1..guns).all { state.ship.u8(GUNS + it) and 0x78 shr 3 < KINDS_OF_GUNS }) { "${world.ship} + a7h: $guns guns" }
+        for (n in 0..<SIDES) must(state.status.offences[n] and 0xFFFF < 1 shl OFFENCES) { "DS:516f: offences ${state.status.offences[n]}" }
+        must(state.career.permits ushr PERMITS == 0) { "DS:515f: permits ${state.career.permits}" }
+        for (name in listOf(state.career.name, state.career.shouted)) must(name.all { it.toInt() and 0xFF in LETTERS }) { "DS:2109: a name that can not be written" }
         must(world.state !in AT_A_PORT || state.things[state.cockpit.portSlot].let { it.flag != 0 && it.traits and Trait.STATION != 0 }) { "DS:2055: ${state.cockpit.portSlot} is no port" }
+        must(state.cockpit.armed <= PYLONS) { "DS:2054: pylon ${state.cockpit.armed}" }
         must(world.look <= Look.OUTSIDE) { "DS:2077: a view ${world.look}" }
     }
 
@@ -75,7 +94,11 @@ private class Questions(private val state: State) {
 
     private fun lists() {
         must(state.ports.count in 0..PortList.MOST) { "DS:2247: ${state.ports.count} ports" }
-        if (first == null) for (port in state.ports.all) must(isSlot(port.slot)) { "a port at ${port.slot}" }
+        if (first == null) for (port in state.ports.all) {
+            must(isSlot(port.slot)) { "a port at ${port.slot}" }
+            goods(port)
+        }
+        must(state.law.allegiance < SIDES) { "DS:2243: allegiance ${state.law.allegiance}" }
         must(state.contracts.count in 0..Contracts.MOST) { "DS:4fe1: ${state.contracts.count} contracts" }
         must(state.cockpit.hands <= StatusWords.MOST_HANDS) { "DS:50e1: ${state.cockpit.hands} hands" }
         must(state.status.clients <= StatusWords.MOST_CLIENTS) { "DS:4bff: ${state.status.clients} passengers and parcels" }
@@ -83,6 +106,23 @@ private class Questions(private val state: State) {
         must(machines <= Machines.MOST) { "DS:518f: $machines machines" }
         must(state.notes.machinesAboard <= machines) { "DS:5191: ${state.notes.machinesAboard} machines aboard" }
         must(Messages(state, Middle(state)).isWhole) { "DS:4b75: messages that wait" }
+    }
+
+    /** What a port has for sale besides goods, and what is on its board. */
+    private fun goods(port: Port) {
+        val ships = s16(port.shipsForSale)
+        val adverts = s16(port.adverts)
+        must(ships <= SHIPS && adverts <= ADVERTS) { "a port at ${port.slot}: $ships ships and $adverts advertisements" }
+        if (first != null) return
+        for (n in 0..<ships) port.u16(Yard.SHIPS + 4 * n).let { must(isShip(it) && it >= Damage.FIRST_SHIP) { "a port at ${port.slot}: the model $it for sale" } }
+        for (n in 0..<adverts) {
+            val at = Boards.LIST + Boards.SIZE * n
+            val text = port.u16(at)
+            val who = Argument(port.u16(at + 6) shr 16)
+            must(text == 0 || state.texts.isWhole(text, Values(port.i32(at + 8), port.u16(at + 2), port.u16(at + 4), state.argument(port.i32(at + 12)), who))) {
+                "a port at ${port.slot}: the advertisement ${text.toString(16)}"
+            }
+        }
     }
 
     /** What it is counted from is counted from something else, and so on up to the middle of all. */
@@ -96,6 +136,9 @@ private class Questions(private val state: State) {
         return false
     }
 
+    /** Other models have something else where a ship has the numbers it flies by. */
+    private fun isShip(model: Int) = model in CAPSULE..Damage.LAST_SHIP && state.shapes.has(ModelTable.GAME, model) && state.isShip(model)
+
     private fun isSlot(n: Int) = n in state.things.indices
 
     private companion object {
@@ -105,6 +148,20 @@ private class Questions(private val state: State) {
         const val NAME = 0xF6
         const val NAME_SIZE = 0x14
         const val BERTHS = 8
+        const val DRIVES = 15
+        const val CAPSULE = 0x12
+        const val PYLONS = 8
+        const val GUNS = 0xA7
+        const val MOST_GUNS = 4
+        const val KINDS_OF_GUNS = 10
+        const val OFFENCES = 11
+        const val PERMITS = 15
+        /** Of one port. */
+        const val SHIPS = 14
+        const val ADVERTS = (0x19E - Boards.LIST) / Boards.SIZE
+        /** Who can have a system: the Empire, the Federation or nobody. */
+        const val SIDES = 3
+        val LETTERS = Font.FIRST..<Font.FIRST + Font.CHARACTERS
         /** Where the rules ask the port something. */
         val AT_A_PORT = setOf(Doing.CLEARED, Doing.TO_PAD, Doing.TO_GATE, Doing.BESIDE, Doing.IN_DOCK, Doing.BERTHED, Doing.IN_BERTH) +
             (Doing.FIRST_STAGE..Doing.LAST_STAGE step 4)

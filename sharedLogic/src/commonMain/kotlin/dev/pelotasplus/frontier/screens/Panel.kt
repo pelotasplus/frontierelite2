@@ -38,10 +38,7 @@ class Panel(private val state: State, private val write: Writer, private val sca
                 plain(on)
                 arms(on)
             }
-            else -> {
-                write.picture(0x4E, 0x40, TOP, on)
-                date(on)
-            }
+            else -> empty(on)
         }
         controls(on)
     }
@@ -59,10 +56,15 @@ class Panel(private val state: State, private val write: Writer, private val sca
         write.picture(0x54, 0, TOP + 1, on)
         viewButton(on)
         clock(on)
-        write.picture(0x4E, 0x40, TOP, on)
-        date(on)
+        empty(on)
         write.picture(0x51, 0x100, TOP, on)
         doing(name, on)
+    }
+
+    /** The middle without anything, for the scanner. */
+    fun empty(on: Framebuffer) {
+        write.picture(0x4E, 0x40, TOP, on)
+        date(on)
     }
 
     /** An empty middle, for what is written there. */

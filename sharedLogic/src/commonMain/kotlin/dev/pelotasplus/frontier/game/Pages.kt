@@ -5,6 +5,9 @@ import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.paint.DrawList
 import dev.pelotasplus.frontier.draw.view.Look
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.desk.Desk
+import dev.pelotasplus.frontier.rules.desk.StatusBook
+import dev.pelotasplus.frontier.rules.files.Filing
 import dev.pelotasplus.frontier.rules.own.Middle
 import dev.pelotasplus.frontier.rules.travel.TimeControl
 import dev.pelotasplus.frontier.screens.*
@@ -23,6 +26,13 @@ internal class Pages(private val rules: Rules) : Screens {
     private val side = MapSide(state, scenery, write, panel, rules.middle, rules.jumps, turner) { rules.messages.message }
     private val orbits = OrbitMap(side, rules.orbits)
     private val stars = StarMap(side, GalaxyMap(side), SystemPages2D(side, orbits), orbits)
+    private val faces = Faces(state.program)
+    private val ship = ShipPicture(side)
+    private val desk = DeskPages(side, rules.desk, faces, ship)
+    private val status = StatusPages(side, rules.status, rules.reach, rules.machines, ship)
+    private val files = FilePages(side, rules.filing)
+    private val prison = PrisonPage(side, faces)
+    private val radio = RadioLines(state, write, rules.radio) { rules.ports.codes() }
     private val keyboard = Keyboard(state)
     private val pointer = Pointer(state)
     private val canvas = Canvas(scenery.art)
@@ -34,38 +44,53 @@ internal class Pages(private val rules: Rules) : Screens {
     /** The button of the pace that is lit. ORIGINAL BUG: on a page that was opened later it is the first, however fast the time goes. */
     private var pace = FIRST_PACE
 
-    private val page: Page? get() = when (state.panel.screen) {
+    /** The message that the last page of [papers] showed. */
+    private var message: Said? = null
+
+    private val map: Page? get() = when (state.panel.screen) {
         Middle.MAPS -> stars
         OrbitMap.MODULE -> orbits
         else -> null
     }
 
+    /** Those whose keys come at the end of a pass. */
+    private val paper: Page? get() = when (state.panel.screen) {
+        Desk.MODULE -> desk
+        StatusBook.MODULE -> status
+        Filing.MODULE -> files
+        else -> null
+    }
+    private val page get() = map ?: paper
+
     init {
         rules.stages.opensView = ::openView
+        rules.orders.opensView = ::view
+        rules.filing.view = ::view
+        rules.events.changes = status::again
     }
 
     // ---------------------------------------------------------------- keys
 
     override fun opens(key: Int): Boolean {
         when (key) {
-            Key.F1 -> if (cockpit.isOpen) rules.helm.nextView() else openView()
+            Key.F1 -> view()
             Key.F2 -> {
                 stars.open()
                 world.drawn = WHOLE
                 pace = FIRST_PACE
             }
-            // UNTIL STEP 4: the status pages.
-            Key.F3 -> Unit
-            Key.F4 -> asks()
-            // UNTIL STEP 4: the second time the preferences.
+            Key.F3 -> status.open()
+            Key.F4 -> if (rules.desk.call()) rules.radio.open()
             Key.ESCAPE -> {
-                rules.timeControl.pause()
+                rules.filing.escape()
                 pace = PAUSE
             }
             else -> return false
         }
         return true
     }
+
+    private fun view() = if (cockpit.isOpen) rules.helm.nextView() else openView()
 
     /** el2m03:0d60. What turned a map does not turn the ship. */
     private fun openView() {
@@ -80,14 +105,6 @@ internal class Pages(private val rules: Rules) : Screens {
         pace = FIRST_PACE
     }
 
-    /** UNTIL STEP 4: the desk and the radio, where one asks for the start or for a berth. */
-    private fun asks() {
-        when (world.state) {
-            Doing.BERTHED, Doing.IN_BERTH -> if (rules.orders.mayStart()) rules.events.isOver = true
-            in ON_THE_RADIO -> state.things[world.target].let { if (world.target != 0 && it.flag != 0 && it.traits and Trait.STATION != 0) rules.orders.askToDock(it) }
-        }
-    }
-
     override fun view(key: Int): Boolean {
         keyboard.camera()
         if (key != Key.OTHER || !cockpit.isOpen) return false
@@ -98,7 +115,7 @@ internal class Pages(private val rules: Rules) : Screens {
 
     override fun key(key: Int): Boolean {
         val before = state.panel.screen to state.panel.openMap
-        val isTaken = page?.key(key) ?: false
+        val isTaken = map?.key(key) ?: false
         if (state.panel.screen to state.panel.openMap != before) pace = FIRST_PACE
         val chosen = key - TimeControl.FIRST
         if (isTaken || chosen !in 0..4) return isTaken
@@ -112,17 +129,33 @@ internal class Pages(private val rules: Rules) : Screens {
 
     override fun build(state: Int) {
         world.colours.free()
-        page?.let {
+        map?.let {
             list = null
             it.draw(on)
             return
         }
+        if (paper != null) return
         list = views.build(world, state = state)
         if (state == Doing.JUMPING && world.look > Look.REAR) world.look = Look.AHEAD
         if (!world.titled) return on.pixels.fill(0, FLOOR, on.pixels.size)
-        panel.again(rules.messages.message.takeIf { this.state.panel.owner == Middle.MESSAGES }, on)
+        panel.again(rules.messages.message, on)
         panel.pass(on)
     }
+
+    override fun page() {
+        val open = paper ?: return
+        list = null
+        val now = rules.messages.message
+        // Until the needles are drawn again a new message covers their ends.
+        val isNewer = now != null && now !== message
+        desk.isMessageNewer = isNewer
+        status.isMessageNewer = isNewer
+        files.isMessageNewer = isNewer
+        message = now
+        open.draw(on)
+    }
+
+    override fun over() { if (cockpit.isOpen) radio.draw(on) }
 
     override fun paint() {
         list?.let {
@@ -133,8 +166,15 @@ internal class Pages(private val rules: Rules) : Screens {
         }
         list = null
         if (state.time.pace == TimeWords.NORMAL) pace = FIRST_PACE
-        if (world.titled) panel.pace(pace, on)
+        // The pages of the files have a button of their own there.
+        if (world.titled && page !== files) panel.pace(pace, on)
     }
+
+    /** The end of a career, on the whole screen. */
+    fun imprisoned() = prison.draw(on)
+
+    /** The colours of that. */
+    val prisonColours get() = prison.colours
 
     /** A copy with the pointer on it. */
     fun withPointer(): ByteArray = Framebuffer(on.pixels.copyOf()).also { write.picture(POINTER, state.devices.x, state.devices.y, it) }.pixels
@@ -156,6 +196,5 @@ internal class Pages(private val rules: Rules) : Screens {
         const val AIR = 0x030317
         const val WHOLE = 0xFF
         const val FLOOR = Canvas.WIDTH * Canvas.HEIGHT
-        val ON_THE_RADIO = setOf(Doing.BY_HAND, Doing.AUTOPILOT, Doing.CLEARED, Doing.LIFTING, Doing.BESIDE, Doing.TOUCHED_DOWN, Doing.LANDED, Doing.OUT, Doing.UP)
     }
 }
