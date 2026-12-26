@@ -15,9 +15,9 @@ class Keyboard(private val state: State, private val meaning: (Int) -> Int = { i
     private val waiting = ArrayDeque<Int>()
 
     /** Which keys are down now. It comes before the pointer, which some of them move. */
-    fun hold(input: Input) {
-        for (n in 0..0xFF) if (n !in input.held && cockpit.isHeld(n)) up(n and 0x7F, n > 0x7F)
-        for (n in input.held) if (!cockpit.isHeld(n)) down(n and 0x7F, n > 0x7F)
+    fun hold(held: Set<Int>) {
+        for (n in 0..0xFF) if (n !in held && cockpit.isHeld(n)) up(n and 0x7F, n > 0x7F)
+        for (n in held) if (!cockpit.isHeld(n)) down(n and 0x7F, n > 0x7F)
     }
 
     /**

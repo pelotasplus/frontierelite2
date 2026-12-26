@@ -8,6 +8,7 @@ import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.view.Gravestone
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.numbers.stepOf
+import dev.pelotasplus.frontier.rules.Cockpit
 import dev.pelotasplus.frontier.rules.TimeWords
 import dev.pelotasplus.frontier.rules.travel.TimeControl
 import dev.pelotasplus.frontier.screens.Input
@@ -33,6 +34,9 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
 
     /** Since when the stone comes nearer; below 0 the game goes on. */
     private var stone = -1
+
+    /** Space went down while a name was written or an answer was due: until it is up again it is no trigger. */
+    private var isSpaceTaken = false
 
     /** The page of the prison is there. */
     private var isInPrison = false
@@ -79,7 +83,8 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
     }
 
     private fun hear(input: Input) {
-        keyboard.hold(input)
+        isSpaceTaken = Cockpit.SPACE in input.held && (isSpaceTaken || game.rules.filing.isWaiting || wanted != null)
+        keyboard.hold(if (isSpaceTaken) input.held - Cockpit.SPACE else input.held)
         input.clicks.forEach { if (clicks.size < MOST_CLICKS) clicks.addLast(it) }
         if (input.buttons and RIGHT != 0) {
             // It steers. The left one is down as well then, but chooses nothing.

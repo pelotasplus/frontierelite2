@@ -332,6 +332,41 @@ class FightsTest {
         assertFalse(landed.state.notes.hasFired, "the policeman's letter")
     }
 
+    /** On the ground the trigger is asked, whatever screen is open. Space that is held since a name was written is no shot. */
+    @Test fun spaceInAName() {
+        val player = Player(0x101)
+        fun space(passes: Int, vararg keys: Int) = repeat(passes) { player.pass(Input(keys = keys.toList(), held = setOf(Cockpit.SPACE))) }
+        player.press(Key.ESCAPE)
+        if (player.state.files.mode == 0) player.press(Key.ESCAPE)
+        player.press(SAVE, NAME)
+        assertTrue(player.screen.isTyping)
+        space(1, ' '.code)
+        space(1, 'A'.code)
+        space(1, ENTER)
+        assertFalse(player.screen.isTyping)
+        space(5)
+        assertFalse(player.state.notes.hasFired)
+        player.go()
+        space(1)
+        assertTrue(player.state.notes.hasFired)
+    }
+
+    /** With the right button down the left one is the trigger, and nothing below it is pressed. */
+    @Test fun bothButtonsOnThePanel() {
+        val player = out()
+        val state = player.state
+        if (!state.cockpit.areWeaponsShown) player.press(Key.F5)
+        val table = Original.program["el2m03"]
+        val pylon = (0..3).first { state.ship.u8(0xAC + it) != 0 }
+        val at = table.u16(0x7B6 + 4 * pylon) to table.u16(0x7B8 + 4 * pylon)
+        player.pass(Input(place = at)).pass(Input(buttons = 2, place = at))
+        assertFalse(state.notes.hasFired)
+        player.pass(Input(buttons = 3, clicks = listOf(at), place = at)).pass(Input(buttons = 3, place = at))
+        assertTrue(state.notes.hasFired)
+        player.go(3)
+        assertEquals(0, state.cockpit.armed)
+    }
+
     private companion object {
         const val UNDER_ATTACK = 0x98AC
         const val FIRST_FINE = 0x9E00

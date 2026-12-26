@@ -49,6 +49,9 @@ class Session(private val program: Program, store: SaveStore) {
 
     /** What is down, by the key itself: what it writes may change with Shift until it goes up. */
     private val held = HashMap<Any, Down>()
+
+    /** The numbers of what went down since the last pass: it counts for one pass, even when it is up again before that. */
+    private val pressed = HashSet<Int>()
     private val clicks = ArrayList<Pair<Int, Int>>()
 
     /** Where the mouse was last, and whether it moved since the last pass: at rest it leaves the pointer to the keys. */
@@ -86,6 +89,7 @@ class Session(private val program: Program, store: SaveStore) {
     fun down(code: Int?, by: Any = code!!, scan: Int? = null) {
         if (by in held) return
         held[by] = Down(scan)
+        if (scan != null) pressed += scan
         if (code != null) keys += code
     }
 
@@ -135,6 +139,7 @@ class Session(private val program: Program, store: SaveStore) {
     /** The window lost the keyboard, and with it what goes up now. */
     fun forgetKeys() {
         held.clear()
+        pressed.clear()
         keys.clear()
         clicks.clear()
         // Not isPressed: a button that is still down is no new click.
@@ -171,8 +176,9 @@ class Session(private val program: Program, store: SaveStore) {
         across -= motion.first
         down -= motion.second
         val buttons = (if (isLeftDown) 1 else 0) + (if (isRightDown) 2 else 0)
-        return Input(keys.toList(), held.values.mapNotNull { it.scan }.toSet(), clicks.toList(), motion, buttons, place.takeIf { isMoved }).also {
+        return Input(keys.toList(), held.values.mapNotNullTo(pressed.toHashSet()) { it.scan }, clicks.toList(), motion, buttons, place.takeIf { isMoved }).also {
             keys.clear()
+            pressed.clear()
             clicks.clear()
             isMoved = false
         }
