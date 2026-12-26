@@ -40,7 +40,7 @@ private class Questions(private val state: State) {
     private fun must(isGood: Boolean, what: () -> String) { if (!isGood && first == null) first = what() }
 
     fun ask() {
-        for (questions in listOf(::slots, ::ourShip, ::things, ::detail, ::lists)) if (first == null) questions()
+        for (questions in listOf(::slots, ::ourShip, ::things, ::detail, ::lists, ::carried)) if (first == null) questions()
     }
 
     private fun things() {
@@ -106,6 +106,20 @@ private class Questions(private val state: State) {
         must(machines <= Machines.MOST) { "DS:518f: $machines machines" }
         must(state.notes.machinesAboard <= machines) { "DS:5191: ${state.notes.machinesAboard} machines aboard" }
         must(Messages(state, Middle(state)).isWhole) { "DS:4b75: messages that wait" }
+    }
+
+    /** What the pages about ourselves tell of our contracts and machines. */
+    private fun carried() {
+        fun isName(name: ByteArray) = name.size < NAME_SIZE && name.all { it.toInt() and 0xFF in LETTERS }
+        for (n in 0..<state.contracts.count) {
+            must(isName(state.contracts[n].text(Contracts.PLACE))) { "contract $n: a name that can not be written" }
+        }
+        val machines = Machines(state)
+        for (n in 0..<machines.count) {
+            val one = machines[n]
+            must(state.texts.isWhole(Machines.DOING + one.u8(Machines.WHICH), Values())) { "machine $n: does ${one.u8(Machines.WHICH)}" }
+            must(isName(one.text(Machines.NAME))) { "machine $n: a name that can not be written" }
+        }
     }
 
     /** What a port has for sale besides goods, and what is on its board. */

@@ -42,6 +42,10 @@ class Machines(private val state: State) {
 
     companion object {
         const val MOST = 10
+        /** What it does, the first of these texts, and where a machine says which. */
+        const val DOING = 0xA202
+        const val WHICH = 0x1F
+        const val NAME = 0x20
         private const val LIST = 0x5193
         private const val SIZE = 0x34
     }

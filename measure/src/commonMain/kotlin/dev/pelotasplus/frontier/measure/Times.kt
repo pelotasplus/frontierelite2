@@ -27,6 +27,7 @@ fun measure(pack: ByteArray) {
         at += 4 + data.i32(at)
     }
     val isPlayed = files.remove("flights") != null
+    val hasDesks = files.remove("desks") != null
     val views = readViews(Bytes(files.remove("views")!!))
     val program = GameFiles.open(files)
     val scenery = Scenery(program)
@@ -58,6 +59,7 @@ fun measure(pack: ByteArray) {
         println("${picture.name} median ${took[PASSES / 2]} us slowest ${took.last()} us")
     }
     if (isPlayed) Flights(program, scenery).measure()
+    if (hasDesks) Desks(program, scenery).measure()
     if (kept == Int.MIN_VALUE) println("nothing was done")
     println("measured")
 }

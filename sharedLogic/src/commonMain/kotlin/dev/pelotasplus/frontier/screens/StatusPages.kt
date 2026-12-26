@@ -1,6 +1,7 @@
 package dev.pelotasplus.frontier.screens
 
 import dev.pelotasplus.frontier.draw.Framebuffer
+import dev.pelotasplus.frontier.draw.model.ModelTable
 import dev.pelotasplus.frontier.galaxy.Leftovers
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.*
@@ -191,12 +192,15 @@ class StatusPages(private val side: MapSide, private val book: StatusBook, priva
             val day = one.i32(0x0A)
             val pay = one.u16(0x10)
             val home = one.i32(0x26)
-            val place = Argument(0, one.text(0x12))
+            val place = Argument(0, one.text(Contracts.PLACE))
             if (kind <= 2) {
                 put(A_KILLING + kind, Values(home, (if (kind != 0) VICTIMS + 8 else VICTIMS) + who, d = Argument(seed)), 2, y, on, 0x78)
                 put(AT, Values(star, e = place), 2, y, on)
                 val plate = Argument(0, state.names.of(PLATE, seed))
-                put(AT + 1, Values(seed, day, pay, plate, Argument(state.flightWord(one.u16(0x0E), NAME_OF_MODEL))), 2, y, on)
+                val model = one.u16(0x0E)
+                val ship = if (state.shapes.has(ModelTable.GAME, model)) state.flightWord(model, NAME_OF_MODEL) else 0
+                // Only of a ship that is none it is left out here.
+                if (state.texts.isWhole(ship, Values())) put(AT + 1, Values(seed, day, pay, plate, Argument(ship)), 2, y, on)
             } else if (kind <= 6) {
                 put(AT + kind, Values(home, BASES + who), 2, y, on, 0x78)
                 put(A_BASE, Values(star, day, pay, e = place), 2, y, on)
@@ -212,7 +216,7 @@ class StatusPages(private val side: MapSide, private val book: StatusBook, priva
             val star = one.i32(0)
             val y = ROWS + STEP * k
             button(6, y - 1, on)
-            put(if (star != 0) A_MACHINE else A_MACHINE + 1, Values(star, A_MACHINE + 2 + one.u8(0x1F), d = Argument(0, one.text(0x20))), 0x18, y, on)
+            put(if (star != 0) A_MACHINE else A_MACHINE + 1, Values(star, Machines.DOING + one.u8(Machines.WHICH), d = Argument(0, one.text(Machines.NAME))), 0x18, y, on)
         }
     }
 

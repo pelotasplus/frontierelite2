@@ -199,6 +199,8 @@ class Contracts(private val bytes: ByteArray) {
 
     companion object {
         const val MOST = 6
+        /** Where the name of the place is. */
+        const val PLACE = 0x12
         private const val FIRST = 0x4FE3
         private const val SIZE = 0x2A
     }

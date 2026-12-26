@@ -4,9 +4,10 @@ This project brings *Frontier: Elite II* (David Braben, GameTek, 1993) to modern
 Kotlin from a complete description of the DOS version, and checked against what the original does, number by number.
 
 **In the making.** You can start from each of the three places, leave the port, fly by hand or by autopilot, land and dock,
-look at all the maps and jump to other stars; crash, and you see the stone the makers drew. There is no trade, no fight, no
-crime, no sound and no saved game yet. Behind the game is a library with its 225 pictures, its texts in its own font, and
-every star system of its galaxy with all bodies.
+look at all the maps and jump to other stars; crash, and you see the stone the makers drew. You can trade, buy fittings,
+repairs and other ships, read the bulletin board, talk by radio, pay the police, and save: games go to the DOS version and
+back. There is no fight, no contract and no sound yet. Behind the game is a library with its 225 pictures, its texts in its
+own font, every star system of its galaxy with all bodies, and your saved games.
 
 ## Getting the game data
 
@@ -54,6 +55,12 @@ What the buttons of the panel do can be clicked as well.
 | | `F3` | about you, the crew, the hold, the ship; again: the next page |
 | | `F4` | in a port the desk: start, shipyard, bulletin board, stock market; elsewhere the radio: leave to dock, prices, other ships |
 | | `1` to `4`, or a click | a row of the desk or the radio; `5` shows the next four of the radio |
+| Desk | up and down, left | the rows of a long list, back to the page before |
+| | a click on the second word of a row | *Sell* instead of *Buy*, *Remove* instead of *Fit*, *View* instead of *Buy* |
+| A policeman at the desk | a letter | the answer from the manual; under the picture are all letters, and the right one is marked |
+| Pages about you | a click on a good | throws a tonne of it out, in free flight |
+| | `F` | a tonne of fuel from the hold into the tank |
+| Saved games | `Enter` or *OK* | saves; a click on the name lets you write another one |
 | | `F5` or `5` | the middle of the panel: scanner or weapons |
 | | `Esc` | stops the time; again: the preferences, and in them `F7` loads, `F8` saves, `F9` deletes, `F10` ends the game |
 | | `Shift` with `F1` to `F5`, or `[` slower and `]` faster | the five paces of time |
@@ -74,10 +81,31 @@ What the buttons of the panel do can be clicked as well.
 
 Only the ship of start 1 has an autopilot; at the other two `F7` turns the engines on and off.
 
+The keys `1` to `4` always mean the first word of a row. In the original they may mean the second, by where the pointer went last.
+
+**A first trade.** Start 1. `F4`, `4`: the stock market. A click on *Buy* takes a tonne. `Esc` twice, `F8`, *OK*: saved. End the game with
+`F10`, and at the opening `4` goes on where you were; when the program was closed in between, `5` shows the list.
+
 **A first flight.** Start 1. `F4`, `1`, `F7`: the ship lifts off. `F9`, hold `Z` for a moment and then `Enter`, and climb to some 60 km:
 lower down the autopilot flies into the ground, as the original's does. `F1` shows the port behind you: click it, then
 press `F7` until the panel says *Autopilot*. `]` makes the way shorter; slow down again with `[` when the ship goes round and round.
 Another star: `F2`, move the map until one within the circle is chosen, `F1`, `F8`.
+
+### Saved games
+
+They are files of the original's own format, `NAME._01` and so on, 3 to 21 KB in our tests.
+
+- **Desktop:** in the folder `saves/` of the folder you start from. Copy files in and out as you like.
+- **Browser and Android:** inside the browser or the app. *Library*, *Saved games* takes them out as files and brings others in.
+  In a private window, or when the browser clears its data, they are gone: take out what you care for.
+
+**From the DOS game:** its saves lie in its folder `COMMANDR`. Put them into `saves/`, or bring them in on *Saved games*; then `5` at the
+opening. **To the DOS game:** the other way; its names have at most eight letters, figures and `_`.
+
+A save that is damaged or was changed so that the original would crash is refused, and the game that runs goes on. When
+something cannot be kept, a full disk for example, the page says so, and the save can be loaded until the program ends.
+
+In a loaded game nobody hunts you until step 5, and what it has of contracts, passengers and crew stays as it is until step 6.
 
 ### What stands in for later steps
 
@@ -97,7 +125,8 @@ Each place is marked `UNTIL STEP` in the code.
 - `sharedLogic` — files, numbers, texts, galaxy, drawing, rules. No Compose. Its packages build on each other in one direction:
   `data`, `numbers`, `texts`, `galaxy`, `draw`, `rules`, `screens`, `game`. In `draw`: `paint` fills shapes, `model` turns a 3D
   model into shapes, `view` puts the things of a scene before the camera. In `rules`: `flight` moves things, `ships` lets others
-  think, `trade` keeps the markets, `own` is the player's ship, `travel` jumps and fills a system. `game` puts them into passes
+  think, `trade` keeps the markets, `own` is the player's ship, `travel` jumps and fills a system, `desk` talks at the desk, by radio and
+  about you, `files` keeps the preferences and saved games. `game` puts them into passes
 - `sharedUI` — the Compose screens
 - `desktopApp`, `webApp`, `androidApp` — start-up, and finding and keeping the player's files
 - `measure` — how long pictures take on the desktop and in a browser; part of no other module
@@ -134,7 +163,11 @@ the original hangs or crashes there:
 - a passer-by that is destroyed is just gone, where the original leaves four bytes on the stack and goes astray (`Endings.kt`);
 - the map of the orbits has an ordinary least distance about a place where nothing ever was, where the original takes the size
   of a model that does not exist (`OrbitMap.kt`);
-- a ship too heavy for the sum of its fuel can not jump, where the original divides by nought (`Reach.kt`).
+- a ship too heavy for the sum of its fuel can not jump, where the original divides by nought (`Reach.kt`);
+- a part without a name is left out of the page about the ship, as is a contract about a ship that is none, where the original prints
+  what lies in its memory (`StatusPages.kt`); of a repair without a name only the price is seen (`DeskPages.kt`);
+- a row of the desk that is not there is not chosen (`Desk.kt`);
+- a saved game that would lead the original astray is refused (`Health.kt`), and one is read whole before the running game ends (`Filing.kt`).
 
 One is mended, since it hides what the makers drew: the stone with the commander's name that comes at the end of a game was
 never seen by anybody (`Gravestone.kt`).

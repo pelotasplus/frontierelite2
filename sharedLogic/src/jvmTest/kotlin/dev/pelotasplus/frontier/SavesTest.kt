@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier
 
+import dev.pelotasplus.frontier.data.Fields
 import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.game.Game
@@ -9,8 +10,10 @@ import dev.pelotasplus.frontier.game.Rules
 import dev.pelotasplus.frontier.galaxy.Square
 import dev.pelotasplus.frontier.galaxy.StarNumber
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.desk.StatusBook
 import dev.pelotasplus.frontier.rules.files.Health
 import dev.pelotasplus.frontier.screens.Input
+import dev.pelotasplus.frontier.screens.Key
 import java.util.Collections
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
@@ -207,6 +210,11 @@ class SavesTest {
         sale({ ports.at(0).adverts = 19 }, { ports.at(0).adverts = 0 })
         sale({ ports.at(0).run { shipsForSale = 1; put16(0x1A0, 0x15) } }, { ports.at(0).run { shipsForSale = 1; put16(0x1A0, 0x14) } })
         sale({ ports.at(0).run { adverts = 1; put16(0x7E, 0x7F00) } }, { ports.at(0).run { adverts = 1; put16(0x7E, 0) } })
+        fun carried(address: String, at: Int, bad: Int, good: Int) =
+            asked(address, { carries(this); world.data[at] = bad.toByte() }, { carries(this); world.data[at] = good.toByte() })
+        carried("contract 1", 0x4FE3 + 0x2A + 0x12, 0x93, 0x92)
+        carried("machine 0", 0x5193 + 0x1F, 0x0D, 0)
+        carried("machine 0", 0x5193 + 0x20, 0x1F, 0x20)
         // Things: a body, a station, another ship and ours.
         val before = state().apply { take(read("0OWN4._01")) }
         val body = before.things.first { it.flag != 0 && it.mover == A_BODY && it.traits and Trait.STATION == 0 }.slot
@@ -242,6 +250,63 @@ class SavesTest {
         assertEquals("$ours + a7h", trouble { things[ours].put16(0xA7, 0x5001) }?.substringBefore(": "))
         assertEquals(null, trouble { things[ours].put16(0xA7, 0x4F01) })
         assertEquals("$ours + 5eh", trouble { things[ours].mover = ANOTHERS }?.substringBefore(": "))
+    }
+
+    /** The lists of contracts, passengers, hands and machines with any byte of them changed: refused, or their pages can be seen. */
+    @Test fun whatIsCarried() {
+        val dice = Random(4)
+        val wrong = mutableListOf<String>()
+        var seen = 0
+        repeat(2000) { n ->
+            val state = state().apply { take(read("0OWN4._01")) }
+            val data = state.world.data
+            carries(state)
+            // The first as they should be, to know that they can be seen.
+            val (from, size) = LISTS.random(dice)
+            val at = from + dice.nextInt(size)
+            if (n > 0) data[at] = if (dice.nextBoolean()) dice.nextInt(256).toByte() else dice.nextInt(20).toByte()
+            val save = state.toSave()
+            if (n == 0) assertNull(health.trouble(save))
+            if (!health.isGood(save)) return@repeat
+            seen++
+            val game = Game(Original.program, Recorded.scenery, 1, isPeaceful = true) { Pages(it) }
+            game.state.take(save)
+            game.rules.goOn()
+            for (page in listOf(StatusBook.THE_CREW, StatusBook.CLIENTS, StatusBook.CONTRACTS, StatusBook.MACHINES)) runCatching {
+                game.pass(Input(keys = listOf(Key.F1)), 2)
+                game.state.status.next = page
+                game.pass(Input(keys = listOf(Key.F3)), 2)
+                assertEquals(page, game.state.status.page)
+            }.onFailure { wrong += "DS:${at.toString(16)} = ${data[at].toInt() and 0xFF}, page $page: $it" }
+        }
+        assertTrue(wrong.isEmpty(), "${wrong.size} of $seen:\n" + wrong.take(40).joinToString("\n"))
+        assertTrue(seen > 1200, "only $seen can be seen")
+    }
+
+    /** One entry in each list, and a second contract of the other kind. */
+    private fun carries(state: State) = with(Fields(state.world.data)) {
+        val bytes = state.world.data
+        val star = state.here.star
+        fun name(at: Int) = "Ada\u0000".encodeToByteArray().copyInto(state.world.data, at)
+        state.contracts.count = 2
+        for (n in 0..1) {
+            val at = 0x4FE3 + 0x2A * n
+            bytes[at] = (if (n == 0) 0x11 else 0x04).toByte()
+            bytes[at + 1] = 1
+            longs(at + 2, 3).let { for ((k, v) in intArrayOf(star, 0x12345, 0x11D5C0).withIndex()) it[k] = v }
+            words(at + 0x0E, 2).set(intArrayOf(0x20, 500))
+            name(at + 0x12)
+            longs(at + 0x26, 1)[0] = star
+        }
+        state.status.clients = 1
+        words(0x4C1D, 2).set(intArrayOf(300, 4))
+        longs(0x4C1D + 4, 3).let { for ((k, v) in intArrayOf(star, 0x11D5C0, 0x7654321).withIndex()) it[k] = v }
+        state.cockpit.hands = 1
+        longs(0x50E3, 1)[0] = 0x7654321
+        words(0x50E7, 1)[0] = 80
+        words(0x518F, 1)[0] = 1
+        longs(0x5193, 1)[0] = star
+        name(0x5193 + 0x20)
     }
 
     private fun changes(dice: Random, each: Int, names: List<String>): Sequence<Pair<String, SaveFile?>> = names.asSequence().flatMap { name ->
@@ -301,6 +366,8 @@ class SavesTest {
     }
 
     private companion object {
+        /** Two contracts, a passenger, a hand and a machine: where they begin and how long they are. */
+        val LISTS = listOf(0x4FE3 to 0x54, 0x4C1D to 0x10, 0x50E3 to 6, 0x5193 to 0x34)
         val PARTS = listOf("objects", "states", "events", "globals_", "stack")
         val CHANGED = listOf("jameson._01", "0OWN2._01", "0OWN4._01")
         const val GLOBALS = 0x1FC1

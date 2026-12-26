@@ -10,40 +10,56 @@ import dev.pelotasplus.frontier.screens.Input
 import dev.pelotasplus.frontier.screens.Key
 import kotlin.time.TimeSource
 
-/** Whole passes of a game that is played by keys: the rules, the picture, the panel and the palette. */
-internal class Flights(private val program: Program, private val scenery: Scenery) {
-    private val lasting = Lasting(SaveFolder())
-    private var screen = FlightScreen(program, scenery, LAVE, lasting)
-    private val state get() = screen.game.state
+/** A game that is played by keys, and how long its whole passes take: the rules, the picture, the panel and the palette. */
+internal abstract class Played(private val program: Program, private val scenery: Scenery) {
+    protected val disk = SaveFolder()
+    private val lasting = Lasting(disk)
+    protected lateinit var screen: FlightScreen
+        private set
+    protected val state get() = screen.game.state
 
-    private fun go(passes: Int = 1, vararg held: Int) = repeat(passes) { screen.pass(Input(held = held.toSet()), TICKS) }
-    private fun press(vararg keys: Int) = keys.forEach { screen.pass(Input(keys = listOf(it)), TICKS) }
+    protected fun start(how: Int) { screen = FlightScreen(program, scenery, how, lasting) }
+    protected fun go(passes: Int = 1, vararg held: Int) = repeat(passes) { screen.pass(Input(held = held.toSet()), TICKS) }
+    protected fun press(vararg keys: Int) = keys.forEach { screen.pass(Input(keys = listOf(it)), TICKS) }
+
+    protected fun timed(vararg keys: Int): Long {
+        val from = TimeSource.Monotonic.markNow()
+        screen.pass(Input(keys = keys.toList()), TICKS)
+        return from.elapsedNow().inWholeMicroseconds
+    }
+
+    protected fun report(name: String, took: LongArray) {
+        took.sort()
+        println("pass $name median ${took[took.size / 2]} us slowest ${took.last()} us")
+    }
+
+    protected fun sixty(name: String) = report(name, LongArray(60) { timed() })
+
+    protected companion object {
+        const val TICKS = 2
+        const val ROSS = 0x001
+        const val MARS = 0x101
+        const val LAVE = 0x201
+        const val LAUNCH = '1'.code
+        const val ENGINE = 0xF7
+    }
+}
+
+/** Flights, maps and arrivals. */
+internal class Flights(program: Program, scenery: Scenery) : Played(program, scenery) {
 
     private fun until(what: String, isDone: () -> Boolean) {
         repeat(MOST) { if (isDone()) return else go() }
         error("$what never came")
     }
 
-    private fun timed(vararg keys: Int): Long {
-        val from = TimeSource.Monotonic.markNow()
-        screen.pass(Input(keys = keys.toList()), TICKS)
-        return from.elapsedNow().inWholeMicroseconds
-    }
-
-    private fun report(name: String, took: LongArray) {
-        took.sort()
-        println("pass $name median ${took[took.size / 2]} us slowest ${took.last()} us")
-    }
-
-    private fun sixty(name: String) = report(name, LongArray(60) { timed() })
-
     fun measure() {
         repeat(2) { isTold ->
-            screen = FlightScreen(program, scenery, LAVE, lasting)
+            start(LAVE)
             press(Key.F4, LAUNCH)
             if (isTold == 1) sixty("hall of Lave") else go(60)
         }
-        screen = FlightScreen(program, scenery, MARS, lasting)
+        start(MARS)
         press(Key.F4, LAUNCH)
         go(20)
         press(ENGINE)
@@ -74,7 +90,7 @@ internal class Flights(private val program: Program, private val scenery: Scener
 
     /** The pass in which another system is made, and the first pictures of it: it is there once, so it is taken as it comes. */
     private fun arrival(n: Int, from: Int, way: Int) {
-        screen = FlightScreen(program, scenery, from, lasting)
+        start(from)
         press(Key.F4, LAUNCH)
         if (from == ROSS) {
             go(20)
@@ -105,14 +121,8 @@ internal class Flights(private val program: Program, private val scenery: Scener
     }
 
     private companion object {
-        const val TICKS = 2
         const val MOST = 9000
-        const val ROSS = 0x001
-        const val MARS = 0x101
-        const val LAVE = 0x201
-        const val LAUNCH = '1'.code
         const val SYSTEM = 0xF6
-        const val ENGINE = 0xF7
         const val JUMP = 0xF8
         const val WHEELS = 0xF9
         const val GALAXY = 0xFA
