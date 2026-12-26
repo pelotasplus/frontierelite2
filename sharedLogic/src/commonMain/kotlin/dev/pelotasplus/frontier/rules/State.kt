@@ -77,7 +77,10 @@ class State(val program: Program, val world: World) {
     /** DS:2057: the ship that is ours; while it is made anew that is not yet [ship]. */
     var ourShip by world.pointer(0x2057)
 
-    /** Entry 7 of module 15: something the police may note, and the station that speaks of it. UNTIL STEP 5: nobody does. */
+    /** DS:516b: the station that noted an offence, and sends the police. */
+    var policeStation by world.pointer(0x516B)
+
+    /** Entry 7 of module 15: something the police may note, and the station that speaks of it. */
     var offences: (Int, SpaceObject?) -> Unit = { _, _ -> }
 
     /** The time as one number: days, and 32 bits of a day. */

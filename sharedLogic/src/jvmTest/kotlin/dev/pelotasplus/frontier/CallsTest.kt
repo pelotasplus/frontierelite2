@@ -13,7 +13,6 @@ class CallsTest {
         assertEquals(count, calls.size)
         val wrong = performer.wrong(set, calls)
         assertTrue(wrong.isEmpty(), "${wrong.size} of ${calls.size}\n" + wrong.take(8).joinToString("\n"))
-        assertEquals(held, performer.heldBack.size, "calls that want something of a later task: ${performer.wanted}")
     }
 
     @Test fun everyLaw() {

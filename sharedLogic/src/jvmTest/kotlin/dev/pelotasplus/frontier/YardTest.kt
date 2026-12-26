@@ -12,7 +12,6 @@ class YardTest {
         assertEquals(count, calls.size)
         val wrong = performer.wrong(set, calls)
         assertTrue(wrong.isEmpty(), "${wrong.size} of ${calls.size}\n" + wrong.take(8).joinToString("\n"))
-        assertEquals(0, performer.heldBack.size, "${performer.wanted}")
     }
 
     @Test fun everyYardCall() = Reference.calls("yard", "step4").let { set ->

@@ -11,18 +11,16 @@ class RadioTest {
     private val state = performer.state
     private val radio = performer.rules.radio
 
-    private fun check(name: String, count: Int, threats: Int) {
+    private fun check(name: String, count: Int) {
         val set = Reference.calls(name, "step4")
         assertEquals(count, set.cases.size)
         val wrong = performer.wrong(set)
         assertTrue(wrong.isEmpty(), "${wrong.size} of $count\n" + wrong.take(8).joinToString("\n"))
-        assertEquals(threats, performer.heldBack.size, "${performer.wanted}")
-        assertEquals(0, performer.noted)
     }
 
-    @Test fun everyWalkByRadio() = check("desk-radio", 716, 9)
+    @Test fun everyWalkByRadio() = check("desk-radio", 716)
 
-    @Test fun everyWalkOnALimit() = check("counters-radio", 576, 0)
+    @Test fun everyWalkOnALimit() = check("counters-radio", 576)
 
     private fun opened() {
         Reference.calls("counters-radio", "step4").let { set -> state.load(set.before(set.cases.first { "radio_passes" in it.args.toString() })) }

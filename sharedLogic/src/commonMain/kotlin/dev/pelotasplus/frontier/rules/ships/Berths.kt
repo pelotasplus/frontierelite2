@@ -37,6 +37,24 @@ class Berths(private val state: State) {
         return station.outwards(code.s16(list), code.s16(list + 2), code.s16(list + 4)).let { out -> IntArray(3) { out[it] shr 6 } }
     }
 
+    /**
+     * el2m07:1996: where a ship is put that comes out of a station or a base, from its middle; [n] from 0 to 3. ORIGINAL BUG: beside a station in
+     * space the place does not turn with it.
+     */
+    fun startingPlace(station: SpaceObject, n: Int): IntArray {
+        val list = 8 * n + if (station.traits and Trait.INSIDE != 0) when (station.u16(LAST)) {
+            0 -> START_ONE
+            1 -> START_TWO
+            3 -> START_FOUR
+            else -> START_SIX
+        } else if (station.traits and Trait.ON_THE_GROUND != 0) START_ON_THE_GROUND else START_IN_SPACE
+        val x = code.s16(list)
+        val y = code.s16(list + 2)
+        val z = code.s16(list + 4)
+        if (list - 8 * n == START_IN_SPACE) return intArrayOf(x, y, 4 * z)
+        return station.outwards(x, y, z).let { out -> IntArray(3) { out[it] shr 6 } }
+    }
+
     internal fun reserve(ship: Int, station: SpaceObject): Berth? {
         val berth = find(station, ship) ?: return null
         val isNew = station.u8(WHO + berth) != ship
@@ -117,6 +135,12 @@ class Berths(private val state: State) {
         private const val TWO = 0x443
         private const val FOUR = 0x451
         private const val SIX = 0x46F
+        private const val START_TWO = 0x5BB
+        private const val START_FOUR = 0x5D9
+        private const val START_SIX = 0x5F7
+        private const val START_ONE = 0x615
+        private const val START_IN_SPACE = 0x633
+        private const val START_ON_THE_GROUND = 0x651
         private const val LONGEST = 0xE10
         private const val MOST_FINE = 0x2710u
         private const val DOOR_BUSY = 0x98A0

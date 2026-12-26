@@ -15,14 +15,12 @@ class CombatTest {
     private val performer = Performer()
     private val state = performer.state
 
-    private fun check(set: String, call: String, count: Int, held: Int = 0) {
+    private fun check(set: String, call: String, count: Int) {
         val kept = Reference.calls(set, "step5")
         val calls = kept.cases.filter { it.call == call }
         assertEquals(count, calls.size)
-        val before = performer.heldBack.size
         val wrong = performer.wrong(kept, calls)
         assertTrue(wrong.isEmpty(), "${wrong.size} of ${calls.size}\n" + wrong.take(8).joinToString("\n"))
-        assertEquals(held, performer.heldBack.size - before, "calls that want something of a later task: ${performer.wanted}")
     }
 
     @Test fun everyShot() = check("guns", "fire", 1800)

@@ -52,7 +52,9 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     internal val days = Days(state, ports)
     internal val orbits = Orbits(state.program, state.numbers)
     internal val afar = Afar(state, orbits)
-    internal val traffic = Traffic(state, scenery.galaxy, laws, contact, berths, endings, reach, afar, Shipyard(state, ports))
+    internal val shipyard = Shipyard(state, ports)
+    internal val traffic = Traffic(state, scenery.galaxy, laws, contact, berths, endings, reach, afar, shipyard)
+    internal val police = Police(state, traffic, berths)
     val jumps = Hyperspace(state, scenery, orbits, reach, afar, loose, endings, days)
     val messages = Messages(state, middle)
     val orders = Orders(state, berths, ourShip, middle, messages, days, missiles, capsule)
@@ -60,12 +62,12 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     /** Which screen is open; the rules may open another. */
     internal val turner = PageTurner(state)
     private val counter = Counter(state)
-    private val police = PoliceDesk(counter, trade)
+    private val policeman = PoliceDesk(counter, trade)
     val radio = Radio(counter, trade, orders)
     val status = StatusBook(state, cargo, machines) { turner.to(it) }
     val desk = Desk(
         counter,
-        Trading(counter, trade, ports, police).talks + YardTalk(counter, trade, yard).talks + Board(counter, trade).talks + police.talks + radio.talks +
+        Trading(counter, trade, ports, policeman).talks + YardTalk(counter, trade, yard).talks + Board(counter, trade).talks + policeman.talks + radio.talks +
             (Desk.LAUNCH to Talk { _, _, _ -> if (orders.mayStart()) counter.isOver = true }),
         says = {
             messages.put()
@@ -99,6 +101,7 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
         orders.jumps = jumps
         contact.hurts = Hurts(damage::hurt)
         state.events = events::send
+        state.offences = { number, station -> police.note(number, station) }
     }
 
     /** el2m03:0d55, the key F1: the view opens; when it is open already the next one. */

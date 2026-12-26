@@ -34,7 +34,16 @@ object Made {
         fun strong(gun: Int, value: Int) { main[0x7B + 2 * gun] = value.toByte(); main[0x7C + 2 * gun] = (value shr 8).toByte() }
         strong(3, 1500)
         strong(4, 1)
-        Program(names.associateWith { Bytes(ByteArray(0xFFFF)) } + ("main" to Bytes(main)) + ("seg_42aa" to Bytes(models)) + ("data" to Bytes(data)), ByteArray(0x10000))
+        // Two offences: one that somebody must see, for 70 credits, and one that the station itself speaks of, for 50.
+        val law = ByteArray(0xFFFF)
+        fun offence(number: Int, vararg words: Int) = words.forEachIndexed { i, v ->
+            law[0x6C5 + 8 * number + 2 * i] = v.toByte()
+            law[0x6C6 + 8 * number + 2 * i] = (v shr 8).toByte()
+        }
+        offence(3, 9, 70, 7, 11)
+        offence(1, 4, 50, 2, 0)
+        offence(9, 9, 90, 4, 60)
+        Program(names.associateWith { Bytes(ByteArray(0xFFFF)) } + ("main" to Bytes(main)) + ("el2m15" to Bytes(law)) + ("seg_42aa" to Bytes(models)) + ("data" to Bytes(data)), ByteArray(0x10000))
     }
 
     fun state() = State.of(program).also { state ->

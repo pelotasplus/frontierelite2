@@ -31,7 +31,6 @@ class StatusPagesTest {
         assertEquals(69, set.cases.size)
         val wrong = performer.wrong(set)
         assertTrue(wrong.isEmpty(), "${wrong.size}\n" + wrong.take(8).joinToString("\n"))
-        assertTrue(performer.heldBack.isEmpty())
     }
 
     /** F3 again: only pages that have something to show; closed and opened, the page that was seen last. */

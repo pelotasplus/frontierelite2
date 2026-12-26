@@ -160,7 +160,7 @@ class Radio internal constructor(private val counter: Counter, private val trade
         }
     }
 
-    /** el2m12:16b4: a station takes it for piracy. UNTIL STEP 5: and nothing comes of it. */
+    /** el2m12:16b4: a station takes it for piracy. */
     private fun surrender(other: SpaceObject) {
         if (other.traits and Trait.STATION != 0) state.offences(PIRACY, other) else reply(other, NEVER)
     }

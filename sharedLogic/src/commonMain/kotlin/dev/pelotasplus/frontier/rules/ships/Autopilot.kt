@@ -31,7 +31,7 @@ class Autopilot(
             Order.LAST_WAY -> lastWay(ship, units)
             Order.WAIT_LAUNCH -> {
                 upkeep.common(ship, units)
-                if (policeStation?.u8(Berths.DOOR).let { it == Door.OPEN || it == Door.SHUT }) ship.order = Order.FOLLOW
+                if (state.policeStation?.u8(Berths.DOOR).let { it == Door.OPEN || it == Door.SHUT }) ship.order = Order.FOLLOW
             }
             Order.DOCK -> dock(ship)
             Order.DOCKED -> if (state.since(ship) > 0) {
@@ -55,9 +55,6 @@ class Autopilot(
             Order.CLOUD_OUT -> if (!isStillCloud(ship, up = -3, isGrowing = true)) endings.vanish(ship)
         }
     }
-
-    /** DS:516b: the station that sent the police. */
-    private val policeStation by state.world.pointer(0x516B)
 
     // ---------------------------------------------------------- on the way
 

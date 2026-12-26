@@ -143,6 +143,18 @@ class Traffic(
         state.notes.isInAFight = false
     }
 
+    /** el2m11:0442, sorts 5, 7 and 8: a ship that comes out of a station or a base, at this [spot] from its middle, and is after us. */
+    fun beside(sort: Int, spot: IntArray, order: Int): SpaceObject? {
+        val ship = shipyard.make(BESIDE.getValue(sort)) ?: return null
+        ship.goal = world.ship
+        ship.placedAt = 0
+        ship.turnedAt = 0
+        ship.put16(0xDA, 0xFFF6)
+        ship.putPlaces(0x2C, LongArray(3) { spot[it].toLong() })
+        ship.order = order
+        return ship
+    }
+
     // ------------------------------------------------------------- events
 
     /** DS:4653: the slots of those who come along; 0 behind the last. */
@@ -221,7 +233,10 @@ class Traffic(
         }
     }
 
-    private companion object {
+    internal companion object {
+        /** Sorts of [beside]: from the police, from an Imperial base, from a Federal one; and the kinds of ship they are. */
+        const val OF_POLICE = 5
+        private val BESIDE = mapOf(OF_POLICE to 0x0A, 7 to 4, 8 to 2)
         const val FOLLOWS = 8
         const val LONE = 6
         const val GROUP = 7
