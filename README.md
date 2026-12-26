@@ -6,7 +6,8 @@ Kotlin from a complete description of the DOS version, and checked against what 
 **In the making.** You can start from each of the three places, leave the port, fly by hand or by autopilot, land and dock,
 look at all the maps and jump to other stars; crash, and you see the stone the makers drew. You can trade, buy fittings,
 repairs and other ships, read the bulletin board, talk by radio, pay the police, and save: games go to the DOS version and
-back. There is no fight, no contract and no sound yet. Behind the game is a library with its 225 pictures, its texts in its
+back. Pirates attack, you shoot back with guns and missiles, and the police come after who breaks the law. There is no
+contract, no crew and no sound yet. Behind the game is a library with its 225 pictures, its texts in its
 own font, every star system of its galaxy with all bodies, and your saved games.
 
 ## Getting the game data
@@ -71,6 +72,11 @@ What the buttons of the panel do can be clicked as well.
 | | right button held | turns the ship with the mouse |
 | | `Enter`, right `Shift` | faster, slower |
 | | a click into the view | the target |
+| | `Space` held, or both mouse buttons | the gun of this view; from outside the one ahead |
+| | a click on a missile in the weapons, then `M` | launches it at the target; the weapons are the other face of `F5` |
+| | `E` | E.C.M.: stops homing missiles and mines, the naval one smart missiles too |
+| | `B` | the energy bomb, once: hits every ship within some 1,000 km |
+| | `X` | the escape capsule: you leave the ship, with nothing but your money |
 | | arrows, `-` and `+` | from outside: around the ship, nearer and farther |
 | Maps | arrows, `-` and `+` | move or turn them, nearer and farther |
 | | `F6` to `F10` | as the buttons show |
@@ -91,6 +97,17 @@ lower down the autopilot flies into the ground, as the original's does. `F1` sho
 press `F7` until the panel says *Autopilot*. `]` makes the way shorter; slow down again with `[` when the ship goes round and round.
 Another star: `F2`, move the map until one within the circle is chosen, `F1`, `F8`.
 
+**A first fight.** The three starts are not alike. About Mars there are no pirates. About Ross 154 there may be a few, about Lave
+many: start there with 3 and four homing missiles, or stay away. `F4`, launch, and make the time pass with `]`; an attack ends the fast time.
+Click him, turn until he is in the middle of the view, and hold `Space`. A gun gets hot, and then it waits. For a missile: `F5`, a click
+on it, `M`. None of the three ships has an E.C.M., a bomb or a capsule: buy one first, or the end of the ship is the end of the game.
+With a capsule on board you are in it when the ship is lost; the next port gives you a small ship with nothing in it.
+
+**The police.** Your first shot or missile near a station or a ship of the police is an offence, whoever began, and so are piracy, a launch without
+clearance, rubbish thrown out and illegal goods. Each is a fine, some bring the police out of the station, as many as it has, and
+paying does not call them off: jump or leave them behind. Pay at the desk or by radio before you ask to launch or stay over midnight, or it is
+prison. Where nobody sees it nothing is noted.
+
 ### Saved games
 
 They are files of the original's own format, `NAME._01` and so on, 3 to 21 KB in our tests.
@@ -105,18 +122,14 @@ opening. **To the DOS game:** the other way; its names have at most eight letter
 A save that is damaged or was changed so that the original would crash is refused, and the game that runs goes on. When
 something cannot be kept, a full disk for example, the page says so, and the save can be loaded until the program ends.
 
-In a loaded game nobody hunts you until step 5, and what it has of contracts, passengers and crew stays as it is until step 6.
+A game can be saved in the middle of a fight. What it has of contracts, passengers and crew stays as it is until step 6.
 
 ### What stands in for later steps
 
 Each place is marked `UNTIL STEP` in the code.
 
-- step 5, `Rules.kt`, `Traffic.kt`, `FlightScreen.kt`: nobody hunts you, for you have nothing to fight with; in a loaded game nobody does any more
-- step 5, `Orders.kt`, `MainLoop.kt`, `Fights.kt`: no weapon, no trigger, no capsule; `Events.kt`: nobody comes home in one
-- step 5, `Days.kt`: who cannot pay for a landing or a berth is not fined
-- step 5, `State.kt`, `Radio.kt`: no offence is noted, not even when you ask a station to surrender
-- step 6, `Events.kt`, `MainLoop.kt`, `Machines.kt`, `StatusBook.kt`: no contracts, no wages, no police, no mining machine at work; what a loaded game has of them stays as it is
-- step 6, `Orders.kt`: a ship starts without its crew, for nobody can be hired; no camera
+- step 6, `Events.kt`, `MainLoop.kt`, `Machines.kt`, `StatusBook.kt`: no contracts, no wages, no mining machine at work; what a loaded game has of them stays as it is
+- step 6, `Orders.kt`, `FlightScreen.kt`: a ship starts without its crew, for nobody can be hired; no camera
 - step 6, `Board.kt`: passengers, crew, killings and the forces stand on the bulletin board, but nobody answers
 - step 7, `Switches.kt`: the switches of the sound do nothing
 
@@ -160,6 +173,8 @@ the original hangs or crashes there:
 - a model with a step, a point or a model in it that does not exist ends there (`Models.kt`);
 - a ray does not see a thing whose model has no sizes in its head (`Ray.kt`);
 - a system without a station in space gets no ships beside one, where the original looks for a station for ever (`Traffic.kt`);
+- a nuclear missile that hits the base of a contract when there is no room for its cloud is only gone, where the original goes on with a
+  thing that does not exist (`Missiles.kt`);
 - a passer-by that is destroyed is just gone, where the original leaves four bytes on the stack and goes astray (`Endings.kt`);
 - the map of the orbits has an ordinary least distance about a place where nothing ever was, where the original takes the size
   of a model that does not exist (`OrbitMap.kt`);

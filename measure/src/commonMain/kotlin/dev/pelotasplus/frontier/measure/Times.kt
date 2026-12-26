@@ -28,6 +28,7 @@ fun measure(pack: ByteArray) {
     }
     val isPlayed = files.remove("flights") != null
     val hasDesks = files.remove("desks") != null
+    val hasBattles = files.remove("battles") != null
     val views = readViews(Bytes(files.remove("views")!!))
     val program = GameFiles.open(files)
     val scenery = Scenery(program)
@@ -60,6 +61,7 @@ fun measure(pack: ByteArray) {
     }
     if (isPlayed) Flights(program, scenery).measure()
     if (hasDesks) Desks(program, scenery).measure()
+    if (hasBattles) Battles(program, scenery).measure()
     if (kept == Int.MIN_VALUE) println("nothing was done")
     println("measured")
 }
