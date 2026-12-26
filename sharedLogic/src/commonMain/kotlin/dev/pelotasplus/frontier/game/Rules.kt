@@ -81,15 +81,6 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     /** Somebody was taken to prison. */
     val isOver get() = events.isOver || desk.isOver
 
-    /** UNTIL STEP 5: nobody hunts us, who cannot pay is not fined, and nobody asks for a crew. */
-    var isPeaceful = false
-        set(value) {
-            field = value
-            traffic.isPeaceful = value
-            days.isPeaceful = value
-            orders.isPeaceful = value
-        }
-
     init {
         radio.choose = desk::choose
         turner.whenClosed(Desk.MODULE, desk::close)
@@ -113,10 +104,9 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
         state.cockpit.isLive = true
     }
 
-    /** With a game that was loaded. In the peaceful game nobody in it is after us any more. */
+    /** With a game that was loaded. */
     fun goOn() {
         filing.goOn()
         messages.asLoaded()
-        if (isPeaceful) traffic.nobodyHunts()
     }
 }

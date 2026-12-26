@@ -176,7 +176,7 @@ class MapsTest {
 
     /** What nobody recorded: with the time looked at, all bodies move, and back to where they were. */
     @Test fun timeOnTheMapOfTheOrbits() {
-        val game = dev.pelotasplus.frontier.game.Game(Original.program, Recorded.scenery, 1, isPeaceful = true)
+        val game = dev.pelotasplus.frontier.game.Game(Original.program, Recorded.scenery, 1)
         val ours = Charts(game.state, ByteArray(0x8100))
         ours.map.open()
         ours.map.open()
@@ -204,7 +204,7 @@ class MapsTest {
 
     /** A star on whose system the original stops for good shows its page here. */
     @Test fun aStarThatHangs() {
-        val game = dev.pelotasplus.frontier.game.Game(Original.program, Recorded.scenery, 1, isPeaceful = true)
+        val game = dev.pelotasplus.frontier.game.Game(Original.program, Recorded.scenery, 1)
         val ours = Charts(game.state, ByteArray(0x8100))
         val number = dev.pelotasplus.frontier.galaxy.StarNumber(Reference.cases("endless").first().bits("number"))
         ours.map.open()
@@ -220,7 +220,7 @@ class MapsTest {
     }
 
     @Test fun theMiddleOfThePanelGoesFromHandToHand() {
-        val game = dev.pelotasplus.frontier.game.Game(Original.program, Recorded.scenery, 1, isPeaceful = true)
+        val game = dev.pelotasplus.frontier.game.Game(Original.program, Recorded.scenery, 1)
         val ours = Charts(game.state, ByteArray(0x8100))
         ours.map.open()
         ours.map.key(0)

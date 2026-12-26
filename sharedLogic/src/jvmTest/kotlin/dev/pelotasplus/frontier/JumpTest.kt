@@ -125,39 +125,4 @@ class JumpTest {
         jumps.arrive()
         assertEquals(Doing.BY_HAND, state.world.state)
     }
-
-    /** A hundred nights with nothing to pay them: UNTIL STEP 5 that is no crime. */
-    @Test fun noFineInPeace() = with(rules()) {
-        isPeaceful = true
-        state.world.state = Doing.BERTHED
-        state.career.money = 0
-        repeat(100) {
-            state.world.day++
-            state.events(0x0F, state.ship)
-            assertFalse(events.isOver)
-        }
-        assertEquals(0, state.law.fine)
-    }
-
-    /** The same dice as in the original, and nobody is left who hunts us. */
-    @Test fun peacefulTrafficThrowsTheSameDice() {
-        val calls = Reference.calls("jumps")
-        val ordinary = calls.cases.filter { it.call == "ordinary" }
-        assertEquals(255, ordinary.size)
-        val rules = Performer().rules
-        rules.traffic.isPeaceful = true
-        var hunters = 0
-        for (call in ordinary) {
-            val before = calls.before(call)
-            val theirs = State.of(Original.program).apply { load(call.after.over(before)) }
-            rules.state.load(before)
-            val old = rules.state.things.map { it.flag }
-            rules.traffic.ordinary()
-            assertEquals(dice(theirs), dice(rules.state), "$call")
-            fun made(state: State) = state.things.filter { old[it.slot] == 0 && it.flag != 0 && it.mover == 11 && it.goal == state.world.ship }
-            assertTrue(made(rules.state).isEmpty(), "$call")
-            hunters += made(theirs).size
-        }
-        assertTrue(hunters > 100, "$hunters")
-    }
 }

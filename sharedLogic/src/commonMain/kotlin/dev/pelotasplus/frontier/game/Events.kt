@@ -49,7 +49,14 @@ class Events(
                 days.docked()
                 days.search()
             }
-            NEW_DAY -> if (days.newDay(desk::newNight)) isOver = true
+            NEW_DAY -> {
+                if (days.newDay(desk::newNight)) isOver = true
+                // el2m14:23b0: on another day a shot is a new offence. In a jump no day is noticed.
+                if (state.world.state != Doing.JUMPING) {
+                    state.notes.hasFired = false
+                    state.notes.hasAttacked = false
+                }
+            }
             LIST_CHANGED -> desk.changes()
             LEAVES -> {
                 state.law.policeOut = 0

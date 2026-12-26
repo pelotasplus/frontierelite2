@@ -26,8 +26,12 @@ class GamesTest {
     }.copyOf(AT_4600)
 
     @Test fun saveAndGoOn() {
-        val player = Player(0x201).launch()
+        val player = Player(0x201).alone().launch()
         player.go(20).press(Player.ENGINE).until("the flight") { player.doing == Doing.BY_HAND }
+        // The flames of others are drawn by chance.
+        for (ship in player.state.things) if (ship.flag != 0 && ship.mover == ANOTHERS && ship.order < Order.MISSILE) player.state.remove(ship)
+        // Their places are free for more dust.
+        player.go(20)
         player.files(SAVE).press(ENTER)
         assertEquals(1, player.lasting.disk.find(FOLDER, false).size)
         assertNull(player.screen.game.rules.filing.notice)

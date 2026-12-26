@@ -10,7 +10,7 @@ class DeskWords(data: Fields) {
     /** DS:4b33: the text of the headline. */
     var title by data.u16(0x4B33)
     /** DS:4b36: the dealer is a policeman. */
-    var isTrap by data.flag(0x4B36)
+    var trap by data.u8(0x4B36)
     /** DS:4b37: for how many ticks the button is held. */
     var held by data.u16(0x4B37)
     /** DS:4b39: which page it is. */

@@ -56,11 +56,12 @@ class Stages(
             Doing.IN_DOCK, Doing.BERTHED -> {
                 if (now == Doing.IN_DOCK) {
                     state.events(DOCKED, ship)
-                    ship.flag = 0x4B
+                    // Who came in a capsule has another ship now.
+                    state.ship.flag = 0x4B
                     world.target = 0
                     world.state = Doing.BERTHED
                 }
-                ship.order = Order.DOCKED
+                state.ship.order = Order.DOCKED
                 isDrawn()
             }
             Doing.AT_REST, Doing.IN_BERTH, Doing.TOUCHED_DOWN, Doing.LANDED -> comesToRest(ship, now)
@@ -98,10 +99,10 @@ class Stages(
             cockpit.mayGo = 1
         }
         if (now == Doing.AT_REST || now == Doing.TOUCHED_DOWN) {
-            ourShip.stop(ship)
+            ourShip.stop(state.ship)
             cockpit.isEngineOff = false
         }
-        ship.order = Order.DOCKED
+        state.ship.order = Order.DOCKED
         if (cockpit.isOpen && world.outsideUp and 0x8000 != 0) world.outsideUp = 0
     }
 

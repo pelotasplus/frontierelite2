@@ -23,7 +23,6 @@ class Journey(private val case: Case) {
     val passes get() = sums.size
 
     private val rules = Rules(State.of(Original.program), Recorded.scenery).apply {
-        isPeaceful = true
         state.load(case.bytes("start"))
         jumps.leftovers = case.bytes("list")
     }
@@ -79,12 +78,12 @@ class Journey(private val case: Case) {
 }
 
 class JourneysTest {
-    private val journeys = Reference.head("journeys", "step3").list("cases").map { Case(it.obj) }
+    private val journeys = Reference.head("journeys", "step5").list("cases").map { Case(it.obj) }
 
     @Test fun everyJourney() {
-        assertEquals(6, journeys.size)
+        assertEquals(9, journeys.size)
         val wrong = journeys.mapNotNull { case -> runCatching { Journey(case).fly() }.exceptionOrNull()?.let { "${case.name}: ${it.message?.take(1500)} ${it.stackTrace.take(3)}" } }
         assertEquals(emptyList(), wrong)
-        assertEquals(8606, journeys.sumOf { it.list("sums").size })
+        assertEquals(17_572, journeys.sumOf { it.list("sums").size })
     }
 }

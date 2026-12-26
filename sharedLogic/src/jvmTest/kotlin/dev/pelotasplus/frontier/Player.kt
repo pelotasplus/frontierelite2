@@ -23,7 +23,20 @@ internal class Player(how: Int = 1, val lasting: Lasting = Lasting(SaveFolder())
 
     init { go() }
 
-    fun pass(input: Input = Input()) = also { last = screen.pass(input, 2) }
+    /** Whoever comes after us is gone before he is near: for what has nothing to do with fights. */
+    var isLeftAlone = false
+
+    fun alone() = also {
+        isLeftAlone = true
+        for (thing in hunters) state.remove(thing)
+    }
+
+    val hunters get() = state.things.filter { it.flag != 0 && it.mover == ANOTHERS && it.goal == state.world.ship }
+
+    fun pass(input: Input = Input()) = also {
+        if (isLeftAlone) alone()
+        last = screen.pass(input, 2)
+    }
     fun go(passes: Int = 1) = also { repeat(passes) { pass() } }
     fun press(vararg codes: Int) = also { for (code in codes) pass(Input(keys = listOf(code))) }
     fun click(x: Int, y: Int) = pass(Input(clicks = listOf(x to y)))
@@ -73,6 +86,13 @@ internal class Player(how: Int = 1, val lasting: Lasting = Lasting(SaveFolder())
         until("speed", 500) { hold(1, FASTER); state.cockpit.speedSet > 20_000 }
         until("height", again = 0xC2) { state.cockpit.height > 60_000_000 }
         press(0xC1)
+    }
+
+    /** The day of the question about the manual comes: the clerk is a policeman, and waits for a letter. */
+    fun asked() = also {
+        state.time.sinceStart = state.law.trust
+        screen.game.rules.events.send(5, state.ship)
+        press(Key.F4)
     }
 
     /** At the desk the first row asks for the start, and the view opens by itself. */

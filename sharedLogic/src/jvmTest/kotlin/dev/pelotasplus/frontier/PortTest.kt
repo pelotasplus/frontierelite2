@@ -182,11 +182,11 @@ class PortTest {
         player.buysAShip(manyHands(player))
         assertEquals(3, player.state.cockpit.handsWanted)
         assertEquals(0, player.state.cockpit.hands)
-        player.screen.game.rules.isPeaceful = false
+        player.screen.game.rules.orders.fliesWithoutCrew = false
         player.press(Key.F4, '1'.code)
         assertEquals(NO_CREW, player.lastSaid)
         assertTrue(player.state.desk.isOpen)
-        player.screen.game.rules.isPeaceful = true
+        player.screen.game.rules.orders.fliesWithoutCrew = true
         player.flies()
         assertFalse(player.state.desk.isOpen)
     }
@@ -261,13 +261,6 @@ class PortTest {
         assertSame(Next.Stay, player.last)
         player.press('x'.code)
         assertSame(Next.Leave, player.last)
-    }
-
-    /** The day of the question comes: the clerk is a policeman. */
-    private fun Player.asked() = also {
-        state.time.sinceStart = state.law.trust
-        screen.game.rules.events.send(5, state.ship)
-        press(Key.F4)
     }
 
     /** Whatever page is open, and on a pad too: the view comes, there is one end, and then the opening. */

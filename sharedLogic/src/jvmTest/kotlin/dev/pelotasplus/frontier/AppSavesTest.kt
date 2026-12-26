@@ -75,7 +75,7 @@ class AppSavesTest {
 
     private fun Player.between(port: SpaceObject) = screen.game.rules.laws.distance(state.ship, port)
 
-    private fun landedElsewhere() = Player(lasting = lasting()).away().jumps().apply {
+    private fun landedElsewhere() = Player(lasting = lasting()).away().jumps().alone().apply {
         until("the other system") { doing != Doing.JUMPING }
         go(30)
         val port = state.things.filter { it.flag != 0 && it.traits and Trait.STATION != 0 }.minWith(compareBy({ between(it).second }, { p -> between(p).first.maxOf { kotlin.math.abs(it) } }))

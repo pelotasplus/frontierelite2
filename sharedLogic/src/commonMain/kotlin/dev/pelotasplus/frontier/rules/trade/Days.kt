@@ -8,9 +8,6 @@ class Days(private val state: State, private val ports: Ports) {
     private val law = state.law
     private val manual = state.program["el2m15"]
 
-    /** UNTIL STEP 5: who cannot pay is not fined, for nothing can be earned yet and a fine ends in prison. */
-    var isPeaceful = false
-
     private fun rate(rates: IntArray): Int = LEVELS.indexOfFirst { state.here.population < it }.let { rates[if (it < 0) rates.size - 1 else it] }
 
     /** Whether there was money for it. */
@@ -27,7 +24,6 @@ class Days(private val state: State, private val ports: Ports) {
     fun docked() {
         val fee = rate(LANDING)
         if (isPaid(fee)) return letter(LANDING_PAID, fee)
-        if (isPeaceful) return
         (law.fine + fee).let { if (it >= 0) law.fine = it }
         letter(LANDING_FINED, fee)
     }
@@ -51,7 +47,7 @@ class Days(private val state: State, private val ports: Ports) {
         val isPaid = isPaid(fee)
         before()
         if (isPaid) letter(BERTH_PAID, fee)
-        else if (!isPeaceful) {
+        else {
             law.fine += fee
             letter(BERTH_FINED, fee)
         }

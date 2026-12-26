@@ -25,9 +25,6 @@ class Traffic(
     private val dice = state.dice
     private val tables = state.program["el2m11"]
 
-    /** UNTIL STEP 5: whoever is made to hunt us is taken away again, after the dice are thrown. */
-    var isPeaceful = false
-
     /** DS:4651: this is only the traffic of a new week, in a system where there is some. */
     internal var isNewWeek by state.data.bit(0x4651, 0)
 
@@ -134,13 +131,6 @@ class Traffic(
         }
         repeat(dice.below(if (isNewWeek) known.pirates else 4 * known.pirates)) { pirates() }
         dice.below(known.pirates)
-        if (isPeaceful) for (ship in state.things) if (ship.flag != 0 && ship.mover == ANOTHERS && ship.owner in HUNTERS && ship.goal == world.ship) state.remove(ship)
-    }
-
-    /** For a game that was loaded: whoever flies at us is gone, and nothing of him is left. */
-    fun nobodyHunts() {
-        for (ship in state.things) if (ship.flag != 0 && ship.mover == ANOTHERS && ship.goal == world.ship) endings.vanish(ship)
-        state.notes.isInAFight = false
     }
 
     /** el2m11:0442, sorts 5, 7 and 8: a ship that comes out of a station or a base, at this [spot] from its middle, and is after us. */
@@ -242,7 +232,6 @@ class Traffic(
         const val GROUP = 7
         const val OF_PLACE = 0x0B
         const val LEADER = 0xFB
-        val HUNTERS = setOf(LONE, GROUP, LEADER)
         const val CLOUD = 0xBA
         const val WARRANTS = 0x36C
         const val FAR = 0x33

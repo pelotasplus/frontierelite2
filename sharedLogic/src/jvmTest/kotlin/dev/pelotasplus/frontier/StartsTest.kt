@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 
 /** The pictures of the three starts, against tools/starts.py, whose ship is that of the running game in each. */
 class StartsTest {
-    private fun world(start: Int) = Game(Original.program, Recorded.scenery, start, isPeaceful = true).state.world
+    private fun world(start: Int) = Game(Original.program, Recorded.scenery, start).state.world
 
     private fun World.look(case: Case) {
         look = case.int("way")

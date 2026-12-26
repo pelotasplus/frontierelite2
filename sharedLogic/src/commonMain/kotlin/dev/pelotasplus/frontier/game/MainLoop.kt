@@ -131,7 +131,7 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
             isGone = rules.stages.pass(isHidden)
         } else {
             isGone = rules.stages.pass(isHidden)
-            // UNTIL STEP 5: here the trigger is read.
+            if (!isGone && !isAsked && rules.desk.letter == null) rules.trigger.pass()
             if (!isDeaf && (screens.view(left) || left != 0 && rules.orders.take(left))) left = 0
             draw(now)
         }
@@ -153,7 +153,7 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
             StatusBook.MODULE -> if (rules.status.key(left)) left = 0
         }
         screens.page()
-        // UNTIL STEP 6: here the time of the police goes on.
+        if (state.law.policeOut != 0) rules.police.counts()
         return isGone && ends(End.WRECK) || isImprisoned()
     }
 
@@ -166,7 +166,8 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
         val units = (if (gone shr 16 < each) gone / each else gone and 0xFFFFu).toInt()
         time.thoughtAt += units * TimeControl.THINKS_EACH
         rules.ourShip.warning()
-        // UNTIL STEP 6: here contracts are settled, and the police come.
+        // UNTIL STEP 6: here contracts are settled.
+        if (state.law.isPoliceCalled) rules.police.comes()
         state.notes.isInAFight = false
         for (n in state.things.indices.reversed()) {
             val thing = state.things[n]

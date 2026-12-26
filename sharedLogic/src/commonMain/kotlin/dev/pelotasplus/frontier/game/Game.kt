@@ -11,10 +11,10 @@ import dev.pelotasplus.frontier.screens.Input
 
 /** A game that is played: its state, its rules, and one [pass] after the other. */
 class Game internal constructor(internal val rules: Rules, private val screens: Screens) {
-    /** A new game from the [start] 1, 2 or 3, or with 5 and 6 from a file. Nobody hunts who is [isPeaceful]. What is [lasting] is as the last game left it. */
+    /** A new game from the [start] 1, 2 or 3, or with 5 and 6 from a file. What is [lasting] is as the last game left it. */
     constructor(
-        program: Program, scenery: Scenery, start: Int, isPeaceful: Boolean, lasting: Lasting = Lasting(SaveFolder()), screens: (Rules) -> Screens = ::ViewAlone,
-    ) : this(Rules(State.of(program), scenery, lasting.disk).also { it.isPeaceful = isPeaceful }, screens) {
+        program: Program, scenery: Scenery, start: Int, lasting: Lasting = Lasting(SaveFolder()), screens: (Rules) -> Screens = ::ViewAlone,
+    ) : this(Rules(State.of(program), scenery, lasting.disk), screens) {
         NewGame(rules).run {
             first()
             lasting.into(state)

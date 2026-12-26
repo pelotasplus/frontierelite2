@@ -24,8 +24,7 @@ import dev.pelotasplus.frontier.screens.Shown
 class FlightScreen(program: Program, private val scenery: Scenery, how: Int, private val lasting: Lasting) {
     private lateinit var pages: Pages
 
-    // UNTIL STEP 5: nobody hunts the player, who has nothing to fight with.
-    val game = Game(program, scenery, (how shr 8) + 1, isPeaceful = true, lasting) { rules -> Pages(rules).also { pages = it } }
+    val game = Game(program, scenery, (how shr 8) + 1, lasting) { rules -> Pages(rules).also { pages = it } }
     private val state = game.state
     private val fixed = Palettes(program).fixed
     private val keyboard = Keyboard(state, ::meaning)
@@ -49,6 +48,8 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
 
     init {
         state.devices.hasMouse = true
+        // UNTIL STEP 6: nobody can be hired.
+        game.rules.orders.fliesWithoutCrew = true
     }
 
     /** One pass; the timer has gone on by [ticks]. */

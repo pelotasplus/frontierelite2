@@ -10,18 +10,18 @@ internal class Trading(private val counter: Counter, private val trade: Trade, p
     private val rows = counter.rows
 
     val talks = mapOf(
-        Desk.STOCK_MARKET to Talk { _, _, _ -> open(false, false, MARKET_TITLE, counter.seed(22)) },
-        DEALER to Talk { row, _, _ -> open(true, row.b and 0xFF != 0, DEALER_TITLE, row.who) },
+        Desk.STOCK_MARKET to Talk { _, _, _ -> open(false, 0, MARKET_TITLE, counter.seed(22)) },
+        DEALER to Talk { row, _, _ -> open(true, row.b, DEALER_TITLE, row.who) },
         A_GOOD to Talk(::trade),
         WANTED to Talk { row, _, _ -> buyer(row) },
         SELL to Talk { row, _, n -> sell(row, n) },
         Desk.MARKET to Talk { _, _, _ -> goods() },
     )
 
-    private fun open(isForbidden: Boolean, isTrap: Boolean, title: Int, face: Int) {
+    private fun open(isForbidden: Boolean, trap: Int, title: Int, face: Int) {
         words.forbidden = if (isForbidden) FORBIDDEN else 0
         counter.show(face, 0, title)
-        words.isTrap = isTrap
+        words.trap = trap
         goods()
     }
 
@@ -38,7 +38,7 @@ internal class Trading(private val counter: Counter, private val trade: Trade, p
 
     /** el2m12:4832: one tonne, and one more for each 64 ticks that the button is down. */
     private fun trade(row: Row, isSale: Boolean, n: Int) {
-        if (words.isTrap) return police.caught()
+        if (words.trap != 0) return police.caught()
         words.isLoadNew = true
         val good = row.who - GOODS
         val many = (words.held shr 6) + 1

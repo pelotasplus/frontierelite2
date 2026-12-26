@@ -248,6 +248,33 @@ class SavesTest {
         assertEquals("$ours + 5ah", trouble { things[ours].kind = 0x62 }?.substringBefore(": "))
         assertEquals("$ours + a7h", trouble { things[ours].put8(0xA7, 5) }?.substringBefore(": "))
         assertEquals("$ours + a7h", trouble { things[ours].put16(0xA7, 0x5001) }?.substringBefore(": "))
+        // The fourth gun, too, of a ship that has only one: it is asked for where the view tells.
+        assertEquals("$ours + a7h", trouble { things[ours].put8(0xAB, 0x50) }?.substringBefore(": "))
+        assertEquals(null, trouble { things[ours].put8(0xAB, 0x48) })
+        fun ship(gun: Int, pylon: Int = 0, code: Int = 0): State.() -> Unit = {
+            things[other].order = Order.FLY
+            things[other].kind = 0
+            things[other].put16(0x5A, A_SHIP)
+            things[other].put8(0xA8, gun)
+            things[other].put8(0xAC + pylon, code)
+        }
+        thing(other, "a8h", ship(0x50), ship(0x48))
+        for (n in 0..7) thing(other, "ach", ship(0, n, 0x86), ship(0, n, 0x85))
+        fun missile(order: Int, model: Int): State.() -> Unit = {
+            things[other].order = order
+            things[other].kind = 0
+            things[other].put16(0x5A, model)
+        }
+        for (order in listOf(Order.MISSILE, Order.MINE)) {
+            thing(other, "5ah", missile(order, 4), missile(order, 6))
+            thing(other, "5ah", missile(order, 7), missile(order, 0x0C))
+            thing(other, "5ah", missile(order, 0x12), missile(order, 0x10))
+        }
+        for (called in listOf<State.() -> Unit>({ law.isPoliceCalled = true }, { law.policeOut = 1 })) {
+            fun by(slot: Int): State.() -> Unit = { called(); policeStation = things[slot] }
+            asked("DS:516b", by(body), by(port))
+            asked("DS:516b", by(before.things.first { it.flag == 0 && it.slot > 0 }.slot), { law.isPoliceCalled = false; policeStation = things[body] })
+        }
         assertEquals(null, trouble { things[ours].put16(0xA7, 0x4F01) })
         assertEquals("$ours + 5eh", trouble { things[ours].mover = ANOTHERS }?.substringBefore(": "))
     }
@@ -269,7 +296,7 @@ class SavesTest {
             if (n == 0) assertNull(health.trouble(save))
             if (!health.isGood(save)) return@repeat
             seen++
-            val game = Game(Original.program, Recorded.scenery, 1, isPeaceful = true) { Pages(it) }
+            val game = Game(Original.program, Recorded.scenery, 1) { Pages(it) }
             game.state.take(save)
             game.rules.goOn()
             for (page in listOf(StatusBook.THE_CREW, StatusBook.CLIENTS, StatusBook.CONTRACTS, StatusBook.MACHINES)) runCatching {
@@ -357,20 +384,27 @@ class SavesTest {
 
     /** Which pages of the files were open. */
     private fun play(save: SaveFile, scenery: Scenery): Set<Int> {
-        val game = Game(Original.program, scenery, 1, isPeaceful = true) { Pages(it) }
+        val game = Game(Original.program, scenery, 1) { Pages(it) }
         game.state.take(save)
         game.rules.goOn()
         // The page that has saved it is open in it; the one that loads closes.
         game.state.files.mode = 0
         // And it stands still.
         game.pass(Input(keys = listOf(0xC1)), 2)
-        repeat(25) { game.pass(Input(), 2) }
+        repeat(25) { game.pass(Input(held = setOf(Cockpit.SPACE)), 2) }
         // Each page once: the desk or the radio, about ourselves, the maps, the preferences, and what they lead to.
         val modes = HashSet<Int>()
         for (key in WAYS) {
             if (game.state.files.mode == 0 || key != Key.ESCAPE) game.pass(Input(keys = listOf(key)), 2)
             modes += game.state.files.mode
         }
+        // And a fight, with whatever it has.
+        game.pass(Input(keys = listOf(Key.F1)), 2)
+        for (pylon in 0..8) for (key in FIGHT) {
+            if (key == 'm'.code) game.state.cockpit.armed = pylon
+            game.pass(Input(keys = listOf(key), held = setOf(Cockpit.SPACE)), 2)
+        }
+        repeat(25) { game.pass(Input(held = setOf(Cockpit.SPACE)), 2) }
         return modes
     }
 
@@ -406,11 +440,13 @@ class SavesTest {
     }
 
     private companion object {
+        const val A_SHIP = 0x26
         /** Two contracts, a passenger, a hand and a machine: where they begin and how long they are. */
         val LISTS = listOf(0x4FE3 to 0x54, 0x4C1D to 0x10, 0x50E3 to 6, 0x5193 to 0x34)
         val PARTS = listOf("objects", "states", "events", "globals_", "stack")
         val CHANGED = listOf("jameson._01", "0OWN2._01", "0OWN4._01")
         const val GLOBALS = 0x1FC1
+        val FIGHT = "meb".map { it.code }
         val WAYS = listOf(
             0xF4, 0x31, 0x32, 0x33, 0xF4, 0x32, 0x31, 3, 0x32, 3, 0x33, 0x90, 3, 0xF4, 0x33, 0x31, 0xF4, 0x34, 0x80, 0x90, 6, 5, 0xF3, 0xF3, 0xF3, 0xF3, 0xF3, 0xF3, 0xF3, 0xF3,
             0xF2, 0xF6, 0xF2, 0xFA, 0xF7, 0xF8, 0xF2, 0xF2, 0xF1, 0xF1, 0xF1, 7, 7, 0xF7, 0xF8, 0xF9, 0xF1, 0xF5, 0xF5, 0xC2,

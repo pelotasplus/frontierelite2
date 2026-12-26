@@ -59,6 +59,13 @@ private class Questions(private val state: State) {
             if (thing.mover == ANOTHERS && thing.order == Order.ARRIVE) {
                 must(state.shapes.has(ModelTable.GAME, thing.kindBefore), "bah: becomes the model ${thing.kindBefore}")
             }
+            if ((thing.mover == ANOTHERS || thing.mover == OURS) && isShip(thing.model)) {
+                must(isGun(thing.u8(GUNS + 1)), "a8h: the gun ${thing.u8(GUNS + 1)}")
+                for (n in 0..<PYLONS) must(thing.u8(FIRST_PYLON + n) and 7 < ARMS, "ach: ${thing.u8(FIRST_PYLON + n)} at the pylon ${n + 1}")
+            }
+            if (thing.mover == ANOTHERS && (thing.order == Order.MISSILE || thing.order == Order.MINE)) {
+                must(thing.model in FIRST_MISSILE..LAST_MISSILE && thing.model % 2 == 0, "5ah: the model ${thing.model} flies as a missile")
+            }
             if (thing.traits and Trait.STATION != 0 && first == null) must(state.shapes[ModelTable.GAME, thing.model].head.hull != null, "5ah: a station ${thing.model} without a hull")
             if (thing.traits and Trait.STATION != 0) must(thing.u16(Berths.LAST) < BERTHS, "a4h: ${thing.u16(Berths.LAST)} berths")
         }
@@ -71,12 +78,15 @@ private class Questions(private val state: State) {
         must(isShip(state.ship.model)) { "${world.ship} + 5ah: ours is no ship" }
         if (first != null) return
         val guns = state.ship.u8(GUNS)
-        must(guns <= MOST_GUNS && (1..guns).all { state.ship.u8(GUNS + it) and 0x78 shr 3 < KINDS_OF_GUNS }) { "${world.ship} + a7h: $guns guns" }
+        must(guns <= MOST_GUNS && (1..MOST_GUNS).all { isGun(state.ship.u8(GUNS + it)) }) { "${world.ship} + a7h: $guns guns" }
         for (n in 0..<SIDES) must(state.status.offences[n] and 0xFFFF < 1 shl OFFENCES) { "DS:516f: offences ${state.status.offences[n]}" }
         must(state.career.permits ushr PERMITS == 0) { "DS:515f: permits ${state.career.permits}" }
         for (name in listOf(state.career.name, state.career.shouted)) must(name.all { it.toInt() and 0xFF in LETTERS }) { "DS:2109: a name that can not be written" }
         must(world.state !in AT_A_PORT || state.things[state.cockpit.portSlot].let { it.flag != 0 && it.traits and Trait.STATION != 0 }) { "DS:2055: ${state.cockpit.portSlot} is no port" }
         must(state.cockpit.armed <= PYLONS) { "DS:2054: pylon ${state.cockpit.armed}" }
+        if (state.law.isPoliceCalled || state.law.policeOut != 0) {
+            must(state.policeStation?.let { it.flag != 0 && it.traits and Trait.STATION != 0 } == true) { "DS:516b: no station sends the police" }
+        }
         must(world.look <= Look.OUTSIDE) { "DS:2077: a view ${world.look}" }
     }
 
@@ -153,6 +163,8 @@ private class Questions(private val state: State) {
     /** Other models have something else where a ship has the numbers it flies by. */
     private fun isShip(model: Int) = model in CAPSULE..Damage.LAST_SHIP && state.isShip(model)
 
+    private fun isGun(code: Int) = code and 0x78 shr 3 < KINDS_OF_GUNS
+
     private fun isSlot(n: Int) = n in state.things.indices
 
     private companion object {
@@ -167,6 +179,11 @@ private class Questions(private val state: State) {
         const val PYLONS = 8
         const val GUNS = 0xA7
         const val MOST_GUNS = 4
+        const val FIRST_PYLON = 0xAC
+        /** Kinds of missiles and mines, and their models. */
+        const val ARMS = 6
+        const val FIRST_MISSILE = 6
+        const val LAST_MISSILE = 0x10
         const val KINDS_OF_GUNS = 10
         const val OFFENCES = 11
         const val PERMITS = 15
