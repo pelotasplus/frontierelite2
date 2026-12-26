@@ -2,6 +2,10 @@ package dev.pelotasplus.frontier.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -115,6 +119,28 @@ class SavesPageTest {
         assertTrue("KATE._01" in assertNotNull(session.saves.line))
     }
 
+    /** What was said of another save goes away with the next thing that goes well. */
+    @Test fun aDeletedOneTakesTheLineAway() {
+        val store = MemoryStore("KATE._01" to good)
+        start(store)
+        type('1'.code)
+        store.isFull = true
+        save()
+        assertNotNull(session.saves.line)
+        store.isFull = false
+        type(ESCAPE, ESCAPE, F9, 0x80 + 2 + rows.indexOf("KATE._01"), 'y'.code)
+        assertEquals(emptySet(), store.kept.keys)
+        assertNull(session.saves.line)
+    }
+
+    /** What a store has left of a save that was cut short. */
+    @Test fun aRestIsNoSave() {
+        start(MemoryStore("KATE._01" to good, "KATE._02" to ByteArray(0)))
+        type('5'.code)
+        assertEquals(listOf("KATE._01"), rows)
+        assertEquals(listOf("KATE._01"), session.saves.names)
+    }
+
     /** One after the other: what is deleted at once is not kept after that. */
     @Test fun aSlowStore() {
         store.isSlow = true
@@ -193,6 +219,17 @@ class SavesPageTest {
             onNodeWithText("Notes.txt is no saved game of Frontier: Elite II.").assertDoesNotExist()
             assertEquals(setOf("A._01"), store.kept.keys)
         }
+    }
+
+    /** Android may throw the page away while the player chooses: what is said then is on the next one. */
+    @Test fun thePageIsMadeAnew() = runComposeUiTest {
+        val store = MemoryStore().also { it.picked = "Notes.txt" to ByteArray(0) }
+        var n by mutableStateOf(0)
+        start(store)
+        setContent { key(n) { SavesPage(session.saves) } }
+        onNodeWithText("Take in a file").performClick()
+        n++
+        onNodeWithText("Notes.txt is no saved game of Frontier: Elite II.").assertExists()
     }
 
     @Test fun aFileIsGiven() = runComposeUiTest {

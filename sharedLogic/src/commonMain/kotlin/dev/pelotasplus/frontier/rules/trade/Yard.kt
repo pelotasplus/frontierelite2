@@ -4,6 +4,7 @@ import dev.pelotasplus.frontier.draw.view.plus
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.ships.Damage
 
 /** What can be mended: the text of its row, which part of its kind, and the price in credits. */
 class Repair(val text: Int, val what: Int?, val cost: Int)
@@ -180,6 +181,9 @@ class Yard(private val state: State, private val trade: Trade, private val machi
 
     // --------------------------------------------------------------------- ships
 
+    /** Other models have something else where a ship has the numbers it flies by. */
+    private fun isReal(model: Int) = model in CAPSULE..Damage.LAST_SHIP && state.isShip(model)
+
     /** el2m12:1f00: what ours is taken for, in credits. ORIGINAL BUG: a better drive counts 9.5 times what it costs here. */
     fun worth(): Int {
         fun ofDrive(drive: Int) = tables.u16(DRIVE_WORTH + 2 * drive)
@@ -189,7 +193,8 @@ class Yard(private val state: State, private val trade: Trade, private val machi
     /** el2m12:1f4f. */
     fun ships(port: Port): List<ShipForSale> {
         val ours = worth()
-        return List(maxOf(s16(port.shipsForSale), 0)) { n ->
+        // What is no ship is left out here. Only behind a full list of ports there is such, for a port that found no room in it.
+        return (0..<s16(port.shipsForSale)).filter { isReal(port.u16(SHIPS + 4 * it)) }.map { n ->
             val model = port.u16(SHIPS + 4 * n)
             val price = 1000 * state.flightWord(model, PRICE)
             ShipForSale(model, port.u16(SHIPS + 4 * n + 2), price, price - ours, state.flightWord(model, NAME), s16(state.flightWord(model, 8)))
@@ -256,6 +261,7 @@ class Yard(private val state: State, private val trade: Trade, private val machi
         private const val MISSILE = 10
 
         // The tables, and the words of a hull and of a ship.
+        private const val CAPSULE = 0x12
         private const val ROWS = 0x371
         private const val SIZE = 12
         const val MANY = 45

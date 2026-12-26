@@ -7,10 +7,8 @@ class Font(program: Program) {
     private val characters = program["el2mcga3"].copy(0x5F64, SIZE * CHARACTERS)
     private val breaks = program["main"].copy(0xE80F, BREAKS)
 
-    private fun at(code: Int): Int {
-        require(code - FIRST in 0..<CHARACTERS) { "No character $code" }
-        return SIZE * (code - FIRST)
-    }
+    /** A code without a character is a blank; the original draws what lies behind them. */
+    private fun at(code: Int): Int = if (code - FIRST in 0..<CHARACTERS) SIZE * (code - FIRST) else 0
 
     /** Nine rows of eight pixels, the left one in the top bit. */
     fun rows(code: Int): ByteArray = characters.copyOfRange(at(code), at(code) + 9)

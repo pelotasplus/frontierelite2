@@ -70,14 +70,13 @@ fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteAr
                 is Showing.Files -> FilesScreen(now.message, problem, pick?.let { choose -> { choose(::take) } })
                 is Showing.Game -> {
                     // The game stands still while the library is open.
-                    var isLibrary by remember(now) { mutableStateOf(false) }
-                    if (isLibrary) LibraryScreen(
+                    if (now.session.isLibrary) LibraryScreen(
                         now.session.library, now.session.saves,
                         onNewGame = if (now.session.now is Session.Flight) ({
                             now.session.startAnew()
-                            isLibrary = false
+                            now.session.isLibrary = false
                         }) else null,
-                    ) { isLibrary = false } else GameScreen(now.session) { isLibrary = true }
+                    ) { now.session.isLibrary = false } else GameScreen(now.session) { now.session.isLibrary = true }
                 }
             }
         }

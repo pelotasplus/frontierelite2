@@ -461,6 +461,27 @@ class GameScreenTest {
         }
     }
 
+    /** Android ends the activity while the player chooses a file for the library. */
+    @Test fun aWindowMadeAnewShowsTheLibraryStill() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val kept = Kept()
+        var isThere by mutableStateOf(true)
+        setContent { if (isThere) App(store, MemoryStore(), null, kept = kept) }
+        pass(3)
+        session = kept.session!!
+        press(Key.Two)
+        press(Key.Tab)
+        pass(3)
+        isThere = false
+        pass(3)
+        isThere = true
+        pass(3)
+        onNodeWithText("Pictures").assertExists()
+        onNodeWithText("Back to the game").performClick()
+        pass(3)
+        onNodeWithTag("game").assertExists()
+    }
+
     /** Other files are another game. */
     @Test fun filesChosenLaterAreANewGame() = runComposeUiTest {
         mainClock.autoAdvance = false

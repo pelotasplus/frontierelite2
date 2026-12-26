@@ -1,5 +1,8 @@
 package dev.pelotasplus.frontier.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.draw.view.Opening as Story
@@ -33,6 +36,9 @@ class Session(private val program: Program, store: SaveStore) {
 
     /** Made when it is first asked for. */
     val library by lazy { Library(program) }
+
+    /** Whether the library is before the game. */
+    internal var isLibrary by mutableStateOf(false)
 
     var now: Now = opening()
         private set

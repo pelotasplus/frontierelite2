@@ -81,7 +81,7 @@ class MapSide(
         put(star.name, 0x59, 0xAA, PanelWords.PLAIN)
         put(scenery.galaxy.kindText(star), 0x50, 0xB4, PanelWords.TITLE)
         put(state.texts.expand(0x849E, Values(a = state.goal.away)), 0x97, 0xAA, PanelWords.WEAPONS)
-        put(state.texts.expand(state.goal.description), 0x43, 0xBE, PanelWords.TITLE)
+        put(state.texts.expandOrNone(state.goal.description), 0x43, 0xBE, PanelWords.TITLE)
     }
 
     /** The name of the port we are in, as a text has it. */

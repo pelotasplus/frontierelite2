@@ -50,6 +50,8 @@ class SaveFolderTest {
         assertEquals(2, code { disk.open("C:\\X") })
         assertEquals(3, code { disk.open("C:\\GAMES\\X") })
         assertEquals(3, code { disk.create("C:\\GAMES\\X") })
+        // The folder itself is no file: neither a name nor an ending.
+        assertEquals(3, code { disk.create("C:\\COMMANDR\\") })
         assertTrue(changed.isEmpty())
     }
 

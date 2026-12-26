@@ -3,6 +3,7 @@ package dev.pelotasplus.frontier.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.rules.files.SaveFolder
 
 /** Where a platform keeps the player's saves, each by its name of the original. Each call answers once, on the thread of the screen. */
@@ -39,6 +40,10 @@ class Saves(private val store: SaveStore, private val isGood: (ByteArray) -> Boo
     /** What went wrong with the last one. */
     var line by mutableStateOf<String?>(null)
         private set
+
+    /** Why the file that the player chose was not taken. */
+    var refusal by mutableStateOf<String?>(null)
+        private set
     var isLoaded = false
         private set
 
@@ -53,7 +58,7 @@ class Saves(private val store: SaveStore, private val isGood: (ByteArray) -> Boo
     init {
         next { onDone ->
             store.load { files ->
-                for ((name, data) in files.orEmpty()) if (name !in folder.files) folder.put(name, data)
+                for ((name, data) in files.orEmpty()) if (name !in folder.files && SaveFile.isOne(data)) folder.put(name, data)
                 isLoaded = true
                 list()
                 changed()
@@ -93,27 +98,25 @@ class Saves(private val store: SaveStore, private val isGood: (ByteArray) -> Boo
                 line = null
                 onDone()
             } else store.delete(name) { isGone ->
-                if (!isGone) line = "$name could not be deleted. It will be there again."
+                line = if (isGone) null else "$name could not be deleted. It will be there again."
                 onDone()
             }
         }
     }
 
-    /** The player chooses a file. It is told why it was not taken, or null. */
-    fun take(onDone: (String?) -> Unit) = store.pick { file, data ->
+    /** The player chooses a file. */
+    fun take() = store.pick { file, data ->
         val name = folder.nameFor(file)
-        onDone(
-            when {
-                !isGood(data) -> "$file is no saved game of Frontier: Elite II."
-                name == null -> "There are too many saves of that name."
-                else -> {
-                    folder.put(name, data)
-                    added(name, data)
-                    changed()
-                    null
-                }
+        refusal = when {
+            !isGood(data) -> "$file is no saved game of Frontier: Elite II."
+            name == null -> "There are too many saves of that name."
+            else -> {
+                folder.put(name, data)
+                added(name, data)
+                changed()
+                null
             }
-        )
+        }
     }
 
     fun give(name: String) { folder.files[name]?.let { store.give(name, it) } }

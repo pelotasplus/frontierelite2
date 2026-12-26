@@ -4,7 +4,7 @@ package dev.pelotasplus.frontier.web
 
 import org.khronos.webgl.Int8Array
 
-/** The browser's database with a store for the game and one for the saves; [onNone] when it refuses, as some do in a private window. */
+/** The browser's database with a store for the game and one for the saves; [onNone] when it refuses, as some do in a private window, or when a page of an older version holds it. */
 private fun open(onOpen: (JsAny) -> Unit, onNone: () -> Unit): Unit = js(
     """{
     try {
@@ -13,8 +13,11 @@ private fun open(onOpen: (JsAny) -> Unit, onNone: () -> Unit): Unit = js(
             const db = opening.result;
             for (const name of ["files", "saves"]) if (!db.objectStoreNames.contains(name)) db.createObjectStore(name);
         };
-        opening.onerror = () => onNone();
+        let isLate = false;
+        opening.onerror = () => { if (!isLate) onNone(); };
+        opening.onblocked = () => { isLate = true; onNone(); };
         opening.onsuccess = () => {
+            if (isLate) { opening.result.close(); return; }
             opening.result.onversionchange = () => opening.result.close();
             onOpen(opening.result);
         };

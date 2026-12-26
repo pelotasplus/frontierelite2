@@ -146,10 +146,11 @@ class PortList(private val bytes: ByteArray) {
 
 /** One of them, a view of its bytes from [at] on. */
 class Port(private val bytes: ByteArray, val at: Int) {
-    internal fun u8(place: Int) = bytes[at + place].toInt() and 0xFF
+    // Behind what we keep of the original's memory is nothing. Only a count that is no count leads there.
+    internal fun u8(place: Int) = if (at + place < bytes.size) bytes[at + place].toInt() and 0xFF else 0
     internal fun u16(place: Int) = u8(place) or (u8(place + 1) shl 8)
     internal fun i32(place: Int) = u16(place) or (u16(place + 2) shl 16)
-    internal fun put8(place: Int, value: Int) { bytes[at + place] = value.toByte() }
+    internal fun put8(place: Int, value: Int) { if (at + place < bytes.size) bytes[at + place] = value.toByte() }
     internal fun put16(place: Int, value: Int) { put8(place, value); put8(place + 1, value shr 8) }
     internal fun put32(place: Int, value: Int) { put16(place, value); put16(place + 2, value shr 16) }
 

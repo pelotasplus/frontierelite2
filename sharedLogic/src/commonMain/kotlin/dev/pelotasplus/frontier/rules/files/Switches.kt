@@ -2,7 +2,7 @@ package dev.pelotasplus.frontier.rules.files
 
 import dev.pelotasplus.frontier.rules.State
 
-/** What the original asks of its sounds: a slot of the driver, and which sound. UNTIL STEP 8: nothing sounds. */
+/** What the original asks of its sounds: a slot of the driver, and which sound. UNTIL STEP 7: nothing sounds. */
 typealias Sounds = (slot: Int, what: Int?) -> Unit
 
 /** The page of the preferences: 31 switches of a byte each from DS:4629 on (el2m10:107d). */

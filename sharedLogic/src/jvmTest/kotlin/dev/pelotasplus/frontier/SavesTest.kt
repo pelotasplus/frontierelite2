@@ -283,6 +283,36 @@ class SavesTest {
         assertTrue(seen > 1200, "only $seen can be seen")
     }
 
+    /** A number that is no text, wherever one is kept, and more than the lists of a port can hold: refused, or left out where it would be seen. */
+    @Test fun whatIsNoText() {
+        fun port(state: State) = checkNotNull(state.world.station).let { here -> state.ports.all.firstOrNull { it.slot == here.number } ?: state.ports.at(state.ports.count + 1) }
+        val ways = mapOf<String, State.() -> Unit>(
+            "a killing by nobody" to { carries(this); world.data[0x4FE3] = 0x81.toByte() },
+            "a killing that needs more" to { carries(this); world.data[0x4FE3] = 0xA1.toByte() },
+            "a message that waits" to { panel.hasMessage = true; words(0x4B75, 0x1C, 0xFFFF); words(0x4B0B, 0, 0) },
+            "the message that is seen" to { panel.hasMessage = true; panel.isScannerOn = false; cockpit.areWeaponsShown = false; words(0x4B0F, 0xFFFF) },
+            "a place of the message that is no letter" to { panel.hasMessage = true; words(0x4B75, 0x1C, 0x1C) },
+            "less than no advertisement" to { port(this).run { adverts = 0xFFFF; put16(0x7E, 0xFFFF) } },
+            "a star of no kind" to { panel.jumpChosen = 1; words(0x218D, 0xFFFF) },
+            "an ending" to { words(0x55B9, 0xFFFF, 0xFFFF) },
+            "a port out of the list" to { ports.count = 0; ports.at(0).slot = 1; ports.at(1).run { adverts = 0x7FFF; shipsForSale = 0x7FFF; put16(0x7E, 0xFFFF) } },
+            "a port out of the full list" to { for (n in 0..<ports.count) ports.at(n).slot = 1; ports.count = 18; for (n in 0..<18) ports.at(n).run { slot = 1; adverts = 0; shipsForSale = 0 } },
+        )
+        val wrong = good.map { it.name }.flatMap { name ->
+            ways.mapNotNull { (what, change) ->
+                val before = state().apply { take(read(name)) }
+                if (what.startsWith("less") && before.world.station == null) return@mapNotNull null
+                val save = before.apply(change).toSave()
+                if (!health.isGood(save)) null else runCatching { play(save, Recorded.scenery) }.exceptionOrNull()?.let { "$name, $what: $it at ${it.stackTrace.take(5).joinToString { at -> "${at.fileName}:${at.lineNumber}" }}" }
+            }
+        }
+        assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
+    }
+
+    @Test fun allPagesAreSeen() = assertEquals(setOf(0, 1, 2, 3, 4), play(read("0OWN4._01"), Recorded.scenery))
+
+    private fun State.words(at: Int, vararg values: Int) = Fields(world.data).words(at, values.size).set(values)
+
     /** One entry in each list, and a second contract of the other kind. */
     private fun carries(state: State) = with(Fields(state.world.data)) {
         val bytes = state.world.data
@@ -325,13 +355,23 @@ class SavesTest {
         }
     }
 
-    private fun play(save: SaveFile, scenery: Scenery) {
+    /** Which pages of the files were open. */
+    private fun play(save: SaveFile, scenery: Scenery): Set<Int> {
         val game = Game(Original.program, scenery, 1, isPeaceful = true) { Pages(it) }
         game.state.take(save)
         game.rules.goOn()
+        // The page that has saved it is open in it; the one that loads closes.
+        game.state.files.mode = 0
+        // And it stands still.
+        game.pass(Input(keys = listOf(0xC1)), 2)
         repeat(25) { game.pass(Input(), 2) }
         // Each page once: the desk or the radio, about ourselves, the maps, the preferences, and what they lead to.
-        for (key in WAYS) game.pass(Input(keys = listOf(key)), 2)
+        val modes = HashSet<Int>()
+        for (key in WAYS) {
+            if (game.state.files.mode == 0 || key != Key.ESCAPE) game.pass(Input(keys = listOf(key)), 2)
+            modes += game.state.files.mode
+        }
+        return modes
     }
 
     /** What is different in it, when a byte of the file was changed. */

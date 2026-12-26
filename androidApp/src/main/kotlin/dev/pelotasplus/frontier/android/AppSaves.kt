@@ -22,9 +22,9 @@ internal object AppSaves : SaveStore {
 
     override fun load(onDone: (Map<String, ByteArray>?) -> Unit) = aside({
         orNull {
-            // What a cut left half written.
+            // What a cut left: one half written, and a name with nothing in it.
             beside().delete()
-            folder.listFiles().orEmpty().associate { it.name to it.readBytes() }
+            folder.listFiles().orEmpty().filterNot { it.length() == 0L && it.delete() }.associate { it.name to it.readBytes() }
         }
     }, onDone)
 

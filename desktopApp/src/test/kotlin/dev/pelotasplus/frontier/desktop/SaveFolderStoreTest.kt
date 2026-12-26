@@ -39,6 +39,13 @@ class SaveFolderStoreTest {
         assertFalse(delete("KATE._01"))
     }
 
+    /** A commander without a name: the original saves him too. */
+    @Test fun aSaveWithoutAName() {
+        assertTrue(add("._01", save(1)))
+        assertEquals(setOf("._01"), load().keys)
+        assertTrue(delete("._01"))
+    }
+
     @Test fun aFolderThatTakesNothing() {
         folder.mkdir()
         assertTrue(add("KATE._01", save(1)))

@@ -48,7 +48,7 @@ internal class SaveFolderStore(private val folder: File) : SaveStore {
     override fun give(name: String, data: ByteArray) = Unit
 
     private companion object {
-        /** What DOS can call a file. */
-        val NAME = Regex("[A-Za-z0-9_~-]{1,8}(\\.[A-Za-z0-9_~-]{1,3})?")
+        /** What DOS can call a file. A commander without a name has only the ending. */
+        val NAME = Regex("[A-Za-z0-9_~-]{1,8}(\\.[A-Za-z0-9_~-]{1,3})?|\\.[A-Za-z0-9_~-]{1,3}")
     }
 }

@@ -15,7 +15,7 @@ class Writer(private val state: State, private val art: Art, private val font: F
     }
 
     fun text(number: Int, values: Values, x: Int, y: Int, on: Framebuffer, colour: Int = WHITE, hasShadow: Boolean = true, width: Int = 0) =
-        text(state.texts.wrap(state.texts.expand(number, values), width), x, y, on, colour, hasShadow)
+        text(state.texts.wrap(state.texts.expandOrNone(number, values), width), x, y, on, colour, hasShadow)
 
     fun text(data: ByteArray, x: Int, y: Int, on: Framebuffer, colour: Int = WHITE, hasShadow: Boolean = false) =
         on.text(data, x, y, colour, state.panel.textInks, font, hasShadow)

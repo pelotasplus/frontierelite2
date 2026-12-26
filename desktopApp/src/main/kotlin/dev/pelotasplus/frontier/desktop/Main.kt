@@ -14,9 +14,9 @@ import java.io.IOException
 fun main(args: Array<String>) {
     // In the menu of macOS, else "MainKt" when Gradle starts it. Before anything of AWT.
     System.setProperty("apple.awt.application.name", "Frontier")
-    val folder = File(dataDirArg(args)).absoluteFile.normalize()
+    val folder = File(folderArg(args, "--data-dir", "./game-data")).absoluteFile.normalize()
     val store = FolderStore(folder)
-    val saves = SaveFolderStore(File("./saves").absoluteFile.normalize())
+    val saves = SaveFolderStore(File(folderArg(args, "--save-dir", "./saves")).absoluteFile.normalize())
     application {
         Window(::exitApplication, rememberWindowState(size = DpSize(1100.dp, 820.dp)), title = "Frontier: Elite II") {
             App(store, saves, null, "Its files, or a zip of them, belong in $folder. Another folder: --data-dir DIR.")
@@ -24,11 +24,11 @@ fun main(args: Array<String>) {
     }
 }
 
-/** `--data-dir PATH` or `--data-dir=PATH`; default `./game-data`. */
-internal fun dataDirArg(args: Array<String>): String {
-    val i = args.indexOf("--data-dir")
-    val path = if (i >= 0) args.getOrNull(i + 1).orEmpty() else args.firstOrNull { it.startsWith("--data-dir=") }?.substringAfter('=') ?: return "./game-data"
-    require(path.isNotBlank()) { "--data-dir needs a path" }
+/** The folder of an [option], as `--data-dir PATH` or `--data-dir=PATH`. */
+internal fun folderArg(args: Array<String>, option: String, otherwise: String): String {
+    val i = args.indexOf(option)
+    val path = if (i >= 0) args.getOrNull(i + 1).orEmpty() else args.firstOrNull { it.startsWith("$option=") }?.substringAfter('=') ?: return otherwise
+    require(path.isNotBlank()) { "$option needs a path" }
     return path
 }
 

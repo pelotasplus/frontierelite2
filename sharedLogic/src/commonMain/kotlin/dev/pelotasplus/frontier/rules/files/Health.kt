@@ -151,7 +151,7 @@ private class Questions(private val state: State) {
     }
 
     /** Other models have something else where a ship has the numbers it flies by. */
-    private fun isShip(model: Int) = model in CAPSULE..Damage.LAST_SHIP && state.shapes.has(ModelTable.GAME, model) && state.isShip(model)
+    private fun isShip(model: Int) = model in CAPSULE..Damage.LAST_SHIP && state.isShip(model)
 
     private fun isSlot(n: Int) = n in state.things.indices
 

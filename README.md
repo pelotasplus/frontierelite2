@@ -25,7 +25,7 @@ Other releases (Amiga, CD32, translations) are refused, not guessed at.
 ```bash
 # Desktop
 ./gradlew :desktopApp:run
-./gradlew :desktopApp:run --args="--data-dir /another/folder"
+./gradlew :desktopApp:run --args="--data-dir /another/folder --save-dir /a/folder/for/saves"
 
 # In the browser, at http://localhost:8080/
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun
@@ -95,7 +95,7 @@ Another star: `F2`, move the map until one within the circle is chosen, `F1`, `F
 
 They are files of the original's own format, `NAME._01` and so on, 3 to 21 KB in our tests.
 
-- **Desktop:** in the folder `saves/` of the folder you start from. Copy files in and out as you like.
+- **Desktop:** in the folder `saves/` of the folder you start from, or where `--save-dir` says. Copy files in and out as you like.
 - **Browser and Android:** inside the browser or the app. *Library*, *Saved games* takes them out as files and brings others in.
   In a private window, or when the browser clears its data, they are gone: take out what you care for.
 
@@ -118,7 +118,7 @@ Each place is marked `UNTIL STEP` in the code.
 - step 6, `Events.kt`, `MainLoop.kt`, `Machines.kt`, `StatusBook.kt`: no contracts, no wages, no police, no mining machine at work; what a loaded game has of them stays as it is
 - step 6, `Orders.kt`: a ship starts without its crew, for nobody can be hired; no camera
 - step 6, `Board.kt`: passengers, crew, killings and the forces stand on the bulletin board, but nobody answers
-- step 8, `Switches.kt`: the switches of the sound do nothing
+- step 7, `Switches.kt`: the switches of the sound do nothing
 
 ### Modules
 
@@ -167,6 +167,9 @@ the original hangs or crashes there:
 - a part without a name is left out of the page about the ship, as is a contract about a ship that is none, where the original prints
   what lies in its memory (`StatusPages.kt`); of a repair without a name only the price is seen (`DeskPages.kt`);
 - a row of the desk that is not there is not chosen (`Desk.kt`);
+- a text that does not exist is left out (`Writer.kt`), and a letter without a picture is a blank (`Font.kt`);
+- a ship for sale that is none is not offered (`Yard.kt`), and a station that is not in the system's list has nothing (`Words.kt`);
+- who changes the ship leaves the mining machines on board behind, also when one of them is not in the list (`Machines.kt`);
 - a saved game that would lead the original astray is refused (`Health.kt`), and one is read whole before the running game ends (`Filing.kt`).
 
 One is mended, since it hides what the makers drew: the stone with the commander's name that comes at the end of a game was

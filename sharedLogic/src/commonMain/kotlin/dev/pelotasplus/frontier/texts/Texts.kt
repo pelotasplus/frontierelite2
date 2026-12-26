@@ -55,6 +55,9 @@ class Texts(program: Program, private val names: Names) {
         false
     }
 
+    /** Nothing where the original prints what lies in its memory: a number that is no text, or a gap without a value. Only a strange saved game has such. */
+    internal fun expandOrNone(number: Int, values: Values = Values()): ByteArray = try { expand(number, values) } catch (_: BadText) { ByteArray(0) }
+
     /** The same for a text that has no number. */
     internal fun fill(data: ByteArray, values: Values): ByteArray = Filler(values).also { it.copy(data, 0, 0) }.made()
 

@@ -161,7 +161,7 @@ class State(val program: Program, val world: World) {
     }
 
     /** Only a ship has numbers to fly by; nothing else can be hurt. */
-    internal fun isShip(model: Int) = shapes[ModelTable.GAME, model].headWord(FLIGHT) != 0
+    internal fun isShip(model: Int) = shapes.has(ModelTable.GAME, model) && shapes[ModelTable.GAME, model].headWord(FLIGHT) != 0
 
     /** main:0000: how heavy a drive is, in tonnes. */
     internal fun driveMass(drive: Int) = program["main"].u16(2 * drive)

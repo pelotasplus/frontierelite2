@@ -69,7 +69,8 @@ class SaveFolder(files: Map<String, ByteArray> = emptyMap(), private val changed
         val whole = name.uppercase()
         val folder = whole.substringBeforeLast('\\', "") + "\\"
         return when (folder) {
-            FOLDER -> whole.removePrefix(folder)
+            // Without a name and an ending it is the folder itself.
+            FOLDER -> whole.removePrefix(folder).ifEmpty { throw DiskError(DiskError.NO_FOLDER) }
             ROOT -> null
             else -> throw DiskError(DiskError.NO_FOLDER)
         }

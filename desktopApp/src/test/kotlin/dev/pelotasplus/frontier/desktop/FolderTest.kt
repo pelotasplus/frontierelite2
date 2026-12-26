@@ -11,12 +11,19 @@ import kotlin.test.assertNull
 
 class FolderTest {
     @Test fun dataDir() {
-        assertEquals("./game-data", dataDirArg(arrayOf()))
-        assertEquals("/x", dataDirArg(arrayOf("--data-dir", "/x")))
-        assertEquals("X", dataDirArg(arrayOf("--data-dir=X")))
+        assertEquals("./game-data", folderArg(arrayOf(), "--data-dir", "./game-data"))
+        assertEquals("/x", folderArg(arrayOf("--data-dir", "/x"), "--data-dir", "./game-data"))
+        assertEquals("X", folderArg(arrayOf("--data-dir=X"), "--data-dir", "./game-data"))
         for (args in listOf(arrayOf("--data-dir"), arrayOf("--data-dir", " "), arrayOf("--data-dir="))) {
-            assertFailsWith<IllegalArgumentException>(args.joinToString()) { dataDirArg(args) }
+            assertFailsWith<IllegalArgumentException>(args.joinToString()) { folderArg(args, "--data-dir", "./game-data") }
         }
+    }
+
+    @Test fun saveDir() {
+        assertEquals("./saves", folderArg(arrayOf("--data-dir", "/x"), "--save-dir", "./saves"))
+        assertEquals("/y", folderArg(arrayOf("--data-dir", "/x", "--save-dir", "/y"), "--save-dir", "./saves"))
+        assertEquals("Y", folderArg(arrayOf("--save-dir=Y"), "--save-dir", "./saves"))
+        assertFailsWith<IllegalArgumentException> { folderArg(arrayOf("--save-dir="), "--save-dir", "./saves") }
     }
 
     private fun load(folder: File): Map<String, ByteArray>? {
