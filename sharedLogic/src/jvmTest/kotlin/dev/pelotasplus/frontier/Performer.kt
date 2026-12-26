@@ -213,6 +213,12 @@ class Performer {
             "settle" -> { careers.settle(); written() }
             "photograph" -> { missions.photograph(); written() }
             "leaves_base" -> { missions.leavesBase(int(0)); written() }
+            "set_down" -> { mining.setDown(); written() }
+            "load" -> { mining.load(int(0)); written() }
+            "aim_at" -> { mining.aimAt(int(0)); written() }
+            "mining_event" -> { mining.event(int(0)); written() }
+            "mining_moves" -> { mining.moves(int(0)); written() }
+            "mining_lost" -> { mining.isGone(thing()); written() }
             "walk" -> visit(args[0] as Boolean, ints(1), args[2] as List<*>)
             else -> error("No call $name")
         } }
@@ -239,7 +245,8 @@ class Performer {
     companion object {
         private val REAL = setOf("hurt", "hit", "acts", "moves", "lost", "remains", "shoot", "launch", "ecm", "bomb", "commands", "home")
         private val NOTED = setOf("stage", "order", "may_start", "walk", "jettison", "row", "docked", "night", "to_launch", "searched", "police_start", "police_count",
-            "promote", "profile", "taken", "dismiss", "contract_event", "settle", "photograph", "leaves_base")
+            "promote", "profile", "taken", "dismiss", "contract_event", "settle", "photograph", "leaves_base",
+            "set_down", "load", "aim_at", "mining_event", "mining_moves", "mining_lost")
         private val POLICED = setOf("walk", "offence", "searched")
         private const val POOL = 0x74 + 0x60 + 114 * 286
 

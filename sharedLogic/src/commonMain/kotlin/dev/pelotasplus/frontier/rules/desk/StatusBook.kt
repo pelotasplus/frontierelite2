@@ -4,6 +4,7 @@ import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.Hold
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.careers.Crew
+import dev.pelotasplus.frontier.rules.careers.Mining
 import dev.pelotasplus.frontier.rules.careers.Ranks
 import dev.pelotasplus.frontier.rules.drive
 import dev.pelotasplus.frontier.rules.own.Cargo
@@ -11,7 +12,8 @@ import dev.pelotasplus.frontier.rules.trade.Machines
 
 /** The pages about ourselves (el2m14, F3): which one is open, and what its rows do. [screen] opens a module. */
 class StatusBook(
-    private val state: State, private val cargo: Cargo, private val machines: Machines, private val ranks: Ranks, private val crew: Crew, private val screen: (Int) -> Unit,
+    private val state: State, private val cargo: Cargo, private val machines: Machines, private val ranks: Ranks, private val crew: Crew, private val mining: Mining,
+    private val screen: (Int) -> Unit,
 ) {
     private val words = state.status
 
@@ -62,8 +64,7 @@ class StatusBook(
                 if (crew.dismiss(code - FIRST_ROW)) changed()
                 return true
             }
-            // UNTIL STEP 6: a machine becomes the target.
-            page == MACHINES && code in FIRST_ROW..<FIRST_ROW + Machines.MOST -> Unit
+            page == MACHINES && code in FIRST_ROW..<FIRST_ROW + Machines.MOST -> mining.aimAt(code - FIRST_ROW)
             page != THE_CREW && page != MACHINES && code in FIRST_ROW..<FIRST_ROW + GOODS_SEEN ->
                 held(code - FIRST_ROW)?.let {
                     cargo.jettison(it)

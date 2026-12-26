@@ -6,6 +6,11 @@ import dev.pelotasplus.frontier.rules.ships.Berths
 import dev.pelotasplus.frontier.rules.ships.Missiles
 import dev.pelotasplus.frontier.rules.trade.Days
 
+/** Key D: what is at hand, a mining machine or the camera; their rules come later than these. */
+fun interface AtHand {
+    fun use()
+}
+
 /** What the player orders. */
 class Orders(
     private val state: State, private val berths: Berths, private val ourShip: OurShip, private val middle: Middle, private val messages: Messages, private val days: Days,
@@ -16,6 +21,7 @@ class Orders(
     private val port get() = checkNotNull(world.station)
 
     lateinit var jumps: Jumps
+    var atHand = AtHand { }
 
     /** UNTIL STEP 6: nobody can be hired, and each ship flies without. */
     var fliesWithoutCrew = false
@@ -40,7 +46,7 @@ class Orders(
                 cockpit.armed = if (cockpit.armed == pylon) 0 else pylon
                 middle.weapons()
             }
-            AT_HAND -> Unit // UNTIL STEP 6: there is neither a camera nor a mining machine.
+            AT_HAND -> atHand.use()
             SCAN -> cockpit.isTargetScanned = !cockpit.isTargetScanned
             CLOUD -> cockpit.isCloudRead = !cockpit.isCloudRead
             else -> return cockpit.isOpen && takeInView(key)

@@ -176,6 +176,13 @@ class State(val program: Program, val world: World) {
     /** ORIGINAL BUG: thing 0 has a short record, and what is read past it is thing 1's. */
     internal fun wordOf(slot: Int, at: Int) = if (slot == 0 && at >= FIRST) things[1].u16(at - FIRST) else things[slot].u16(at)
 
+    /** The last thing with this [name] that is no trifle. */
+    internal fun named(name: ByteArray): SpaceObject? =
+        things.firstOrNull { it.flag != 0 && it.flag and PASSING == 0 && nameOf(it).contentEquals(name) }
+
+    /** Thing 0 has a short record, and its name is read out of the next. */
+    private fun nameOf(thing: SpaceObject) = if (thing.slot == 0) things[1].data.untilZero(0xF6 - FIRST) else thing.name
+
     // ------------------------------------------------------------------ slots
 
     /** The highest slot that nobody has. */

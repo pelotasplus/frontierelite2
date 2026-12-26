@@ -8,10 +8,16 @@ interface Lost {
     fun told(slot: Int, isGone: Boolean)
 }
 
+/** el2m17:0b17, entry 11: a mining machine is gone. */
+fun interface Wrecked {
+    fun isGone(thing: SpaceObject)
+}
+
 /** What follows when something is hit or gone, for all that had to do with it. */
 class Endings(private val state: State, private val berths: Berths) {
     /** Our ship; its rules come later than these. */
     lateinit var lost: Lost
+    var wrecked = Wrecked { }
 
     /** main:08ba and 08d2: it is gone, [by] the ship in that slot, and the others are told. */
     fun vanish(thing: SpaceObject, by: Int = 0) {
@@ -22,6 +28,7 @@ class Endings(private val state: State, private val berths: Berths) {
         for (other in state.things.reversed()) {
             if (other.flag != 0 && other.flag and State.PASSING == 0 && other.mover == ANOTHERS) isGone(other, thing, told)
         }
+        wrecked.isGone(thing)
         state.remove(thing)
     }
 

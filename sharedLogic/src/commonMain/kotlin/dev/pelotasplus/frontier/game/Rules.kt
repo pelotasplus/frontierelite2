@@ -5,7 +5,9 @@ import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.galaxy.Orbits
 import dev.pelotasplus.frontier.galaxy.SystemBuilder
 import dev.pelotasplus.frontier.galaxy.Systems
+import dev.pelotasplus.frontier.rules.Doing
 import dev.pelotasplus.frontier.rules.State
+import dev.pelotasplus.frontier.rules.fitted
 import dev.pelotasplus.frontier.rules.careers.*
 import dev.pelotasplus.frontier.rules.desk.*
 import dev.pelotasplus.frontier.rules.files.*
@@ -62,6 +64,7 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     internal val roster = Roster(state, traffic, ranks)
     internal val crew = Crew(state)
     internal val missions = Missions(state, traffic, berths, orbits, ranks)
+    internal val mining = Mining(state, machines, contact, scenery.galaxy, endings)
     internal val careers = Careers(roster, crew, missions, state)
     val jumps = Hyperspace(state, scenery, orbits, reach, afar, loose, endings, days)
     val messages = Messages(state, middle)
@@ -74,7 +77,7 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     private val killings = Killings(counter, elsewhere, missions, ports)
     private val policeman = PoliceDesk(counter, trade)
     val radio = Radio(counter, trade, orders)
-    val status = StatusBook(state, cargo, machines, ranks, crew) { turner.to(it) }
+    val status = StatusBook(state, cargo, machines, ranks, crew, mining) { turner.to(it) }
     val desk = Desk(
         counter,
         Trading(counter, trade, ports, policeman).talks + YardTalk(counter, trade, yard).talks + Board(counter, trade).talks + Passages(counter, trade, roster).talks +
@@ -100,6 +103,8 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
         turner.whenClosed(Filing.MODULE, filing::close)
         filing.view = ::view
         endings.lost = stages
+        endings.wrecked = mining
+        orders.atHand = AtHand(::atHand)
         stages.jumps = jumps
         orders.jumps = jumps
         contact.hurts = Hurts(damage::hurt)
@@ -116,9 +121,20 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
         state.cockpit.isLive = true
     }
 
+    /** el2m03:4159, the key D: the mining machine beside us, one of ours on board, or else the camera. */
+    private fun atHand() {
+        if (state.notes.isMachineNear) mining.load()
+        else if (state.notes.machinesAboard != 0 && state.world.state == Doing.LANDED) mining.setDown()
+        else if (state.ship.fitted and CAMERA != 0) missions.photograph()
+    }
+
     /** With a game that was loaded. */
     fun goOn() {
         filing.goOn()
         messages.asLoaded()
+    }
+
+    private companion object {
+        const val CAMERA = 4
     }
 }

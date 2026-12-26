@@ -63,13 +63,10 @@ class Missions(private val state: State, private val traffic: Traffic, private v
     /** el2m14:2133: the last thing with the name that the contract has. */
     private fun named(contract: Listed): SpaceObject? {
         val wanted = contract.text(Contracts.PLACE).let { it.copyOf(minOf(it.size, HOME - Contracts.PLACE)) }
-        val thing = state.things.firstOrNull { it.flag != 0 && it.flag and State.PASSING == 0 && nameOf(it).contentEquals(wanted) }
+        val thing = state.named(wanted)
         state.status.found = thing?.number ?: 0
         return thing?.takeIf { it.number != 0 }
     }
-
-    /** Thing 0 has a short record, and its name is read out of the next. */
-    private fun nameOf(thing: SpaceObject) = if (thing.slot == 0) state.things[1].data.untilZero(0xF6 - 0x60) else thing.name
 
     /** el2m14:1f6f to 2121: a base on the ground of this [body], by the number of the contract. */
     private fun base(contract: Listed, body: SpaceObject) {
