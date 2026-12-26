@@ -2,10 +2,11 @@ package dev.pelotasplus.frontier.rules.own
 
 import dev.pelotasplus.frontier.draw.view.plus
 import dev.pelotasplus.frontier.rules.*
+import dev.pelotasplus.frontier.rules.flight.Contact
 import dev.pelotasplus.frontier.rules.trade.Machines
 
 /** The way out of a ship that breaks up. */
-class Capsule(private val state: State, private val middle: Middle, private val machines: Machines) {
+class Capsule(private val state: State, private val middle: Middle, private val machines: Machines, private val contact: Contact) {
     private val world = state.world
 
     /** DS:07dc: the thing that moved last. */
@@ -51,8 +52,33 @@ class Capsule(private val state: State, private val middle: Middle, private val 
         return true
     }
 
+    /**
+     * el2m03:3bdc, event 5, before all others hear of it: in a dock. Who comes in a capsule gets a new small ship with nothing in it. And once
+     * the time has come for the question about the manual, the desk opens by itself.
+     */
+    fun comesHome() {
+        val old = state.ourShip ?: state.ship
+        if (old.model == MODEL) {
+            state.remove(old)
+            val ship = NewShip(state).make(old, SMALL_SHIP, state.dice.raw() and 0xFFFF)
+            ship.drive = SMALL_DRIVE
+            state.hold.room -= state.driveMass(SMALL_DRIVE)
+            ship.tank = A_TONNE
+            ship.fitted = 0
+            ship.broken = 0
+            contact.touching(ship, isHard = false)
+        }
+        world.stageLeft = state.time.sinceStart - state.law.trust
+        if (world.stageLeft < 0) return
+        state.loop.waitingKey = DESK
+        state.devices.refusal = 1
+    }
+
     companion object {
         const val MODEL = 0x12
+        private const val SMALL_SHIP = 0x20
+        private const val SMALL_DRIVE = 2
+        private const val DESK = 0xF4
         private const val FITTED = 0x1B
         private const val AUTOPILOT_AND_AIR = 0x40200000
         private const val A_TONNE = 0x20000000

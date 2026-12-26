@@ -3,11 +3,13 @@ package dev.pelotasplus.frontier.rules.own
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.ships.Berths
+import dev.pelotasplus.frontier.rules.ships.Missiles
 import dev.pelotasplus.frontier.rules.trade.Days
 
 /** What the player orders. */
 class Orders(
     private val state: State, private val berths: Berths, private val ourShip: OurShip, private val middle: Middle, private val messages: Messages, private val days: Days,
+    private val missiles: Missiles, private val capsule: Capsule,
 ) {
     private val world = state.world
     private val cockpit = state.cockpit
@@ -29,7 +31,10 @@ class Orders(
                 messages.left = 0
                 if (state.ship.fitted ushr SCANNER and 1 != 0 && cockpit.areWeaponsShown) middle.scanner() else middle.weapons()
             }
-            MISSILE, DISTURB, ESCAPE, BOMB -> Unit // UNTIL STEP 5: there are no weapons and no capsule.
+            MISSILE -> launch()
+            DISTURB -> missiles.disturb(state.ship)
+            ESCAPE -> capsule.escape()
+            BOMB -> missiles.bomb(state.ship)
             in FIRST_PYLON..LAST_PYLON -> {
                 val pylon = key - FIRST_PYLON + 1
                 cockpit.armed = if (cockpit.armed == pylon) 0 else pylon
@@ -41,6 +46,15 @@ class Orders(
             else -> return cockpit.isOpen && takeInView(key)
         }
         return true
+    }
+
+    /** el2m03:315e: what hangs on the chosen pylon; then none is chosen. Without a target the choice stays. */
+    private fun launch() {
+        val pylon = cockpit.armed
+        if (pylon == 0) return
+        if (world.target == 0) return state.say(NO_TARGET)
+        cockpit.armed = 0
+        missiles.launch(state.ship, pylon, world.target)
     }
 
     private fun takeInView(key: Int): Boolean {
@@ -147,6 +161,7 @@ class Orders(
         const val A_LARGE_FINE = 0x1388u
         const val STARTS = 7
         const val START_TIME = 0x17530
+        const val NO_TARGET = 0x98AA
         const val NO_DRIVE = 0x98A9
         const val NO_CREW = 0x9921
         const val GO = 0x98A4

@@ -103,6 +103,8 @@ class Law(data: Fields) {
     /** DS:2243: whose system this is, and DS:5175: what each of the others still has against us. */
     var allegiance by data.u16(0x2243)
     val fines = data.longs(0x5175, 3)
+    /** DS:20e7: the points that each has noted against us. */
+    val records = data.words(0x20E7, 3)
     /** DS:2016: the letter that the policeman waits for, 0 for none, and the word it is of. In the original that lies on the stack, and no save has it. */
     var letter by data.u8(0x2016)
     var question: Question? = null

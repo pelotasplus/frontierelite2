@@ -40,7 +40,7 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     )
     val middle = Middle(state)
     internal val machines = Machines(state)
-    internal val capsule = Capsule(state, middle, machines)
+    internal val capsule = Capsule(state, middle, machines, contact)
     internal val stages = Stages(state, laws, contact, berths, ourShip, capsule)
     internal val ports = Ports(state, scenery.galaxy)
     internal val boards = Boards(state, scenery.galaxy, ports)
@@ -55,7 +55,7 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     internal val traffic = Traffic(state, scenery.galaxy, laws, contact, berths, endings, reach, afar, Shipyard(state, ports))
     val jumps = Hyperspace(state, scenery, orbits, reach, afar, loose, endings, days)
     val messages = Messages(state, middle)
-    val orders = Orders(state, berths, ourShip, middle, messages, days)
+    val orders = Orders(state, berths, ourShip, middle, messages, days, missiles, capsule)
     val timeControl = TimeControl(state)
     /** Which screen is open; the rules may open another. */
     internal val turner = PageTurner(state)
@@ -74,7 +74,7 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
         screen = turner::to,
     )
     val filing = Filing(state, disk, Health(state.program), timeControl, messages, sounds, turner::to)
-    val events = Events(state, reach, jumps, market, traffic, days, desk, radio)
+    val events = Events(state, reach, jumps, market, traffic, days, desk, radio, capsule)
 
     /** Somebody was taken to prison. */
     val isOver get() = events.isOver || desk.isOver

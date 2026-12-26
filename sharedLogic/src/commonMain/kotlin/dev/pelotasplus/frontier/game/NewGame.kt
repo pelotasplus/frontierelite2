@@ -7,6 +7,7 @@ import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.files.After
 import dev.pelotasplus.frontier.rules.files.Filing
 import dev.pelotasplus.frontier.rules.own.Middle
+import dev.pelotasplus.frontier.rules.own.NewShip
 
 /** A new game (main:0c63): entry 0 of each module, one after the other. */
 class NewGame(private val rules: Rules) {
@@ -140,36 +141,9 @@ class NewGame(private val rules: Rules) {
         rules.contact.touching(ship, isHard = false)
     }
 
-    /** el2m03:0b80. */
     private fun newShip(start: Starts.Start): SpaceObject {
-        val cockpit = state.cockpit
-        val ship = checkNotNull(state.add(0x4F, SpaceObject(state.program["el2m03"].copy(TEMPLATE, SpaceObject.SIZE), 0, 0), start.model))
-        ship.owner = 0xFF
-        val pushes = ship.pushes
-        for (i in 0..5) cockpit.pushes[i] = pushes[i]
-        ship.farness = 0
-        state.ourShip = ship
-        state.hold.empty(ship.room)
-        ship.room = 0
-        world.target = 0
-        cockpit.speaker = 0
-        cockpit.speedSet = 0
-        cockpit.heat = 0
-        cockpit.speed = 0
-        clear(0x2119..0x211A, 0x20E7..0x20EC)
-        cockpit.warning = 0
-        cockpit.mayGo = 0
-        world.look = 0
-        world.ship = ship.number
-        ship.mover = 3
-        world.stageLeft = -1
-        cockpit.served = world.day - 1
-        cockpit.driveServed = world.day - 1
-        cockpit.partsAge = 500
-        cockpit.driveAge = 500
-        val seed = 0x4A0D * start.plate
-        ship.seed = seed.rotateLeft(16)
-        (state.names.of(Starts.PLATE, seed) + 0).copyInto(ship.bytes, 0xF6)
+        val like = SpaceObject(state.program["el2m03"].copy(TEMPLATE, SpaceObject.SIZE), 0, 0)
+        val ship = NewShip(state).make(like, start.model, start.plate)
         ship.drive = start.drive
         ship.put8(0xA8, start.gun)
         ship.put32(0xAC, start.missiles)

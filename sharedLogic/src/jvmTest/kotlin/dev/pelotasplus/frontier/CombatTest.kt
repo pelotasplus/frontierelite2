@@ -41,6 +41,17 @@ class CombatTest {
 
     @Test fun everyEdge() = listOf("acts" to 340, "moves" to 222, "hit" to 158, "pass" to 150, "slowly" to 38).forEach { (call, count) -> check("edges", call, count) }
 
+    @Test fun everyCommand() {
+        check("orders", "commands", 631)
+        check("edges", "commands", 158)
+    }
+
+    @Test fun everyLoss() = check("orders", "lost", 345)
+
+    @Test fun everyRemains() = check("orders", "remains", 177)
+
+    @Test fun everyHomecoming() = check("orders", "home", 165)
+
     /** Two ships in the open, a kilometre from each other, nobody else near, and all things that are not theirs gone. */
     private class Range {
         val rules = Rules(State.of(Original.program), Recorded.scenery)
@@ -130,6 +141,103 @@ class CombatTest {
         assertEquals(0x8E, base.model)
     }
 
+    @Test fun aMissileWithoutATarget() = with(Range()) {
+        state.cockpit.armed = 1
+        state.world.target = 0
+        assertTrue(rules.orders.take(LAUNCH))
+        assertEquals(listOf(NO_TARGET), state.said.map { it.text })
+        assertEquals(1 to 0x82, state.cockpit.armed to ship.u8(0xAC))
+        state.world.target = other.slot
+        rules.orders.take(LAUNCH)
+        assertEquals(0 to 0, state.cockpit.armed to ship.u8(0xAC))
+        assertEquals(other.slot, missile?.goal)
+    }
+
+    private fun Range.withCapsule() = also { ship.fitted = ship.fitted or (1 shl 0x1B) }
+
+    @Test fun escapeByHand() = with(Range().withCapsule()) {
+        state.hold.goods[3] = 4
+        state.hold.used = 4
+        state.law.fine = 700
+        state.career.money = 12345
+        state.world.data[0x518F] = 1
+        state.world.data[0x5191] = 1
+        (0x5193..0x5196).forEach { state.world.data[it] = 0 }
+        val slot = ship.slot
+        rules.orders.take(ESCAPE)
+        assertTrue(state.ship.slot != slot)
+        assertEquals(0x12, state.ship.model)
+        assertEquals(0 to 0, state.hold.used to state.hold.goods[3])
+        assertEquals(700 to 12345, state.law.fine to state.career.money)
+        assertEquals(0, state.notes.machinesAboard)
+        assertEquals(Order.DRIFTING to 1, ship.order to ship.owner)
+        // There is no second one.
+        val capsule = state.ship.slot
+        rules.orders.take(ESCAPE)
+        assertEquals(capsule, state.ship.slot)
+    }
+
+    /** ORIGINAL BUG: in a dock in space the capsule starts at the place of what moved last. */
+    @Test fun escapeInTheDock() = with(Range().withCapsule()) {
+        val last = state.things.first { it.flag != 0 && it.mover == A_BODY }
+        state.world.state = Doing.BERTHED
+        rules.capsule.moved = last.slot
+        rules.orders.take(ESCAPE)
+        assertEquals(0x12, state.ship.model)
+        val up = state.ship.column(UP)
+        assertContentEquals(LongArray(3) { last.place[it] + up[it] }, state.ship.place)
+    }
+
+    @Test fun homeInTheCapsule() = with(Range().withCapsule()) {
+        rules.orders.take(ESCAPE)
+        val name = state.ship.name
+        state.career.money = 12345
+        rules.capsule.comesHome()
+        val home = state.ship
+        assertEquals(listOf(0x20, 2, 0x20000000, 0, 0), listOf(home.model, home.drive, home.tank, home.fitted, home.i32(0xA8)))
+        assertTrue(!home.name.contentEquals(name))
+        assertEquals(state.world.day - 1 to state.world.day - 1, state.cockpit.served to state.cockpit.driveServed)
+        assertEquals(12345, state.career.money)
+        assertEquals(state.flightWord(0x20, 8) - 10, state.hold.room)
+        assertEquals(0, state.things.count { it.flag != 0 && it.model == 0x12 })
+    }
+
+    /** Its registration takes a number of the dice before the search of the hold does. */
+    @Test fun diceInADock() = with(Range().withCapsule()) {
+        rules.orders.take(ESCAPE)
+        state.world.station = state.things.first { it.flag != 0 && it.traits and Trait.STATION != 0 }
+        val same = State.of(Original.program).also { it.load(state.snapshot()) }
+        rules.events.send(5, state.ship)
+        val seed = 0x4A0D * (same.dice.raw() and 0xFFFF)
+        assertEquals(seed.rotateLeft(16), state.ship.seed)
+    }
+
+    @Test fun noRoomForTheCapsule() = with(Range().withCapsule()) {
+        fill()
+        rules.endings.vanish(ship)
+        assertEquals(Doing.GONE, state.world.state)
+        assertEquals(0, state.things.count { it.model == 0x12 && it.flag == 0x4F })
+    }
+
+    private fun Range.beam(force: Int = 0xFFFF) = rules.damage.hurt(state.ship, force, other.slot)
+
+    /** Two beams in one pass, each enough: one end. With a capsule the second may be the capsule's. */
+    @Test fun hitTwiceInOnePass() {
+        with(Range()) {
+            beam()
+            assertEquals(Doing.GONE, state.world.state)
+            val left = state.world.stageLeft
+            beam()
+            assertEquals(Doing.GONE to left, state.world.state to state.world.stageLeft)
+        }
+        with(Range().withCapsule()) {
+            beam()
+            assertEquals(0x12 to Doing.LIFTING, state.ship.model to state.world.state)
+            beam()
+            assertEquals(Doing.GONE, state.world.state)
+        }
+    }
+
     /** The place is written one byte before thing 0, and that is then hit: the original's answer, and no end of the game. */
     @Test fun oreWithoutRoom() {
         val kept = Reference.calls("guns", "step5")
@@ -144,5 +252,11 @@ class CombatTest {
         assertContentEquals(longArrayOf(1, -2, 1L shl 40), state.things[0].places(0x2B))
         for ((n, bytes) in before.withIndex()) assertContentEquals(bytes, state.things[n + 1].bytes)
         assertTrue(state.things.none { it.model == Loose.CARGO && it.places(0x2C)[0] == 1L })
+    }
+
+    private companion object {
+        const val LAUNCH = 0x6D
+        const val ESCAPE = 0x78
+        const val NO_TARGET = 0x98AA
     }
 }

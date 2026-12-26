@@ -153,6 +153,8 @@ class Performer {
             "stage" -> ends(stages.pass { false })
             "order" -> { orders.take(int(0)); null }
             "may_start" -> ends(orders.mayStart())
+            "commands" -> { if (!orders.take(int(0))) state.loop.waitingKey = int(0); null }
+            "home" -> quiet(capsule.comesHome())
             "remains" -> {
                 var hidden = int(0)
                 !stages.remains { hidden-- > 0 }
@@ -216,7 +218,7 @@ class Performer {
     private fun IntArray.longs() = map { it.toLong() }
 
     companion object {
-        private val REAL = setOf("hurt", "hit", "acts", "moves", "lost", "remains", "shoot", "launch", "ecm", "bomb")
+        private val REAL = setOf("hurt", "hit", "acts", "moves", "lost", "remains", "shoot", "launch", "ecm", "bomb", "commands", "home")
         private val NOTED = setOf("stage", "order", "may_start", "walk", "jettison", "row")
         /** UNTIL STEP 5: a station that is told to surrender calls the police, when somebody sees it. */
         private const val PIRACY = 0x0AL

@@ -5,6 +5,7 @@ import dev.pelotasplus.frontier.rules.Doing
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.desk.Desk
 import dev.pelotasplus.frontier.rules.desk.Radio
+import dev.pelotasplus.frontier.rules.own.Capsule
 import dev.pelotasplus.frontier.rules.own.Jumps
 import dev.pelotasplus.frontier.rules.ships.Reach
 import dev.pelotasplus.frontier.rules.trade.Days
@@ -14,7 +15,7 @@ import dev.pelotasplus.frontier.rules.travel.Traffic
 /** Slot 0048: something happened, and the modules hear of it in their order. */
 class Events(
     private val state: State, private val reach: Reach, private val jumps: Jumps, private val market: Market, private val traffic: Traffic, private val days: Days,
-    private val desk: Desk, private val radio: Radio,
+    private val desk: Desk, private val radio: Radio, private val capsule: Capsule,
 ) {
     /** What the open page about ourselves shows has changed. */
     var changes: () -> Unit = {}
@@ -23,6 +24,7 @@ class Events(
     var isOver = false
 
     fun send(number: Int, about: SpaceObject) {
+        if (number == DOCKED) capsule.comesHome()
         when (number) {
             LOAD_CHANGED, TONNE_CAME, HIT -> reach.lookAgain()
             THROWN_OUT -> if (about === state.ship) reach.lookAgain()
@@ -46,9 +48,6 @@ class Events(
                 radio.close()
                 days.docked()
                 days.search()
-                // el2m03:3bdc: when this is not below 0 the desk asks its question about the manual.
-                state.world.stageLeft = state.time.sinceStart - state.law.trust
-                // UNTIL STEP 5: here who comes in a capsule gets a new small ship.
             }
             NEW_DAY -> if (days.newDay(desk::newNight)) isOver = true
             LIST_CHANGED -> desk.changes()

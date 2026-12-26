@@ -270,6 +270,23 @@ class PortTest {
         press(Key.F4)
     }
 
+    /** Whatever page is open, and on a pad too: the view comes, there is one end, and then the opening. */
+    @Test fun lostWithAPageOpen() {
+        val pages = mapOf("desk" to intArrayOf(Key.F4), "map" to intArrayOf(Key.F2), "status" to intArrayOf(Key.F3), "preferences" to intArrayOf(Key.ESCAPE, Key.ESCAPE), "pad on the ground" to intArrayOf())
+        for ((name, way) in pages) {
+            val player = Player(if (name == "pad on the ground") 0x101 else 1).press(*way)
+            player.crash()
+            assertEquals(Doing.GONE, player.doing, name)
+            assertTrue(player.state.cockpit.isOpen, name)
+            var passes = 0
+            while (player.last == Next.Stay) {
+                player.go()
+                assertEquals(Doing.GONE, player.doing, name)
+                assertTrue(++passes < 24 * 25 + 10, "$name: it never ends")
+            }
+        }
+    }
+
     @Test fun theManual() {
         val player = Player()
         assertNull(player.press(Key.F4).screen.wanted, "he asks at once")
