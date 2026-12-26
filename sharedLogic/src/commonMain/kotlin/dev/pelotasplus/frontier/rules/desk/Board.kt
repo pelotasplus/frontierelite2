@@ -3,10 +3,7 @@ package dev.pelotasplus.frontier.rules.desk
 import dev.pelotasplus.frontier.rules.trade.Boards
 import dev.pelotasplus.frontier.rules.trade.Trade
 
-/**
- * The bulletin board (el2m12:26c0), and who asks for a gift. UNTIL STEP 6: killings and the forces are listed; to choose one does
- * nothing.
- */
+/** The bulletin board (el2m12:26c0), and who asks for a gift. */
 internal class Board(private val counter: Counter, private val trade: Trade) {
     private val state = counter.state
     private val words = counter.words

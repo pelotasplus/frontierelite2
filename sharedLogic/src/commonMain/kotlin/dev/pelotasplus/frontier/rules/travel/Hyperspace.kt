@@ -70,14 +70,7 @@ class Hyperspace(
     fun system(list: ByteArray = ByteArray(0), axis: Int = 0): StarSystem {
         val star = StarNumber(goal.star)
         val origin = Origin(star, goal.seed, goal.mass, goal.population, goal.variant and 7, scenery.names.star(star.square.x, star.square.y, star.n))
-        val old = world.data.copyOfRange(COUNTS, COUNTS + COUNTS_SIZE)
-        return builder.build(origin, Leftovers(list = list, state = old, axis = axis)).also { system ->
-            system.state.copyInto(world.data, COUNTS)
-            system.dice?.let { (a, b) ->
-                made[0] = a
-                made[1] = b
-            }
-        }
+        return builder.build(origin, Leftovers(list = list, state = state.system.kept(), axis = axis)).also(state.system::keep)
     }
 
     /**
@@ -90,7 +83,7 @@ class Hyperspace(
         here.before = here.star
         here.star = goal.star
         val system = system(leftovers, axis)
-        here.stations = system.state[COUNTS_SIZE - 1].toInt() and 0xFF
+        here.stations = state.system.stations
         val free = (state.things.size - 1 downTo 1).filter { state.things[it].flag == 0 }
         for (body in orbits.objects(system, Moment(world.day, world.clock), free)) {
             val thing = state.things[body.slot]
@@ -99,13 +92,10 @@ class Hyperspace(
         }
         // Stones fly about where there are few bodies.
         val few = 0x0C - system.majorBodies
-        val part = made[0] ushr 16
+        val part = state.system.dice[0] ushr 16
         loose.mostStones = if (few > 0) ((8 * few * part ushr 16) * part ushr 16) else 0
         here.town = 0
     }
-
-    /** DS:2021: what the dice of the maker of systems ended with. */
-    private val made = state.data.longs(0x2021, 2)
 
     // ------------------------------------------------------------- the jump
 
@@ -242,9 +232,6 @@ class Hyperspace(
     }
 
     private companion object {
-        /** DS:202d: the counts of the system. */
-        const val COUNTS = 0x202D
-        const val COUNTS_SIZE = 34
         const val LEAVES = 1
         const val NEW_SYSTEM = 2
         const val COMES_ALONG = 0x13

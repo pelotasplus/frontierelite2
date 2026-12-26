@@ -29,6 +29,11 @@ class DeskWords(data: Fields) {
     var isLoadNew by data.flag(0x4B6B)
     /** DS:4b6d: the prices of the shop, in tenths. */
     var factor by data.u16(0x4B6D)
+    /** DS:4b6c: whose headquarters it is, 1 the Empire, 2 the Federation. */
+    var side by data.u8(0x4B6C)
+    /** DS:4b71 and 4b73: where somebody is to be killed, among the things of the maps, and the model of his ship. */
+    var targetPort by data.u8(0x4B71)
+    var targetShip by data.u16(0x4B73)
     /** DS:4be7: the first advertisement that was seen last. */
     var firstAdvert by data.s16(0x4BE7)
     /** DS:03fc: the desk is open, and DS:4622: a letter for the policeman was given. */

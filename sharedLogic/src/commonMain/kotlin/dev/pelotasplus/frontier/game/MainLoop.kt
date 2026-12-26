@@ -67,8 +67,6 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
     private val world = state.world
     private val time = state.time
 
-    /** DS:56f7: the list of all things. */
-    private var list by state.data.i32(0x56F7)
 
     /** The key that nobody took: the radio is asked after the thinking. */
     private var left = 0
@@ -90,7 +88,7 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
 
     /** main:0d89: every thing, from the last one down; a new one of a higher number waits. */
     fun move() {
-        list = LIST
+        state.listOfThings = LIST
         for (n in state.things.indices.reversed()) {
             val thing = state.things[n]
             if (thing.flag and MOVES == 0) continue

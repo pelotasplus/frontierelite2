@@ -1,6 +1,7 @@
 package dev.pelotasplus.frontier.rules
 
 import dev.pelotasplus.frontier.data.Fields
+import dev.pelotasplus.frontier.galaxy.StarSystem
 import kotlin.reflect.KProperty
 
 /** What our ship carries, in tonnes. */
@@ -58,6 +59,32 @@ class Here(data: Fields) {
     var town by data.u8(0x2131)
     /** DS:4615: how many stations are in space. */
     var stations by data.u16(0x4615)
+}
+
+/** What the maker of systems leaves behind: the counts of the system it made last. */
+class SystemWords(private val data: Fields) {
+    /** DS:2021: what its dice ended with. */
+    val dice = data.longs(0x2021, 2)
+    /** DS:204d: how many ports there are. */
+    var ports by data.u8(COUNTS + SIZE - 2)
+    /** DS:204e: how many of them are in space. */
+    val stations by data.u8(COUNTS + SIZE - 1)
+
+    /** DS:202d: some of the counts stay as they were, so the maker wants to know them. */
+    fun kept(): ByteArray = data.bytes.copyOfRange(COUNTS, COUNTS + SIZE)
+
+    fun keep(system: StarSystem) {
+        system.state.copyInto(data.bytes, COUNTS)
+        system.dice?.let { (a, b) ->
+            dice[0] = a
+            dice[1] = b
+        }
+    }
+
+    private companion object {
+        const val COUNTS = 0x202D
+        const val SIZE = 34
+    }
 }
 
 /** The star that is chosen for a jump. */

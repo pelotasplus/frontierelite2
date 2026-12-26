@@ -4,7 +4,10 @@ import dev.pelotasplus.frontier.galaxy.Galaxy
 import dev.pelotasplus.frontier.galaxy.StarNumber
 import dev.pelotasplus.frontier.rules.*
 
-/** What the forces of the two great powers offer (el2m07). They show from step 6 on; they are made now, for they take dice. */
+/** What the forces want: the [text] says what kind it is, [what] and [person] who or what it is about. */
+data class Offer(val text: Int, val star: Int, val date: Int, val pay: Int, val what: Int, val person: Int)
+
+/** What the forces of the two great powers offer (el2m07). */
 class Offers(private val state: State, private val galaxy: Galaxy) {
     private val tables = state.program["el2m07"]
     private val dice = state.dice
@@ -16,6 +19,21 @@ class Offers(private val state: State, private val galaxy: Galaxy) {
 
     /** DS:43a7: six numbers each, and one behind the last that is 0. */
     private val list = state.data.longs(0x43A7, 6 * MOST + 6)
+
+    /** The list as those who read it take it: it ends where the lower half of a text is 0. */
+    val all: List<Offer> get() = (0..MOST).takeWhile { list[6 * it] and 0xFFFF != 0 }
+        .map { Offer(list[6 * it] and 0xFFFF, list[6 * it + 1], list[6 * it + 2], list[6 * it + 3], list[6 * it + 4], list[6 * it + 5]) }
+    internal val isAny get() = list[0] != 0
+
+    /** el2m12:3d14: it is taken, and those behind it move up. */
+    fun remove(offer: Offer) {
+        val first = all.indexOf(offer)
+        if (first < 0) return
+        for (n in first..<MOST) {
+            for (k in 0..5) list[6 * n + k] = list[6 * (n + 1) + k]
+            if (list[6 * n + 6] and 0xFFFF == 0) return
+        }
+    }
 
     private fun put(text: Int, star: StarNumber, date: Int, pay: Int, what: Int, person: Int) {
         val at = 6 * ((0..<MOST).firstOrNull { list[6 * it] == 0 } ?: return)

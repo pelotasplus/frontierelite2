@@ -55,6 +55,7 @@ class State(val program: Program, val world: World) {
     val hold = Hold(data)
     val here = Here(data)
     val goal = Goal(data)
+    val system = SystemWords(data)
     val travel = Travel(data)
     val law = Law(data)
     val notes = Notes(data)
@@ -76,6 +77,9 @@ class State(val program: Program, val world: World) {
 
     /** DS:2057: the ship that is ours; while it is made anew that is not yet [ship]. */
     var ourShip by world.pointer(0x2057)
+
+    /** DS:56f7: which list of things is meant, ours or that of the maps. */
+    internal var listOfThings by data.i32(0x56F7)
 
     /** DS:516b: the station that noted an offence, and sends the police. */
     var policeStation by world.pointer(0x516B)

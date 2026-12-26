@@ -3,6 +3,8 @@ package dev.pelotasplus.frontier.game
 import dev.pelotasplus.frontier.draw.view.Ray
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.galaxy.Orbits
+import dev.pelotasplus.frontier.galaxy.SystemBuilder
+import dev.pelotasplus.frontier.galaxy.Systems
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.careers.*
 import dev.pelotasplus.frontier.rules.desk.*
@@ -68,13 +70,16 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     /** Which screen is open; the rules may open another. */
     internal val turner = PageTurner(state)
     private val counter = Counter(state)
+    internal val elsewhere = Elsewhere(state, with(scenery) { Systems(galaxy, SystemBuilder(state.program, numbers, names)) }, orbits)
+    private val killings = Killings(counter, elsewhere, missions, ports)
     private val policeman = PoliceDesk(counter, trade)
     val radio = Radio(counter, trade, orders)
     val status = StatusBook(state, cargo, machines, ranks, crew) { turner.to(it) }
     val desk = Desk(
         counter,
         Trading(counter, trade, ports, policeman).talks + YardTalk(counter, trade, yard).talks + Board(counter, trade).talks + Passages(counter, trade, roster).talks +
-            Hiring(counter, crew).talks + Searches(counter, trade, roster, ports).talks + policeman.talks + radio.talks +
+            Hiring(counter, crew).talks + Searches(counter, trade, roster, ports).talks + killings.talks +
+            Forces(counter, elsewhere, killings, missions, roster, offers).talks + policeman.talks + radio.talks +
             (Desk.LAUNCH to Talk { _, _, _ -> if (orders.mayStart()) counter.isOver = true }),
         says = {
             messages.put()
