@@ -22,10 +22,29 @@ internal abstract class Played(private val program: Program, private val scenery
     protected fun go(passes: Int = 1, vararg held: Int) = repeat(passes) { screen.pass(Input(held = held.toSet()), TICKS) }
     protected fun press(vararg keys: Int) = keys.forEach { screen.pass(Input(keys = listOf(it)), TICKS) }
 
+    protected fun until(what: String, isDone: () -> Boolean) {
+        repeat(MOST) { if (isDone()) return else go() }
+        error("$what never came")
+    }
+
     protected fun timed(vararg keys: Int): Long {
         val from = TimeSource.Monotonic.markNow()
         screen.pass(Input(keys = keys.toList()), TICKS)
         return from.elapsedNow().inWholeMicroseconds
+    }
+
+    /** On the map: the first star in reach where the pointer comes to, by a round of the four ways from this one on. */
+    protected fun findStar(way: Int = 0) {
+        press(Key.F2)
+        val here = state.here.star
+        fun isFound() = state.panel.jumpChosen != 0 && state.goal.star != here && state.goal.needs in 1..0x7FFF
+        var tries = 0
+        while (!isFound()) {
+            check(tries < 48) { "no star in reach" }
+            // A round of the four ways, from the wanted one on.
+            go(8, WAYS[(tries++ / 12 + way) % 4])
+            go(2)
+        }
     }
 
     protected fun report(name: String, took: LongArray) {
@@ -37,21 +56,20 @@ internal abstract class Played(private val program: Program, private val scenery
 
     protected companion object {
         const val TICKS = 2
+        const val MOST = 9000
         const val ROSS = 0x001
         const val MARS = 0x101
         const val LAVE = 0x201
         const val LAUNCH = '1'.code
         const val ENGINE = 0xF7
+        const val JUMP = 0xF8
+        /** The arrows: left, up, right, down. */
+        val WAYS = intArrayOf(0xCB, 0xC8, 0xCD, 0xD0)
     }
 }
 
 /** Flights, maps and arrivals. */
 internal class Flights(program: Program, scenery: Scenery) : Played(program, scenery) {
-
-    private fun until(what: String, isDone: () -> Boolean) {
-        repeat(MOST) { if (isDone()) return else go() }
-        error("$what never came")
-    }
 
     fun measure() {
         repeat(2) { isTold ->
@@ -98,16 +116,7 @@ internal class Flights(program: Program, scenery: Scenery) : Played(program, sce
             go(200)
             away()
         } else until("the flight") { state.world.state == Doing.BY_HAND }
-        press(Key.F2)
-        val here = state.here.star
-        fun isFound() = state.panel.jumpChosen != 0 && state.goal.star != here && state.goal.needs in 1..0x7FFF
-        var tries = 0
-        while (!isFound()) {
-            check(tries < 48) { "no star in reach" }
-            // A round of the four ways, from the wanted one on.
-            go(8, WAYS[(tries++ / 12 + way) % 4])
-            go(2)
-        }
+        findStar(way)
         press(Key.F1)
         // With the key the other system is made; the cloud comes after it.
         var most = timed(JUMP)
@@ -121,16 +130,12 @@ internal class Flights(program: Program, scenery: Scenery) : Played(program, sce
     }
 
     private companion object {
-        const val MOST = 9000
         const val SYSTEM = 0xF6
-        const val JUMP = 0xF8
         const val WHEELS = 0xF9
         const val GALAXY = 0xFA
         const val ONCE = 0xC1
         const val TWICE = 0xC2
         const val FASTER = 0x1C
         const val NOSE_UP = 0x2C
-        /** The arrows: left, up, right, down. */
-        val WAYS = intArrayOf(0xCB, 0xC8, 0xCD, 0xD0)
     }
 }

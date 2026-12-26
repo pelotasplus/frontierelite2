@@ -6,8 +6,8 @@ Kotlin from a complete description of the DOS version, and checked against what 
 **In the making.** You can start from each of the three places, leave the port, fly by hand or by autopilot, land and dock,
 look at all the maps and jump to other stars; crash, and you see the stone the makers drew. You can trade, buy fittings,
 repairs and other ships, read the bulletin board, talk by radio, pay the police, and save: games go to the DOS version and
-back. Pirates attack, you shoot back with guns and missiles, and the police come after who breaks the law. There is no
-contract, no crew and no sound yet. Behind the game is a library with its 225 pictures, its texts in its
+back. Pirates attack, you shoot back with guns and missiles, and the police come after who breaks the law. You can carry
+passengers and parcels, hire a crew, work for the forces of both great powers and dig with machines. There is no sound yet. Behind the game is a library with its 225 pictures, its texts in its
 own font, every star system of its galaxy with all bodies, and your saved games.
 
 ## Getting the game data
@@ -76,6 +76,7 @@ What the buttons of the panel do can be clicked as well.
 | | a click on a missile in the weapons, then `M` | launches it at the target; the weapons are the other face of `F5` |
 | | `E` | E.C.M.: stops homing missiles and mines, the naval one smart missiles too |
 | | `B` | the energy bomb, once: hits every ship within some 1,000 km |
+| | `D` | takes a photograph, when a camera is fitted; on the ground: sets a mining machine down, empties the one beside you, takes the empty one in |
 | | `X` | the escape capsule: you leave the ship, with nothing but your money |
 | | arrows, `-` and `+` | from outside: around the ship, nearer and farther |
 | Maps | arrows, `-` and `+` | move or turn them, nearer and farther |
@@ -108,6 +109,25 @@ clearance, rubbish thrown out and illegal goods. Each is a fine, some bring the 
 paying does not call them off: jump or leave them behind. Pay at the desk or by radio before you ask to launch or stay over midnight, or it is
 prison. Where nobody sees it nothing is noted.
 
+**A living.** The bulletin board (`F4`, `3`) is where one starts. Click an advertisement and you see who wrote it; the rows are what you can say,
+the first one agrees, and *Hang up* ends it. All that you agreed to is on the pages of `F3`: who flies with you, the crew, contracts, machines.
+
+- *Parcels and passengers.* A passenger needs a cabin, a group as many as there are of them: fit them at the shipyard first. Go to the star
+  they named, land in any port there, and in a moment each says thank you and pays. High pay means that somebody may follow you. Who asks
+  for more or for money before the flight needs a good name.
+- *Being late* costs your good name, once when the day has passed and again when the passenger leaves; with a bad name fewer people talk to
+  you. Each one who arrives makes it better.
+- *The crew.* A larger ship does not start without one. Some ask for work on the board; wages are due once a week, and what you can not pay you owe.
+  On their page a click lets one go, in a port.
+- *Somebody is to die.* You are told the port, the ship, its registration and the day. Be there when it starts, `F10` shows the names, and come back
+  to where you agreed. He who is shot too early brings nothing.
+- *The forces* of the Federation and of the Empire have headquarters on the board of their systems. They begin with parcels; with the points for
+  those come killings, then bases to photograph (they lend the camera; `D` close by, and the closer the better), and at last bases to
+  bomb (they hang the bomb under your ship: the target, `F5`, a click on it, `M`). Go back to where you agreed: there are the money, the points, now
+  and then a rank or a medal, all seen on the page about you. Who helps one side is not liked by the other.
+- *Mining.* An MB4 from the shipyard weighs 30 tonnes. Land away from ports, `D` sets it down, and it says what is in the ground. It digs a tonne a week
+  and holds ten. Come back, land beside it (a click on its row makes it the target), `D` empties it into the hold, and once more takes it in.
+
 ### Saved games
 
 They are files of the original's own format, `NAME._01` and so on, 3 to 21 KB in our tests.
@@ -122,7 +142,7 @@ opening. **To the DOS game:** the other way; its names have at most eight letter
 A save that is damaged or was changed so that the original would crash is refused, and the game that runs goes on. When
 something cannot be kept, a full disk for example, the page says so, and the save can be loaded until the program ends.
 
-A game can be saved in the middle of a fight.
+A game can be saved in the middle of a fight, and while those who arrived are still being paid for.
 
 ### What stands in for later steps
 
@@ -176,6 +196,7 @@ the original hangs or crashes there:
 - the map of the orbits has an ordinary least distance about a place where nothing ever was, where the original takes the size
   of a model that does not exist (`OrbitMap.kt`);
 - a ship too heavy for the sum of its fuel can not jump, where the original divides by nought (`Reach.kt`);
+- a victim that is to fly a ship that is none does not come (`Missions.kt`);
 - a part without a name is left out of the page about the ship, as is a contract about a ship that is none, where the original prints
   what lies in its memory (`StatusPages.kt`); of a repair without a name only the price is seen (`DeskPages.kt`);
 - a row of the desk that is not there is not chosen (`Desk.kt`);
