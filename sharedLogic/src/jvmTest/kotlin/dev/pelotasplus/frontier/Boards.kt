@@ -7,7 +7,7 @@ import dev.pelotasplus.frontier.audio.Switchboard
 import dev.pelotasplus.frontier.audio.Writes
 
 /** The switches as bytes from DS:4636 on, and dice that give what was thrown before, or always 0. */
-class Board(game: ByteArray? = null, private val dice: Iterator<IntArray>? = null) : Switchboard {
+open class Board(game: ByteArray? = null, private val dice: Iterator<IntArray>? = null) : Switchboard {
     val switches = HashMap<Int, Int>().apply {
         for (at in listOf(0x4636, 0x463A, 0x463B, 0x5709) + (0x4640..0x4648)) this[at] = 1
         this[0x463F] = 0

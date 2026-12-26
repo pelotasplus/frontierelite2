@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.files
 
+import dev.pelotasplus.frontier.audio.Tune
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.draw.model.ModelTable
@@ -91,6 +92,7 @@ private class Questions(private val state: State) {
         if (state.law.isPoliceCalled || state.law.policeOut != 0) {
             must(state.policeStation?.let { it.flag != 0 && it.traits and Trait.STATION != 0 } == true) { "DS:516b: no station sends the police" }
         }
+        must(state.files.tune <= Tune.LAST) { "DS:53a3: tune ${state.files.tune}" }
         must(world.look <= Look.OUTSIDE) { "DS:2077: a view ${world.look}" }
     }
 

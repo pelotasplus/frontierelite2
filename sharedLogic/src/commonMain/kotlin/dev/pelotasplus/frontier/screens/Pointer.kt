@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.screens
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.Cockpit
 import dev.pelotasplus.frontier.rules.State
@@ -80,7 +81,10 @@ class Pointer(private val state: State) {
             (abs(s16(it.screenX - devices.clickX)) + abs(s16(it.screenY - devices.clickY)) and 0xFFFF) <= NEAR && it.u8(NUMBER) != state.world.target
         }
         state.world.target = found?.u8(NUMBER) ?: 0
-        if (found != null) cockpit.isTargetNew = true
+        if (found != null) {
+            cockpit.isTargetNew = true
+            state.sounds.effect(Effect.TARGET)
+        }
     }
 
     private companion object {

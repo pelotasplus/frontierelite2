@@ -96,8 +96,8 @@ class FilingTest {
         case.bytes("stack").copyInto(state.stack)
         case.bytes("rest").copyInto(state.rest)
         val disk = RecordedDisk(case.json.getValue("disk").obj, files, state.world.data.drop(0x8921).takeWhile { it.toInt() != 0 }.map { it.toInt().toChar() }.joinToString(""), state.world.data[0x892A].toInt().toChar())
-        val heard = ArrayList<List<Int?>>()
-        val rules = Rules(state, Recorded.scenery, disk) { slot, what -> heard += listOf(slot, what) }
+        val heard = Heard()
+        val rules = Rules(state, Recorded.scenery, disk, heard)
         val filing = rules.filing
         filing.load(case.bytes("table"), case.int("count"), case.int("error"))
         val shown = ArrayList<List<Int?>>()
@@ -137,7 +137,8 @@ class FilingTest {
             if (!stack.contentEquals(state.stack) || !rest.contentEquals(state.rest)) return "the line about the star, or what is behind the things"
         }
         fun pairs(key: String) = case.list(key).map { row -> row.list.map { if (it is JsonNull) null else it.bits } }
-        if (heard != pairs("heard")) return "heard $heard, not ${pairs("heard")}"
+        val calls = heard.calls.map { listOf(it.slot, it.given.firstOrNull()?.and(0xFFFF)) }
+        if (calls != pairs("heard")) return "heard $calls, not ${pairs("heard")}"
         if (shown != pairs("shown")) return "said $shown, not ${pairs("shown")}"
         val rows = filing.rows.map { listOf(it.sort.ordinal * 2, it.name, if (it.sort == Sort.FILE) it.size else 0) }
         val listed = case.list("rows").map { row -> row.list.let { listOf(it[0].bits, unpack(it[1].text).decodeToString(), it[2].bits) } }

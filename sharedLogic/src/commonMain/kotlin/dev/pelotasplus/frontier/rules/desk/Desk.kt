@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.desk
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.Doing
 import dev.pelotasplus.frontier.rules.Question
@@ -114,6 +115,7 @@ class Desk(private val counter: Counter, private val talks: Map<Int, Talk>, priv
     /** el2m12:1427: a row is chosen. [held] grows while the button stays down. */
     fun choose(n: Int, word: Int = FIRST_WORD, held: Int = 0) {
         state.normalSpeed()
+        state.sounds.effect(Effect.BUTTON)
         words.held = held
         // ORIGINAL BUG: a row that shows the market of another place, by radio, leads the original anywhere in its memory.
         val row = if (n in 0..<rows.count) rows[n] else return

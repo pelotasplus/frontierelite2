@@ -1,5 +1,8 @@
 package dev.pelotasplus.frontier.rules
 
+import dev.pelotasplus.frontier.audio.Effect
+import dev.pelotasplus.frontier.audio.Silent
+import dev.pelotasplus.frontier.audio.Slots
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.draw.Colours
@@ -74,6 +77,9 @@ class State(val program: Program, val world: World) {
     val files = FileWords(data)
     val names by lazy { Names(program) }
     val texts by lazy { Texts(program, names) }
+
+    /** The driver of the sound card. */
+    var sounds: Slots = Silent
 
     /** DS:2057: the ship that is ours; while it is made anew that is not yet [ship]. */
     var ourShip by world.pointer(0x2057)
@@ -233,6 +239,7 @@ class State(val program: Program, val world: World) {
         kind: Int = if (sender == null) Said.NOBODY else Said.SOMEBODY,
     ) {
         if (isSlowing && world.state != Doing.JUMPING) normalSpeed()
+        if (kind >= 0 && world.state != Doing.GONE) sounds.effect(Effect.MESSAGE)
         said.addLast(Said(text, false, values, sender, world.state != Doing.GONE, kind))
     }
 

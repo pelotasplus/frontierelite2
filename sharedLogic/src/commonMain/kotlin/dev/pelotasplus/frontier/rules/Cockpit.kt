@@ -99,7 +99,15 @@ class Preferences(data: Fields) {
     var isTurningFlat by data.flag(0x4632)
     var hasEffects by data.flag(0x4636)
     var hasEngineSound by data.flag(0x4637)
+    var hasBerthSound by data.flag(0x4638)
     var hasWind by data.flag(0x4639)
+    var hasBeeps by data.flag(0x463A)
+    var hasMusic by data.flag(0x463B)
+    /** After a jump, while docking, and in a fight. */
+    var hasMusicAfterJumps by data.flag(0x463C)
+    var hasMusicForDocking by data.flag(0x463D)
+    var hasMusicInFights by data.flag(0x463E)
+    var isMusicEndless by data.flag(0x463F)
     /** DS:4633 and 4634: squares about what is aimed at, and about ships too. */
     var hasSquares by data.flag(0x4633)
     var hasSquaresOnShips by data.flag(0x4634)

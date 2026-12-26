@@ -1,5 +1,7 @@
 package dev.pelotasplus.frontier.game
 
+import dev.pelotasplus.frontier.audio.Silent
+import dev.pelotasplus.frontier.audio.Sound
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.numbers.stepOf
@@ -13,11 +15,13 @@ import dev.pelotasplus.frontier.screens.Input
 class Game internal constructor(internal val rules: Rules, private val screens: Screens) {
     /** A new game from the [start] 1, 2 or 3, or with 5 and 6 from a file. What is [lasting] is as the last game left it. */
     constructor(
-        program: Program, scenery: Scenery, start: Int, lasting: Lasting = Lasting(SaveFolder()), screens: (Rules) -> Screens = ::ViewAlone,
-    ) : this(Rules(State.of(program), scenery, lasting.disk), screens) {
+        program: Program, scenery: Scenery, start: Int, lasting: Lasting = Lasting(SaveFolder()), sound: Sound = Silent,
+        screens: (Rules) -> Screens = ::ViewAlone,
+    ) : this(State.of(program).let { Rules(it, scenery, lasting.disk, sound.plays(GameBoard(it))) }, screens) {
         NewGame(rules).run {
             first()
             lasting.into(state)
+            rules.state.sounds.endTune()
             if (start != LISTED && start != LAST) start(start) else if (load(listed = start == LISTED) == After.LOADED) rules.goOn()
         }
     }

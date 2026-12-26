@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.ships
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.draw.view.plus
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.numbers.s16
@@ -40,6 +41,7 @@ class Missiles(
         one.goal = at
         one.put16(AIM_AHEAD, 8)
         if (!isMine) flees(state.things[at], one)
+        state.sounds.near(Effect.LEAVES, ship.u8(Damage.FAR))
         one.goalInTheEnd = ship.number
         one.thoughts = 0
         beside(ship, one, pylon)
@@ -48,7 +50,10 @@ class Missiles(
 
     /** Its target: we are told, and another ship turns to shake it off. */
     private fun flees(target: SpaceObject, missile: SpaceObject) {
-        if (state.isOurs(target.slot)) return state.say(INCOMING)
+        if (state.isOurs(target.slot)) {
+            state.say(INCOMING)
+            return state.sounds.effect(Effect.WARNING)
+        }
         if (target.mover != ANOTHERS || target.order >= Order.SHAKE_OFF) return
         target.order = Order.SHAKE_OFF
         target.goal = missile.number
@@ -113,11 +118,16 @@ class Missiles(
     private fun hits(thing: SpaceObject, other: SpaceObject) {
         if (other.number == thing.goalInTheEnd && s16(thing.thoughts) <= SPARES) return
         if (thing.model == NUCLEAR && isForAContract(thing, other)) return
-        if (contact.hurts.hurt(other, force.u16(FORCE + thing.model - DUMMY), thing.goalInTheEnd)) blowUp(thing) else endings.vanish(thing)
+        if (contact.hurts.hurt(other, force.u16(FORCE + thing.model - DUMMY), thing.goalInTheEnd)) blowUp(thing) else isSpent(thing)
     }
 
     /** el2m11:1244. */
-    private fun blowUp(thing: SpaceObject) = damage.explosion(thing).also { endings.vanish(thing) }
+    private fun blowUp(thing: SpaceObject) = damage.explosion(thing).also { isSpent(thing) }
+
+    private fun isSpent(thing: SpaceObject) {
+        state.sounds.near(Effect.GREAT_BURST, thing.u8(Damage.FAR))
+        endings.vanish(thing)
+    }
 
     /**
      * el2m11:12a7: the base that a contract wants bombed, by a hit on it or on what it stands on. ORIGINAL BUG, 1340: it should hurt us when
@@ -150,6 +160,7 @@ class Missiles(
         if (isStrong) state.loop.isAllDisturbed = true
         ship.shinesFor = 2
         ship.shows = ship.shows and SHOWS_BOMB.inv() or SHOWS_ECM
+        state.sounds.near(if (isStrong) Effect.NAVAL_ECM else Effect.ECM, ship.u8(Damage.FAR))
     }
 
     /** main:1468, slot 0020: once, and for every ship that is near enough. */
@@ -159,6 +170,7 @@ class Missiles(
         if (ship.owner == Damage.PLAYERS) state.hold.room += BOMB_WEIGHT else ship.room += BOMB_WEIGHT
         ship.shinesFor = 7
         ship.shows = ship.shows and SHOWS_ECM.inv() or SHOWS_BOMB
+        state.sounds.near(Effect.BOMB, ship.u8(Damage.FAR))
         for (other in state.things.reversed()) {
             if (other.flag == 0 || other.flag and State.PASSING != 0 || other.model > Damage.LAST_SHIP || other === ship) continue
             if (laws.distance(other, ship).second <= BOMB_REACH) contact.hurts.hurt(other, BOMB_FORCE, ship.number)

@@ -42,6 +42,9 @@ class World(val data: ByteArray, val things: Array<SpaceObject>, val colours: Co
 
     val fields = Fields(data)
 
+    /** A thing in the view makes a sound: which effect, and how loud. */
+    var heard: (effect: Int, loudness: Int) -> Unit = { _, _ -> }
+
     /** DS:1fd9. */
     val dice = Dice(data, 0x1FD9)
     /** DS:2075: what goes on, in steps of 4: flying, landed, docked, a jump, or one of the scenes on the way into a station. */

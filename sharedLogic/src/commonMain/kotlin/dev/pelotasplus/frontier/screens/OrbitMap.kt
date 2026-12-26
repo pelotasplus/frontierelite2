@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.screens
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.model.ModelTable
 import dev.pelotasplus.frontier.draw.view.Sign
@@ -184,6 +185,7 @@ class OrbitMap(private val side: MapSide, private val orbits: Orbits) : Page {
             if (map.isTargeting) {
                 cockpit.isTargetNew = true
                 state.world.target = thing.number
+                state.sounds.effect(Effect.TARGET)
                 if (state.world.state == Doing.AUTOPILOT) {
                     state.ship.order = Order.START
                     state.ship.goalInTheEnd = thing.number

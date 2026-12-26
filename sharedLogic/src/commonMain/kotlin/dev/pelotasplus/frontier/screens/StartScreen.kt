@@ -1,5 +1,8 @@
 package dev.pelotasplus.frontier.screens
 
+import dev.pelotasplus.frontier.audio.Silent
+import dev.pelotasplus.frontier.audio.Slots
+import dev.pelotasplus.frontier.audio.Tune
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.draw.Colours
 import dev.pelotasplus.frontier.draw.Framebuffer
@@ -13,11 +16,13 @@ import dev.pelotasplus.frontier.numbers.Dice
 import dev.pelotasplus.frontier.numbers.stepOf
 import dev.pelotasplus.frontier.rules.Cockpit
 
-/** The opening with the choice of a start, main:00a3, from its beginning. */
-class StartScreen(program: Program, scenery: Scenery, private val opening: Opening) {
+/** The opening with the choice of a start, main:00a3, from its beginning. With [isEndless] music a tune plays already, and goes on. */
+class StartScreen(
+    program: Program, scenery: Scenery, private val opening: Opening, private val sounds: Slots = Silent, isEndless: Boolean = false, dice: Dice = Dice(),
+) {
     private val fixed = Palettes(program).fixed
     private val areas = program["loader_data"].let { data -> List(BOXES) { i -> IntArray(5) { data.u16(AREAS + 10 * i + 2 * it) } } }
-    private val world = World(Array(SLOTS) { SpaceObject(ByteArray(SpaceObject.SIZE), it, 0) }, Colours(), Dice()).apply {
+    private val world = World(Array(SLOTS) { SpaceObject(ByteArray(SpaceObject.SIZE), it, 0) }, Colours(), dice).apply {
         clock = Opening.BEGINS
         listTop = LIST_TOP
     }
@@ -27,6 +32,8 @@ class StartScreen(program: Program, scenery: Scenery, private val opening: Openi
     /** What was chosen while the space bar is down. */
     private var waiting: Next.Start? = null
 
+    init { if (!isEndless) sounds.tune(Tune.OPENING) }
+
     val clock: Int get() = world.clock
     var shown = Shown(on.pixels, world.colours.palette(fixed))
         private set
@@ -35,8 +42,12 @@ class StartScreen(program: Program, scenery: Scenery, private val opening: Openi
         waiting?.let { return if (Cockpit.SPACE in input.held) Next.Stay else it }
         world.colours.free()
         world.clock += stepOf(minOf(ticks, TICKS), PACE)
+        // After the last scene all begins again.
+        if (opening.at(world.clock) == null) sounds.tune(Tune.OPENING)
         opening.scene(world, canvas, on)
         val chosen = (input.keys + input.clicks.map(::keyAt)).firstOrNull()?.let(::key)
+        // Each picture that shows the choice ends it.
+        if (world.titled && world.clock >= Opening.CHOICE) sounds.endTune()
         opening.words(world, on)
         shown = Shown(on.pixels, world.colours.palette(fixed))
         if (chosen == null) return Next.Stay

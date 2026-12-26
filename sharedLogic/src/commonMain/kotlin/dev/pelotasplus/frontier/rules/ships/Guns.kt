@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.ships
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.draw.view.Ray
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.numbers.s16
@@ -72,6 +73,7 @@ class Guns(private val state: State, private val ray: Ray, private val contact: 
         val step = state.world.step
         val power = main.u16(POWER + 2 * which)
         val total: Int
+        state.sounds.near(if (which < FIRST_BURNING) Effect.SHOT else Effect.BEAM, ship.u8(FAR))
         if (which < FIRST_BURNING) {
             val reload = if (which == FIRST_BURNING - 1) LONG_RELOAD else RELOAD
             ship.heat += power shl 3
@@ -108,6 +110,7 @@ class Guns(private val state: State, private val ray: Ray, private val contact: 
     private companion object {
         const val GUNS = 0xA8
         const val OUTSIDE = 4
+        const val FAR = 0x5F
         const val PLACE = 0x2C
         const val FIRES = 2
         const val FIRES_AHEAD = 4

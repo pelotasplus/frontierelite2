@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.own
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.ships.Berths
@@ -48,8 +49,11 @@ class Orders(
             CLOUD -> cockpit.isCloudRead = !cockpit.isCloudRead
             else -> return cockpit.isOpen && takeInView(key)
         }
+        if (key != MIDDLE) button()
         return true
     }
+
+    private fun button() = state.sounds.effect(Effect.BUTTON)
 
     /** el2m03:315e: what hangs on the chosen pylon; then none is chosen. Without a target the choice stays. */
     private fun launch() {
@@ -62,25 +66,32 @@ class Orders(
 
     private fun takeInView(key: Int): Boolean {
         when (key) {
-            NAMES -> cockpit.areNamesShown = !cockpit.areNamesShown
-            WHEELS -> if (state.ship.order != Order.DOCKED) {
-                cockpit.areWheelsUp = !cockpit.areWheelsUp
-                state.notes.isWarnedOfWheels = false
+            NAMES -> {
+                cockpit.areNamesShown = !cockpit.areNamesShown
+                button()
+            }
+            WHEELS -> {
+                if (state.ship.order != Order.DOCKED) {
+                    cockpit.areWheelsUp = !cockpit.areWheelsUp
+                    state.notes.isWarnedOfWheels = false
+                    state.sounds.effect(Effect.WHEELS)
+                }
+                button()
             }
             JUMP -> jumps.start(isForced = cockpit.isHeld(Cockpit.ALT))
-            ENGINE -> engine(state.ship)
+            ENGINE -> if (engine(state.ship)) button()
             else -> return false
         }
         return true
     }
 
-    /** Engines on and off, the start from a berth or the ground, and the autopilot. */
-    private fun engine(ship: SpaceObject) {
+    /** Engines on and off, the start from a berth or the ground, and the autopilot. No: the key does nothing now. */
+    private fun engine(ship: SpaceObject): Boolean {
         when (val now = world.state) {
-            in Doing.IN_DOCK..<Doing.AT_REST -> Unit
+            in Doing.IN_DOCK..<Doing.AT_REST -> return false
             in Doing.AT_REST..0xFF -> {
                 if (now == Doing.IN_BERTH) {
-                    if (isCrewMissing) return state.say(NO_CREW)
+                    if (isCrewMissing) return false.also { state.say(NO_CREW) }
                     if (cockpit.mayGo == 0) {
                         state.offences(WITHOUT_LEAVE, port)
                         if (state.law.fine.toUInt() > A_LARGE_FINE) state.offences(FLED, port)
@@ -97,14 +108,15 @@ class Orders(
             Doing.AUTOPILOT -> byHandAgain()
             else -> {
                 cockpit.isEngineOff = !cockpit.isEngineOff
-                if (cockpit.isEngineOff) return
+                if (cockpit.isEngineOff) return true
                 ship.goalInTheEnd = world.target
-                if (world.target == 0 || ship.fitted ushr AUTOPILOT and 1 == 0) return byHandAgain()
+                if (world.target == 0 || ship.fitted ushr AUTOPILOT and 1 == 0) return true.also { byHandAgain() }
                 if (now == Doing.BESIDE) ourShip.leaves(ship)
                 world.state = Doing.AUTOPILOT
                 ship.order = Order.START
             }
         }
+        return true
     }
 
     private fun byHandAgain() {

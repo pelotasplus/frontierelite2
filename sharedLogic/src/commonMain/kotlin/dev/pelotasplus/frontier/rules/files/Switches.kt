@@ -1,18 +1,19 @@
 package dev.pelotasplus.frontier.rules.files
 
+import dev.pelotasplus.frontier.audio.Tune
 import dev.pelotasplus.frontier.rules.State
 
-/** What the original asks of its sounds: a slot of the driver, and which sound. UNTIL STEP 7: nothing sounds. */
-typealias Sounds = (slot: Int, what: Int?) -> Unit
-
 /** The page of the preferences: 31 switches of a byte each from DS:4629 on (el2m10:107d). */
-class Switches(private val state: State, private val sounds: Sounds) {
+class Switches(private val state: State) {
     private val data = state.world.data
     private val code = state.program["el2m10"]
     /** DS:53a3: the tune that plays, below 0 none. */
     private val tune get() = state.files.tune
 
     fun isOn(n: Int) = data[FIRST + n] != 0.toByte()
+
+    /** Whether the page lets a tune play; no for a number that is none. The last one has no switch there. */
+    fun isAllowed(tune: Int) = tune in 0..Tune.LAST && isOn(TUNES + tune)
 
     /** As they are before anybody changes them. */
     fun first() {
@@ -42,12 +43,12 @@ class Switches(private val state: State, private val sounds: Sounds) {
                 state.files.turnEnding()
             }
             EFFECTS_KEY -> if (!turn(EFFECTS)) {
-                sounds(STOP_SOUNDS, null)
+                state.sounds.endEffects()
                 state.loop.isWindy = false
             }
             WIND_KEY -> if (!turn(WIND)) state.loop.isWindy = false
-            MUSIC_KEY -> if (!turn(MUSIC) && !isOn(ALWAYS)) sounds(STOP_ALL, null)
-            ALWAYS_KEY -> if (turn(ALWAYS)) sounds(PLAY, ANY_TUNE) else sounds(STOP_ALL, null)
+            MUSIC_KEY -> if (!turn(MUSIC) && !isOn(ALWAYS)) state.sounds.endTune()
+            ALWAYS_KEY -> if (turn(ALWAYS)) state.sounds.tune(Tune.ANY) else state.sounds.endTune()
             in FIRST_TUNE_KEY..<FIRST_TUNE_KEY + MANY_TUNES -> turnTune(key - FIRST_TUNE_KEY)
             else -> return false
         }
@@ -57,8 +58,10 @@ class Switches(private val state: State, private val sounds: Sounds) {
 
     private fun turnTune(n: Int) {
         val isOn = turn(TUNES + n)
-        if (!isOn && tune == n) sounds(STOP_TUNE, null)
-        if (isOn(ALWAYS) && if (isOn) tune < 0 else tune == n) sounds(PLAY, ANY_TUNE)
+        // Which one plays is asked before it is cut.
+        val isMeant = if (isOn) tune < 0 else tune == n
+        if (isMeant && !isOn) state.sounds.cutTune()
+        if (isMeant && isOn(ALWAYS)) state.sounds.tune(Tune.ANY)
     }
 
     /** What may be dropped goes at once. */
@@ -68,13 +71,6 @@ class Switches(private val state: State, private val sounds: Sounds) {
     }
 
     internal companion object {
-        const val CLICK = 0x340
-        const val STOP_ALL = 0x330
-        const val PLAY = 0x338
-        const val STOP_SOUNDS = 0x350
-        const val STOP_TUNE = 0x354
-        const val ANY_TUNE = 0xFFFF
-
         const val FIRST = 0x4629
         /** With the two that belong to none. */
         private const val ALL = 33

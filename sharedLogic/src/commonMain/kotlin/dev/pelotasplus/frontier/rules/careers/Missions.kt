@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.careers
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.draw.view.plus
 import dev.pelotasplus.frontier.galaxy.Orbits
 import dev.pelotasplus.frontier.galaxy.SpaceObject
@@ -113,6 +114,7 @@ class Missions(private val state: State, private val traffic: Traffic, private v
             contract.put8(DONE, 0xFF)
             contract.put8(HOW_NEAR, minOf(far, contract.u8(HOW_NEAR)))
         }
+        state.sounds.effect(Effect.CAMERA)
         state.say(PICTURE_TAKEN)
     }
 

@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.game
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.paint.DrawList
@@ -73,6 +74,7 @@ internal class Pages(private val rules: Rules) : Screens {
     // ---------------------------------------------------------------- keys
 
     override fun opens(key: Int): Boolean {
+        if (key in PAGES) state.sounds.effect(Effect.BUTTON)
         when (key) {
             Key.F1 -> view()
             Key.F2 -> {
@@ -191,6 +193,7 @@ internal class Pages(private val rules: Rules) : Screens {
     val colours: ByteArray? get() = page?.colours
 
     private companion object {
+        val PAGES = setOf(Key.F1, Key.F2, Key.F3, Key.F4, Key.ESCAPE)
         const val POINTER = 0
         const val PAUSE = 0x5D
         const val FIRST_PACE = 0x5F

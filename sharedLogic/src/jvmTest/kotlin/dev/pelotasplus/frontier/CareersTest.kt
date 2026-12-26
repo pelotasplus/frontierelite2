@@ -1,6 +1,7 @@
 package dev.pelotasplus.frontier
 
 import dev.pelotasplus.frontier.game.Pages
+import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.desk.Desk
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +16,7 @@ class CareersTest {
         for (name in names) for (course in Reference.courses(name, step)) {
             many++
             try {
-                played += Flown(course, pressed = { if (course.name in SECOND_WORD && desk.page != Desk.SERVICES && it in FIGURES) it - '1'.code + 0x90 else it }, screens = ::Pages).fly()
+                played += Flown(course, pressed = { key(course.name, this, it) }, screens = ::Pages).fly()
             } catch (e: AssertionError) {
                 wrong += e.message.orEmpty()
             } catch (e: Exception) {
@@ -42,9 +43,11 @@ class CareersTest {
 
     @Test fun everyOwnSave() = all((1..5).map { "ownsave$it" }, 5, 100)
 
-    private companion object {
+    companion object {
         /** Where the original takes the second word of a row for the keys 1 to 4, because a body moved last. In the app that is always the first. */
-        val SECOND_WORD = setOf("career19, 15")
-        val FIGURES = '1'.code..'4'.code
+        private val SECOND_WORD = setOf("career19, 15")
+        private val FIGURES = '1'.code..'4'.code
+
+        fun key(scene: String, state: State, key: Int) = if (scene in SECOND_WORD && state.desk.page != Desk.SERVICES && key in FIGURES) key - '1'.code + 0x90 else key
     }
 }

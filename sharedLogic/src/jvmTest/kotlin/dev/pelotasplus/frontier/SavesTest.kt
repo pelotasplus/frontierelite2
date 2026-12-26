@@ -4,6 +4,7 @@ import dev.pelotasplus.frontier.data.Fields
 import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.game.Game
+import dev.pelotasplus.frontier.game.GameBoard
 import dev.pelotasplus.frontier.game.NewGame
 import dev.pelotasplus.frontier.game.Pages
 import dev.pelotasplus.frontier.game.Rules
@@ -63,6 +64,29 @@ class SavesTest {
                 val wrong = bytes.indices.filter { part[it] != bytes[it] && !(name == "globals_" && it in skip) }
                 assertEquals(emptyList(), wrong, "${case.name}, $name")
             }
+        }
+    }
+
+    /** A number that is no tune would lead the driver anywhere; one below 0 is none at all. */
+    @Test fun aTuneInASave() {
+        val heard = Heard()
+        for (tune in listOf(-0x8000, -2, -1, 0, 8, 9, 0x7FFF)) {
+            val save = state().apply { take(read("0OWN4._01")); files.tune = tune }.toSave()
+            assertEquals(tune <= 8, health.isGood(save), "$tune")
+            if (tune > 8) continue
+            val rules = Rules(state().apply { take(assertNotNull(SaveFile.read(save.write()))) }, Recorded.scenery, sounds = heard)
+            rules.goOn()
+            assertEquals(if (tune >= 0) listOf(tune) else emptyList(), heard.take().filter { it.slot == Heard.TUNE }.map { it.given[0] })
+        }
+    }
+
+    /** One without a card writes no tune but 0, which is a tune where there is a card; one with music plays on without. */
+    @Test fun aGameSavedWithMusic() {
+        val board = GameBoard(state().apply { take(read("0OWN4._01")) })
+        assertEquals(0, board.tune)
+        for (tune in listOf(4, -1)) {
+            val save = state().apply { take(read("0OWN4._01")); files.tune = tune }.toSave()
+            assertEquals(setOf(0, 1, 2, 3, 4), play(assertNotNull(SaveFile.read(save.write())), Recorded.scenery))
         }
     }
 

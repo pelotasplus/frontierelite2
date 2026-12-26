@@ -11,6 +11,7 @@ val folders = mapOf("frontier.game.dir" to "game-data", "frontier.exports.dir" t
 tasks.withType<Test>().configureEach {
     workingDir = rootProject.projectDir
     maxHeapSize = "3g"
+    maxParallelForks = 2
     for ((name, folder) in folders) {
         systemProperty(name, folder)
         inputs.files(folder).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName(name)

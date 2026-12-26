@@ -169,6 +169,8 @@ class DrawList(var top: Int = 0, var stack: Int = 0x10000) {
     /** The colour of the air around the eye, for the entry behind everything. */
     var air: Int? = null
     var stopped = false
+    /** A model makes a sound: which effect, and how loud. */
+    var heard: (effect: Int, loudness: Int) -> Unit = { _, _ -> }
     /** Whether a model held another one since this was last cleared. */
     var inner = false
 

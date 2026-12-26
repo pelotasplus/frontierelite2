@@ -61,6 +61,8 @@ class AppSavesTest {
         press(Key.F4).choose(Desk.STOCK_MARKET)
         repeat(3) { press(FIRST_ROW + it) }
         assertTrue(state.hold.used >= 3)
+        // A tune plays while it is saved.
+        state.files.tune = 4
     }
 
     private fun afterThrowingOut() = Player(0x201, lasting()).apply {

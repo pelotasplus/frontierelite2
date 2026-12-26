@@ -148,16 +148,10 @@ something cannot be kept, a full disk for example, the page says so, and the sav
 
 A game can be saved in the middle of a fight, and while those who arrived are still being paid for.
 
-### What stands in for later steps
-
-Each place is marked `UNTIL STEP` in the code.
-
-- step 7, `Switches.kt`: the switches of the sound do nothing
-
 ### Modules
 
 - `sharedLogic` — files, numbers, texts, galaxy, drawing, rules. No Compose. Its packages build on each other in one direction:
-  `data`, `numbers`, `texts`, `galaxy`, `draw`, `rules`, `screens`, `game`. In `draw`: `paint` fills shapes, `model` turns a 3D
+  `data`, `numbers`, `audio`, `texts`, `galaxy`, `draw`, `rules`, `screens`, `game`. In `draw`: `paint` fills shapes, `model` turns a 3D
   model into shapes, `view` puts the things of a scene before the camera. In `rules`: `flight` moves things, `ships` lets others
   think, `trade` keeps the markets, `own` is the player's ship, `travel` jumps and fills a system, `careers` keeps what was agreed: clients, contracts, crew, machines and ranks, `desk` talks at the desk, by radio and
   about you, `files` keeps the preferences and saved games. `game` puts them into passes

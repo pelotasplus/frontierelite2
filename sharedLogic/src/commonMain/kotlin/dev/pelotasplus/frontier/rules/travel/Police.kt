@@ -1,5 +1,7 @@
 package dev.pelotasplus.frontier.rules.travel
 
+import dev.pelotasplus.frontier.audio.Effect
+import dev.pelotasplus.frontier.audio.Tune
 import dev.pelotasplus.frontier.draw.view.plus
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.numbers.s16
@@ -60,8 +62,12 @@ class Police(private val state: State, private val traffic: Traffic, private val
         if (follows and SAYS != 0 && speaks != null) {
             state.cockpit.speaker = speaks.number
             state.say(if (before != 0) MORE_FINE else FIRST_FINE, values = Values(b = OFFENCES + number, c = credits), sender = speaks.name)
+            state.sounds.effect(Effect.CALL)
         }
-        if (follows and CALLS_THEM != 0) law.isPoliceCalled = true
+        if (follows and CALLS_THEM != 0) {
+            law.isPoliceCalled = true
+            if (state.preferences.hasMusicInFights) state.sounds.tune(Tune.ANY_OF_SIX) else state.sounds.endTune()
+        }
         return true
     }
 

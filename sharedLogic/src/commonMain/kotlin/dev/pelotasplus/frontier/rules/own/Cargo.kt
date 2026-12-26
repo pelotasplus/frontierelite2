@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.own
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.draw.view.plus
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.*
@@ -33,6 +34,7 @@ class Cargo(private val state: State) {
             piece.speed = sum(piece.speed, IntArray(3) { (up[it] shl 15) + (state.dice.raw() shr 1) shr 0x17 })
             val size = -ship.s16(RADIUS)
             piece.putPlaces(0x2C, piece.place + LongArray(3) { 2L * s16(up[it] * size shl 1 shr 16) })
+            state.sounds.effect(Effect.LEAVES)
         }
         state.events(THROWN_OUT, state.ship)
         return OVERBOARD

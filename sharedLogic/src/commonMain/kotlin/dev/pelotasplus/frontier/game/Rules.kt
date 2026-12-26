@@ -1,5 +1,7 @@
 package dev.pelotasplus.frontier.game
 
+import dev.pelotasplus.frontier.audio.Silent
+import dev.pelotasplus.frontier.audio.Slots
 import dev.pelotasplus.frontier.draw.view.Ray
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.galaxy.Orbits
@@ -7,10 +9,10 @@ import dev.pelotasplus.frontier.galaxy.SystemBuilder
 import dev.pelotasplus.frontier.galaxy.Systems
 import dev.pelotasplus.frontier.rules.Doing
 import dev.pelotasplus.frontier.rules.State
-import dev.pelotasplus.frontier.rules.fitted
 import dev.pelotasplus.frontier.rules.careers.*
 import dev.pelotasplus.frontier.rules.desk.*
 import dev.pelotasplus.frontier.rules.files.*
+import dev.pelotasplus.frontier.rules.fitted
 import dev.pelotasplus.frontier.rules.flight.Contact
 import dev.pelotasplus.frontier.rules.flight.Courses
 import dev.pelotasplus.frontier.rules.flight.Hurts
@@ -22,7 +24,7 @@ import dev.pelotasplus.frontier.rules.travel.*
 import dev.pelotasplus.frontier.screens.PageTurner
 
 /** All rules of one game, each given to those that ask it. */
-class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), sounds: Sounds = { _, _ -> }) {
+class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), sounds: Slots = Silent) {
     internal val laws = Laws(state)
     internal val contact = Contact(state, laws)
     internal val ray = Ray(state.world, state.numbers, state.shapes)
@@ -90,13 +92,15 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
         },
         screen = turner::to,
     )
-    val filing = Filing(state, disk, Health(state.program), timeControl, messages, sounds, turner::to)
+    val filing = Filing(state, disk, Health(state.program), timeControl, messages, turner::to)
     val events = Events(state, reach, jumps, market, traffic, days, careers, mining, desk, radio, capsule)
 
     /** Somebody was taken to prison. */
     val isOver get() = events.isOver || desk.isOver
 
     init {
+        state.sounds = sounds
+        state.world.heard = { effect, loudness -> state.sounds.loud(effect, loudness) }
         radio.choose = desk::choose
         turner.whenClosed(Desk.MODULE, desk::close)
         turner.whenClosed(StatusBook.MODULE, status::close)

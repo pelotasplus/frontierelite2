@@ -1,5 +1,7 @@
 package dev.pelotasplus.frontier.game
 
+import dev.pelotasplus.frontier.audio.Silent
+import dev.pelotasplus.frontier.audio.Sound
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.Palette
@@ -22,10 +24,10 @@ import dev.pelotasplus.frontier.screens.Shown
  * A game as the player sees it, from the first port or a saved game to the stone at its end. [how] is what the choice of the start says, and
  * what is [lasting] comes from the game before and goes to the next.
  */
-class FlightScreen(program: Program, private val scenery: Scenery, how: Int, private val lasting: Lasting) {
+class FlightScreen(program: Program, private val scenery: Scenery, how: Int, private val lasting: Lasting, sound: Sound = Silent) {
     private lateinit var pages: Pages
 
-    val game = Game(program, scenery, (how shr 8) + 1, lasting) { rules -> Pages(rules).also { pages = it } }
+    val game = Game(program, scenery, (how shr 8) + 1, lasting, sound) { rules -> Pages(rules).also { pages = it } }
     private val state = game.state
     private val fixed = Palettes(program).fixed
     private val keyboard = Keyboard(state, ::meaning)
@@ -71,10 +73,7 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
                 isInPrison = true
                 return prison(Input())
             }
-            End.WRECK -> {
-                stone = 0
-                return stone(Input(), ticks = 0)
-            }
+            End.WRECK -> return stone()
         }
         shown = state.loop.hasNoPointer.let { Shown(if (it) pages.on.pixels.copyOf() else pages.withPointer(), palette(), hasPointer = !it) }
         return Next.Stay
@@ -141,10 +140,7 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
 
     /** el2m12:4596. It waits for a key. */
     private fun prison(input: Input): Next {
-        if (input.keys.isNotEmpty() || input.clicks.isNotEmpty()) {
-            stone = 0
-            return stone(Input(), ticks = 0)
-        }
+        if (input.keys.isNotEmpty() || input.clicks.isNotEmpty()) return stone()
         pages.imprisoned()
         shown = Shown(pages.on.pixels.copyOf(), palette(pages.prisonColours))
         return Next.Stay
@@ -153,7 +149,14 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
     private val gravestone by lazy { Gravestone(scenery) }
     private val canvas by lazy { Canvas(scenery.art) }
 
-    /** main:0310. Any key ends it. */
+    /** main:0310: the stone begins. */
+    private fun stone(): Next {
+        state.sounds.endTune()
+        stone = 0
+        return stone(Input(), ticks = 0)
+    }
+
+    /** Any key ends it. */
     private fun stone(input: Input, ticks: Int): Next {
         if (input.keys.isNotEmpty() || input.clicks.isNotEmpty()) return leave()
         stone += stepOf(minOf(ticks, MOST_TICKS), TimeWords.NORMAL)

@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.ships
 
+import dev.pelotasplus.frontier.audio.Tune
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.*
 
@@ -66,7 +67,11 @@ class Berths(private val state: State) {
     /** el2m07:17bf: may it dock? */
     fun clearance(ship: SpaceObject, station: SpaceObject): Berth? {
         val isOurs = state.isOurs(ship.number)
-        fun say(text: Int) { if (isOurs) state.sayFrom(station, text, b = state.world.pad + 1) }
+        fun say(text: Int) {
+            if (!isOurs) return
+            if (text == YOURS && state.preferences.hasMusicForDocking && state.files.tune != Tune.DOCKING) state.sounds.tune(Tune.DOCKING)
+            state.sayFrom(station, text, b = state.world.pad + 1)
+        }
         if (isOurs && (state.law.fine.toUInt() >= MOST_FINE || state.law.trust == 0)) return null.also { say(REFUSED) }
         if (!openDoor(station, ship.number)) return null.also { say(DOOR_BUSY) }
         val berth = reserve(ship.number, station)

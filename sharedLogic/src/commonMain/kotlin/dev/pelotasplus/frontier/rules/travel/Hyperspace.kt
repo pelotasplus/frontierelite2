@@ -1,5 +1,7 @@
 package dev.pelotasplus.frontier.rules.travel
 
+import dev.pelotasplus.frontier.audio.Effect
+import dev.pelotasplus.frontier.audio.Tune
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.galaxy.Facts
 import dev.pelotasplus.frontier.galaxy.Leftovers
@@ -134,6 +136,7 @@ class Hyperspace(
         world.target = 0
         state.cockpit.speaker = 0
         leave(ship, dice.below(0x2000) or 0x4000, AT_REACH)
+        state.sounds.effect(Effect.JUMP)
         val isWrong = dice.raw() and 0xFFFF > SAFE_ABOVE
         if (isWrong || isForced) return goesWrong(ship, if (isWrong) WRONG_WAY else FORCED)
         state.events(COMES_ALONG, ship)
@@ -213,8 +216,9 @@ class Hyperspace(
         ship.time = state.now
         ship.turning = 0
         state.add(0x0A, ship, CLOUD)?.let { leavesCloud(ship, it) }
-        val permit = PERMITS[here.star] ?: return
-        if (state.career.permits ushr permit and 1 == 0) state.offences(NO_PERMIT, null)
+        val permit = PERMITS[here.star]
+        if (permit != null && state.career.permits ushr permit and 1 == 0) return state.offences(NO_PERMIT, null)
+        if (state.preferences.hasMusic && state.preferences.hasMusicAfterJumps) state.sounds.tune(Tune.ANY_OF_SIX)
     }
 
     private fun leavesCloud(ship: SpaceObject, cloud: SpaceObject) {

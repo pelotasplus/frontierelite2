@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier
 
+import dev.pelotasplus.frontier.audio.Silent
 import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.game.MainLoop
 import dev.pelotasplus.frontier.game.Rules
@@ -20,13 +21,14 @@ object NoScreens : Screens {
  * A recorded flight that our rules fly alone from its first state on, or a scene of a career with the [screens] that it opens. From the
  * recording come only what the timer, the keys and, unless [draws] does it, the drawing put in. [pressed] gives another key for one of them.
  */
-class Flown(private val course: Course, private val draws: Boolean = false, private val pressed: State.(Int) -> Int = { it }, screens: (Rules) -> Screens = { NoScreens }) {
+class Flown(private val course: Course, private val draws: Boolean = false, private val pressed: State.(Int) -> Int = { it },
+            private val sounds: Heard? = null, screens: (Rules) -> Screens = { NoScreens }) {
     /** What our picture did otherwise than the recorded one. */
     val otherwise = ArrayList<String>()
     private val colours get() = state.world.colours
 
     val state = State.of(Original.program)
-    val rules = Rules(state, Recorded.scenery)
+    val rules = Rules(state, Recorded.scenery, sounds = sounds ?: Silent)
     private val instruments = Instruments(state)
     private val on = Framebuffer()
     private val loop = MainLoop(rules, screens(rules))
@@ -36,6 +38,8 @@ class Flown(private val course: Course, private val draws: Boolean = false, priv
     private val words = course.ranges("words")
     private val picture = course.ranges("picture")
     private val seen = course.ranges("seen")
+    /** The recordings were made without a sound card, where no tune ever plays. */
+    private val silent = if (sounds == null) emptyList() else listOf(TUNE)
 
     init {
         state.load(course.start)
@@ -58,7 +62,7 @@ class Flown(private val course: Course, private val draws: Boolean = false, priv
 
     private fun differences(next: ByteArray, open: List<IntRange>): List<String> {
         rules.messages.put()
-        return Performer.differences(state.snapshot(), next, scratch + timer + words + open)
+        return Performer.differences(state.snapshot(), next, scratch + timer + words + silent + open)
     }
 
     private fun drawn() {
@@ -84,11 +88,13 @@ class Flown(private val course: Course, private val draws: Boolean = false, priv
 
     private fun move(moved: ByteArray, open: List<IntRange>): List<String> {
         val before = state.snapshot()
+        val heard = sounds?.calls?.size
         loop.move()
         theirs.load(moved)
         val found = differences(moved, open)
         if (found.isEmpty()) return found
         // The timer or a key came in the middle: now it is there from the beginning.
+        heard?.let { while (sounds.calls.size > it) sounds.calls.removeLast() }
         state.load(before)
         take(timer)
         loop.move()
@@ -106,6 +112,7 @@ class Flown(private val course: Course, private val draws: Boolean = false, priv
     /** One pass; what is not the same, and at which of its three moments. */
     private fun one(pass: Passed): String? {
         move(pass.moved, pass.left[0]).let { if (it.isNotEmpty()) return "moved: $it" }
+        sounds?.mark()
         take(words)
         take(timer)
         val key = theirs.world.data[KEY].toInt() and 0xFF
@@ -118,6 +125,7 @@ class Flown(private val course: Course, private val draws: Boolean = false, priv
                 instruments.panel.pass(on)
             }
         })
+        sounds?.mark()
         if (draws) compare(pass)
         drawn()
         differences(pass.drawn, pass.left[1]).let { if (it.isNotEmpty()) return "drawn, key ${key.toString(16)}: $it" }
@@ -131,6 +139,7 @@ class Flown(private val course: Course, private val draws: Boolean = false, priv
         if (loop.after() || isOver) return "the game ended"
         rules.ourShip.showSpeed()
         tick(pass.next)
+        sounds?.mark()
         takeSeen(seen.take(1))
         takeMarks()
         differences(pass.next, pass.left[2] + picture).let { if (it.isNotEmpty()) return "next: $it" }
@@ -148,6 +157,7 @@ class Flown(private val course: Course, private val draws: Boolean = false, priv
         }
         course.end?.let { end ->
             last(end)?.let { throw AssertionError("${course.name}, the last pass, ${it.take(1200)}") }
+            sounds?.mark()
             n++
         }
         return n
@@ -182,6 +192,7 @@ class Flown(private val course: Course, private val draws: Boolean = false, priv
         val LIGHTS = 0x1FE1..0x2004
         /** What the picture of the prison takes. */
         val PRISON = 0x596..0x5AD
+        val TUNE = 0x53A3..0x53A4
         const val FLAGS = 0x200B
         const val KEY = 0x8908
     }

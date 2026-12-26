@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.own
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.draw.view.Ray
 import dev.pelotasplus.frontier.draw.view.plus
 import dev.pelotasplus.frontier.draw.view.unit
@@ -55,6 +56,7 @@ class Around(
                 state.hold.add(Hold.HYDROGEN, 1)
                 state.say(SCOOPED, values = Values(a = state.hold.goods[Hold.HYDROGEN] and 0xFFFF))
                 state.events(A_TONNE_CAME, ship)
+                state.sounds.effect(Effect.LOADED)
             }
         }
         if (other.model >= A_SUN) {
@@ -82,7 +84,10 @@ class Around(
             cockpit.heat = heat
             if (heat > 0xFFFF || speed ushr 10 != 0) contact.hurts.hurt(ship, if (heat > 0xFFFF) 0xFFFF else speed ushr 10 and 0xFFFF, 0)
         }
-        if (state.preferences.hasWind && state.preferences.hasEffects && state.wordOf(ship.space, SKY) <= MOST_SKY) state.loop.isWindy = true
+        if (state.preferences.hasWind && state.preferences.hasEffects && state.wordOf(ship.space, SKY) <= MOST_SKY) {
+            state.loop.isWindy = true
+            state.sounds.effect(Effect.WIND)
+        }
         if (cockpit.speed >= BRAKED_FROM) {
             brake(ship)
             if (!isLow) return

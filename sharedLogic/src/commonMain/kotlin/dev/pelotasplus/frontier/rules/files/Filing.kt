@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.files
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.own.Messages
@@ -22,11 +23,11 @@ class Notice(val text: Int, val name: ByteArray? = null, val error: Int? = null)
  */
 class Filing(
     private val state: State, private val disk: Disk, private val health: Health, private val timeControl: TimeControl, private val messages: Messages,
-    private val sounds: Sounds, private val screen: (Int) -> Unit,
+    private val screen: (Int) -> Unit,
 ) {
     private val words = state.files
     private val code = state.program["el2m10"]
-    val switches = Switches(state, sounds)
+    val switches = Switches(state)
     internal var view: () -> Unit = {}
 
     /** DS:07fe: 64 rows, and how many are there now. What an older and longer list left stays behind them. */
@@ -140,11 +141,11 @@ class Filing(
             val before = state.said.size
             timeControl.take(key)
             if (isRefused) {
-                if (state.said.size > before) sounds(Switches.CLICK, REFUSAL)
+                if (state.said.size > before) state.sounds.effect(Effect.WARNING)
                 messages.put()
                 return After.STAY
             }
-            sounds(Switches.CLICK, TAKEN)
+            state.sounds.effect(Effect.BUTTON)
             if (isOpen) view()
             return After.STAY
         }
@@ -159,7 +160,7 @@ class Filing(
             key == F10 -> return After.ENDED
             mode == PREFERENCES -> {
                 if (!switches.key(key)) return After.NOT_TAKEN
-                sounds(Switches.CLICK, TAKEN)
+                state.sounds.effect(Effect.BUTTON)
             }
             key in FIRST_ROW..<FIRST_ROW + MOST -> return choose(table[key - FIRST_ROW])
             mode == SAVE && key == ENTER -> save()
@@ -285,7 +286,7 @@ class Filing(
         val save = SaveFile.read(data)?.takeIf(health::isGood) ?: return noSave()
         state.take(save)
         words.countUp()
-        sounds(Switches.STOP_ALL, null)
+        state.sounds.endTune()
         return After.LOADED
     }
 
@@ -335,9 +336,11 @@ class Filing(
         state.ourShip = state.things[world.ship]
         world.station = state.things[state.cockpit.portSlot]
         view()
-        sounds(Switches.STOP_TUNE, null)
-        sounds(Switches.STOP_SOUNDS, null)
-        if (words.tune >= 0) sounds(Switches.PLAY, words.tune)
+        // Which one plays is asked before it is cut.
+        val tune = words.tune
+        state.sounds.cutTune()
+        state.sounds.endEffects()
+        if (tune >= 0) state.sounds.tune(tune)
     }
 
     private fun ByteArray.toText() = map { (it.toInt() and 0xFF).toChar() }.joinToString("")
@@ -384,7 +387,5 @@ class Filing(
         private const val YES = 'y'.code
         /** Print Screen. */
         private const val PICTURE = 0xFD
-        private const val TAKEN = 0x14
-        private const val REFUSAL = 0x1E
     }
 }

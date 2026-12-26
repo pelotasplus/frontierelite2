@@ -46,7 +46,7 @@ internal object Room {
 
 /** One view on its way: all of its things go into one list. */
 internal class ViewPass(internal val tools: Tools, private val world: World, private val leftovers: Leftovers) {
-    val list = DrawList(world.listTop, Room.OPEN)
+    val list = DrawList(world.listTop, Room.OPEN).also { it.heard = world.heard }
     internal val hour = world.clock ushr 10 and 0xFFFF
 
     /** Slot 00ec: a model that stands ready before the camera. */

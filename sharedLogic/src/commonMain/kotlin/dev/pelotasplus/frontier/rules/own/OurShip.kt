@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.own
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.draw.model.fit
 import dev.pelotasplus.frontier.draw.view.Ray
 import dev.pelotasplus.frontier.galaxy.SpaceObject
@@ -47,10 +48,17 @@ class OurShip(
             Doing.IN_BERTH -> inBerth(ship)
             Doing.LANDED -> landed(ship)
             Doing.GONE -> laws.move(ship, cockpit.step)
-            in DOOR_HEARD -> cockpit.isDoorHeard = true
+            in DOOR_HEARD -> door(Effect.STOPS)
             in DOOR_SILENT -> cockpit.isDoorHeard = false
-            Doing.LAST_STAGE -> cockpit.isDoorHeard = world.stageLeft < 0
+            Doing.LAST_STAGE -> if (world.stageLeft < 0) door(Effect.LAST_STAGE) else cockpit.isDoorHeard = false
         }
+    }
+
+    /** Once for each stage. */
+    private fun door(effect: Int) {
+        if (cockpit.isDoorHeard) return
+        cockpit.isDoorHeard = true
+        state.sounds.effect(effect)
     }
 
     /**
@@ -89,7 +97,7 @@ class OurShip(
             ship.push = IntArray(3)
             if (cockpit.isHeld(Cockpit.FASTER)) laws.limited(ship, intArrayOf(0, 0, 0x7FFF))
             else if (cockpit.isHeld(Cockpit.SLOWER)) laws.limited(ship, intArrayOf(0, 0, -0x8000))
-            else notes.isPushing = false
+            else falls()
         } else laws.limited(ship, laws.missingSpeed(ship, cockpit.speedSet))
     }
 
@@ -114,7 +122,23 @@ class OurShip(
     private fun move(ship: SpaceObject) {
         laws.move(ship, cockpit.step)
         if (ship.smokes != 0) loose.smoke(ship, ship.place)
-        if (state.preferences.hasEngineSound && state.files.tune < 0 && ship.push.maxOf { abs(it) } >= LOUD) notes.isPushing = true
+        hums(ship)
+    }
+
+    /** el2m03:21a8: for as long as they push so much, unless a tune plays. */
+    internal fun hums(ship: SpaceObject) {
+        if (!state.preferences.hasEngineSound || state.files.tune >= 0) return
+        val more = ship.push.maxOf { abs(it) } - LOUD
+        if (more < 0) return
+        state.sounds.hum(more shr 6, HIGHEST_HUM - (more shr 6) and 0xFFFF)
+        notes.isPushing = true
+    }
+
+    /** el2m03:210d: once, when the engines have been heard. */
+    internal fun falls() {
+        if (!notes.isPushing) return
+        notes.isPushing = false
+        state.sounds.hum(1, LOWEST_HUM)
     }
 
     /** el2m03:339e, entry 4, after the picture. The next pass scoops, heats and brakes by this speed, so it is always one pass old, and stays as it is while a map is shown. */
@@ -133,7 +157,7 @@ class OurShip(
         ship.turnLeft = IntArray(3)
         ship.push = IntArray(3)
         cockpit.speedSet = 0
-        notes.isPushing = false
+        falls()
     }
 
     /** el2m03:1427. */
@@ -220,6 +244,7 @@ class OurShip(
         berths.dock(other, ship.number)
         if (other.traits and Trait.INSIDE != 0) return enter(Doing.AT_REST)
         world.stageLeft = DRAWN_IN_FOR
+        state.sounds.effect(Effect.STOPS)
         cockpit.areNamesShown = false
         cockpit.isDoorHeard = false
         toPort(other)
@@ -252,7 +277,7 @@ class OurShip(
         world.target = 0
         ship.order = Order.DOCKED
         val other = port
-        if (other.u8(Berths.DOOR) == Door.MOVING) cockpit.isDoorHeard = true
+        if (other.u8(Berths.DOOR) == Door.MOVING) door(Effect.GATE)
         courses.levelWith(ship, other, isWhole = true)
         val way = laws.between(ship, other).let { v -> IntArray(3) { v[it].toInt() } }
         if (world.state == Doing.TO_GATE) way[2] += OPEN_SPACE
@@ -356,6 +381,8 @@ class OurShip(
         private const val FAST_FOR_WHEELS = 0x186A0
         private const val START_PUSH = 0x884
         private const val LOUD = 0x221
+        private const val HIGHEST_HUM = 0x1AE
+        private const val LOWEST_HUM = 0x12C
         private const val HIGH = 0x30D40
         private const val DRAWN_IN_FOR = 7 shl 16
         private const val NEAR_A_BODY = 0x17

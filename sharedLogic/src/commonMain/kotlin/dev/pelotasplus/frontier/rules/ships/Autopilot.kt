@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.ships
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.flight.Contact
@@ -87,6 +88,7 @@ class Autopilot(
         if (station.traits and Trait.STATION == 0) return
         val berth = berths.clearance(ship, station) ?: return
         lookAt(ship, berth.place[0] shr 10, berth.place[1] shr 10, berth.place[2] shr 10)
+        state.sounds.near(Effect.WHEELS, ship.u8(Damage.FAR))
         ship.order = Order.LAST_WAY
     }
 
@@ -98,7 +100,10 @@ class Autopilot(
             laws.limited(ship, course.push)
             return courses.turnTowards(ship)
         }
-        if (state.isOurs(ship.goal)) state.sayFrom(ship, HERE_IT_IS, e = ship.bounty)
+        if (state.isOurs(ship.goal)) {
+            state.sayFrom(ship, HERE_IT_IS, e = ship.bounty)
+            state.sounds.endTune()
+        }
         ship.order = Order.FOLLOW
     }
 

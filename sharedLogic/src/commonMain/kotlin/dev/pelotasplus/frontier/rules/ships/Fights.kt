@@ -1,5 +1,7 @@
 package dev.pelotasplus.frontier.rules.ships
 
+import dev.pelotasplus.frontier.audio.Effect
+import dev.pelotasplus.frontier.audio.Tune
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.flight.Courses
@@ -47,7 +49,11 @@ class Fights(private val state: State, private val laws: Laws, private val cours
             return courses.turnTowards(ship)
         }
         ship.order = Order.FOLLOW
-        if (state.isOurs(ship.goal) && state.world.state != Doing.JUMPING && state.normalSpeed()) state.say(UNDER_ATTACK)
+        if (state.isOurs(ship.goal) && state.world.state != Doing.JUMPING && state.normalSpeed()) {
+            state.say(UNDER_ATTACK)
+            state.sounds.effect(Effect.WARNING)
+            if (state.preferences.hasMusicInFights && state.preferences.hasMusic) state.sounds.tune(Tune.ANY_OF_SIX) else state.sounds.endTune()
+        }
         ship.aim = IntArray(3)
         attack(ship, units)
     }

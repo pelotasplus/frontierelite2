@@ -27,8 +27,15 @@ interface Slots {
     fun endEffects()
 }
 
+/** What plays for one game after the other: it hands out what a [game] asks for its sounds, and asks the game in turn. */
+fun interface Sound {
+    fun plays(game: Switchboard): Slots
+}
+
 /** Without a sound card. */
-object Silent : Slots {
+object Silent : Slots, Sound {
+    override fun plays(game: Switchboard) = this
+
     override fun effect(n: Int) = Unit
     override fun near(n: Int, distance: Int) = Unit
     override fun loud(n: Int, loudness: Int) = Unit

@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.desk
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.draw.view.World
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.*
@@ -36,8 +37,13 @@ class Radio internal constructor(private val counter: Counter, private val trade
         WHERE_DO_YOU_GO to Talk { row, _, _ -> spokenTo(row)?.let(::saysWhereItGoes) },
         SURRENDER to Talk { row, _, _ -> spokenTo(row)?.let(::surrender) },
         PAY to Talk { _, _, _ -> pay() },
-        AIM_AT_SENDER to Talk { _, _, _ -> state.world.target = state.cockpit.speaker },
+        AIM_AT_SENDER to Talk { _, _, _ ->
+            state.world.target = state.cockpit.speaker
+            state.sounds.effect(Effect.TARGET)
+        },
         PRICES to Talk { row, _, _ -> prices(row) },
+        HELP to Talk { _, _, _ -> callForHelp() },
+        HELP + 1 to Talk { _, _, _ -> callForHelp() },
     )
 
     private fun begin(time: Int = LASTS) {
@@ -103,6 +109,9 @@ class Radio internal constructor(private val counter: Counter, private val trade
         return false
     }
 
+    /** el2m12:173a: a sound and nothing else. */
+    private fun callForHelp() = state.sounds.effect(Effect.CALL)
+
     /** Whom a row is about. */
     private fun spokenTo(row: Row): SpaceObject? = state.things.firstOrNull { World.pointerTo(it.slot) == row.who }
 
@@ -138,6 +147,7 @@ class Radio internal constructor(private val counter: Counter, private val trade
 
     /** el2m12:1614: [about] is the name that the text has a place for. */
     private fun reply(who: SpaceObject, text: Int, about: SpaceObject? = null) {
+        state.sounds.effect(Effect.CALL)
         state.cockpit.speaker = who.number
         val name = about?.let { Argument(0, it.name) }
         state.say(text, values = Values(c = who.seed.rotateLeft(16), d = name, e = name), sender = who.name)
@@ -174,6 +184,7 @@ class Radio internal constructor(private val counter: Counter, private val trade
         }
         begin(LIST_LASTS)
         rows.add(LISTING, c = 10, who = (World.DATA shl 16) or (counter.recordOf(station).at - Counter.NAME and 0xFFFF))
+        callForHelp()
     }
 
     companion object {

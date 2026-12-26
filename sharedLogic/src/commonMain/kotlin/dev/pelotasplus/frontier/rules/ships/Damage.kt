@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.ships
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.draw.view.plus
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.numbers.s16
@@ -15,11 +16,17 @@ class Damage(private val state: State, private val loose: Loose, private val end
     /** main:1952, slot 0010, for any ship: first the shield, then the hull. No: that was its end. */
     override fun hurt(thing: SpaceObject, force: Int, by: Int): Boolean {
         endings.shot(thing, by)
-        if (thing.flag and NO_HARM != 0 || !state.isShip(thing.model)) return true
+        fun sounds(effect: Int) = state.sounds.near(effect, thing.u8(FAR))
+        if (thing.flag and NO_HARM != 0 || !state.isShip(thing.model)) {
+            sounds(Effect.HULL)
+            return true
+        }
         val left = thing.shield - force
         thing.shield = maxOf(left, 0)
-        if (left >= 0) thing.shows = thing.shows or 1
-        else {
+        if (left >= 0) {
+            sounds(Effect.SHIELD)
+            thing.shows = thing.shows or 1
+        } else {
             val through = -left
             val hull = thing.hull - through
             thing.hull = hull
@@ -28,6 +35,7 @@ class Damage(private val state: State, private val loose: Loose, private val end
                 return false
             }
             thing.smokes = 0x0A
+            sounds(Effect.HULL)
             val quarter = hull shr 2
             if (through >= quarter || (through shl 16 or force ushr 1) / quarter >= dice.raw() and 0xFFFF) somethingBreaks(thing)
         }
@@ -126,6 +134,7 @@ class Damage(private val state: State, private val loose: Loose, private val end
     /** main:1aad: a reward, a cloud, cargo, and the ship is gone. */
     private fun destroy(ship: SpaceObject, by: Int) {
         if (by != 0 && state.isOurs(by)) reward(ship)
+        state.sounds.near(Effect.BURST, ship.u8(FAR))
         if (explosion(ship) != null && ship.model in FIRST_SHIP..LAST_SHIP) {
             repeat(dice.below(6) - 1) { throwOut(ship, METAL) }
             val load = minOf(ship.room shr 1, 4)
@@ -184,6 +193,7 @@ class Damage(private val state: State, private val loose: Loose, private val end
         const val FIRST_SHIP = 0x14
         const val LAST_SHIP = 0x4E
         private const val NO_HARM = 0x10
+        const val FAR = 0x5F
         private const val WE_ARE_HIT = 0x17
         private const val FITTINGS = 19
         private const val MAPPER = 0x16

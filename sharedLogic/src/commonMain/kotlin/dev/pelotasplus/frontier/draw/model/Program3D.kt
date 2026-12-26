@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.draw.model
 
+import dev.pelotasplus.frontier.audio.loudness
 import dev.pelotasplus.frontier.draw.Colours
 import dev.pelotasplus.frontier.draw.model.Frame.Companion.UNSEEN
 import dev.pelotasplus.frontier.draw.model.Paints.Companion.deep
@@ -83,7 +84,7 @@ internal class Program3D(val pass: Pass, val frame: Frame, private val stack: In
             0x0C -> return !nearer(w)
             0x0D, 0x1D -> compute(w)
             0x0E -> model(w, frame.bits, 0, 2)
-            0x0F -> Unit
+            0x0F -> frame.place.let { (x, y, z) -> loudness(x, y, z) }?.let { list.heard(w[0] shr 5, it) }
             0x10, 0x11 -> tube(w)
             0x12 -> label(w[0] shr 5, w[1])
             0x13 -> return !tested(w)

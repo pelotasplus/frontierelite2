@@ -14,8 +14,8 @@ import dev.pelotasplus.frontier.screens.screenX
 import dev.pelotasplus.frontier.screens.screenY
 
 /** A game with its screen, and who plays it: by keys, clicks and the mouse alone. */
-internal class Player(how: Int = 1, val lasting: Lasting = Lasting(SaveFolder())) {
-    val screen = FlightScreen(Original.program, Recorded.scenery, how, lasting)
+internal class Player(how: Int = 1, val lasting: Lasting = Lasting(SaveFolder()), val heard: Heard = Heard()) {
+    val screen = FlightScreen(Original.program, Recorded.scenery, how, lasting, heard)
     val state get() = screen.game.state
     val doing get() = state.world.state
     var last: Next = Next.Stay

@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.own
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.draw.view.Look
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.*
@@ -56,11 +57,13 @@ class Stages(
             Doing.IN_DOCK, Doing.BERTHED -> {
                 if (now == Doing.IN_DOCK) {
                     state.events(DOCKED, ship)
+                    state.sounds.endTune()
                     // Who came in a capsule has another ship now.
                     state.ship.flag = 0x4B
                     world.target = 0
                     world.state = Doing.BERTHED
                 }
+                if (state.preferences.hasBerthSound) state.sounds.loud(Effect.IN_BERTH, QUIET)
                 state.ship.order = Order.DOCKED
                 isDrawn()
             }
@@ -92,6 +95,7 @@ class Stages(
             world.state = Doing.IN_BERTH
             cockpit.mayGo = 0
             berths.door(port, Door.SHUT)
+            state.sounds.endTune()
         } else if (now == Doing.TOUCHED_DOWN) {
             state.events(LANDED, ship)
             world.state = Doing.LANDED
@@ -109,6 +113,8 @@ class Stages(
     /** el2m03:2dc8: out of the station; the last picture of the way still follows. ORIGINAL BUG: on the ground only the low halves of the place are taken from the port. */
     private fun outside(ship: SpaceObject) {
         val station = port
+        state.sounds.effect(Effect.GATE)
+        state.sounds.effect(Effect.STOPS)
         ship.order = 0
         if (station.traits and Trait.ON_THE_GROUND != 0) {
             world.state = Doing.UP
@@ -152,6 +158,7 @@ class Stages(
     private fun isLost() {
         if (world.state == Doing.GONE) return
         if (!cockpit.isOpen) opensView()
+        state.sounds.effect(Effect.WRECK)
         if (capsule.escape()) return
         world.state = Doing.GONE
         for (thing in state.things) if (isOurCloud(thing)) {
@@ -167,6 +174,7 @@ class Stages(
         cockpit.isLive = false
         state.loop.hasNoKeys = true
         state.loop.hasNoPointer = true
+        state.sounds.effect(Effect.WRECK)
     }
 
     private fun isOurCloud(thing: SpaceObject) = thing.flag != 0 && thing.flag and State.PASSING == 0 && thing.mover == ANOTHERS &&
@@ -190,6 +198,7 @@ class Stages(
         const val LANDED = 0x0E
         const val TARGET_LOST = 0x98AB
         const val AFTER_THE_END = 0x3CAE6
+        const val QUIET = 8
         const val SPEED_OUTSIDE = 0x0B5D
 
         /** What follows each stage, and for how long. */

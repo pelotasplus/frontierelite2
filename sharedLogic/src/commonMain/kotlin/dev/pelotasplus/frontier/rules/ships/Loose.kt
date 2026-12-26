@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.ships
 
+import dev.pelotasplus.frontier.audio.Effect
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.rules.*
 import dev.pelotasplus.frontier.rules.flight.Contact
@@ -105,6 +106,7 @@ class Loose(private val state: State, private val laws: Laws, private val contac
         if (hold.used >= hold.room) return false
         if (thing.model == CARGO) {
             state.say(TAKEN_IN, values = Values(a = Damage.GOODS + thing.u16(0x74)))
+            state.sounds.effect(Effect.LOADED)
             hold.used++
             hold.add(thing.u16(0x74), 1)
             state.events(CARGO_CAME, thing)

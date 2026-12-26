@@ -1,5 +1,6 @@
 package dev.pelotasplus.frontier.rules.careers
 
+import dev.pelotasplus.frontier.audio.Tune
 import dev.pelotasplus.frontier.rules.Said
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.texts.Values
@@ -30,7 +31,10 @@ class Ranks(private val state: State) {
         if (medal >= 0) {
             val had = career.permits
             career.permits = had or (1 shl medal)
-            if (had ushr medal and 1 == 0) from(side, A_MEDAL, MEDALS + medal, first)
+            if (had ushr medal and 1 == 0) {
+                from(side, A_MEDAL, MEDALS + medal, first)
+                state.sounds.tune(Tune.HONOUR)
+            }
         }
         val was = if (isFederal) career.forFederation else career.forEmpire
         val now = (was + points).coerceIn(0, MOST)
@@ -39,6 +43,7 @@ class Ranks(private val state: State) {
         val after = rank(now)
         if (before == after || after > before && now == MOST) return false
         from(side, if (after > before) HIGHER else LOWER, first + before + if (after > before) 1 else -1, first)
+        if (after > before) state.sounds.tune(Tune.HONOUR)
         return true
     }
 
