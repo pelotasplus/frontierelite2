@@ -85,7 +85,7 @@ class DeskPages(private val side: MapSide, private val desk: Desk, private val f
     private fun money(on: Framebuffer) {
         val hold = state.hold
         val values = Values(
-            state.career.money, hold.room - hold.used and 0xFFFF, hold.freeCabins - hold.passengers and 0xFFFF, Argument(hold.used), Argument(hold.passengers),
+            state.career.money, hold.room - hold.used and 0xFFFF, hold.cabins - hold.passengers and 0xFFFF, Argument(hold.used), Argument(hold.passengers),
         )
         write.text(MONEY, values, 1, 0x8A, on, HEAD_INK)
     }

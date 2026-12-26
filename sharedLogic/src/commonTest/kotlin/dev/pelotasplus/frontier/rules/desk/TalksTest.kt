@@ -56,13 +56,13 @@ class TalksTest {
         passengers()
         board()
         desk.choose(0)
-        state.hold.freeCabins = 3
+        state.hold.cabins = 3
         state.hold.passengers = 2
         say(AGREED)
         assertEquals(listOf(0x9906, 0x9911), replies)
         assertEquals(0, state.status.clients)
         assertEquals(2, state.hold.passengers)
-        state.hold.freeCabins = 4
+        state.hold.cabins = 4
         say(AGREED)
         assertEquals(listOf(0x9913), replies)
         assertEquals(1 to 4, state.status.clients to state.hold.passengers)
@@ -72,7 +72,7 @@ class TalksTest {
 
     @Test fun theFullRoster() {
         state.status.clients = 59
-        state.hold.freeCabins = 9
+        state.hold.cabins = 9
         passengers()
         board()
         desk.choose(0)
@@ -82,7 +82,7 @@ class TalksTest {
     }
 
     @Test fun askedTwice() {
-        state.hold.freeCabins = 9
+        state.hold.cabins = 9
         passengers()
         board()
         desk.choose(0)
@@ -98,7 +98,7 @@ class TalksTest {
 
     /** ORIGINAL BUG: the board of the next day has another advertisement in that line, and that one goes. */
     @Test fun aNightDuringTheTalk() {
-        state.hold.freeCabins = 9
+        state.hold.cabins = 9
         passengers()
         board()
         desk.choose(0)
@@ -109,7 +109,7 @@ class TalksTest {
     }
 
     @Test fun twoClicksInOnePass() {
-        state.hold.freeCabins = 9
+        state.hold.cabins = 9
         passengers()
         board()
         desk.choose(0)

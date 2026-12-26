@@ -174,7 +174,6 @@ class GameScreenTest {
 
     // --------------------------------------------------------------- mouse
 
-    private fun Stage.at(x: Int, y: Int) = Offset(left + (x + 0.5f) * width / 320, top + (y + 0.5f) * height / 200)
     private val state get() = assertIs<Session.Flight>(session.now).screen.game.state
 
     @Test fun thePointerFollowsTheMouse() = runComposeUiTest {
@@ -495,3 +494,6 @@ class GameScreenTest {
         assertNotEquals(first, kept.session)
     }
 }
+
+/** Where a point of the picture stands. */
+internal fun Stage.at(x: Int, y: Int) = Offset(left + (x + 0.5f) * width / 320, top + (y + 0.5f) * height / 200)

@@ -91,7 +91,7 @@ class StatusPages(private val side: MapSide, private val book: StatusBook, priva
         val hold = state.hold
         fun left(all: Int, gone: Int) = s16(all) and 0xFFFF.inv() or (all - gone and 0xFFFF)
         val used = Argument(s16(hold.used))
-        val values = Values(state.career.money, left(hold.room, hold.used), left(hold.freeCabins, hold.passengers), used, Argument(s16(hold.passengers)))
+        val values = Values(state.career.money, left(hold.room, hold.used), left(hold.cabins, hold.passengers), used, Argument(s16(hold.passengers)))
         put(MONEY, values, 0xBE, 0x8A, on)
     }
 

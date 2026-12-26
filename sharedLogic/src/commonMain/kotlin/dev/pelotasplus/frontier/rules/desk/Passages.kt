@@ -82,7 +82,7 @@ internal class Passages(private val counter: Counter, private val trade: Trade, 
         val hold = state.hold
         if (kind and Roster.FOR_THE_FORCES == 0) {
             val guests = (kind and 0xFF shr 2) + 1
-            if ((hold.freeCabins - hold.passengers - guests).toShort() < 0) return counter.tell(NO_CABINS)
+            if ((hold.cabins - hold.passengers - guests).toShort() < 0) return counter.tell(NO_CABINS)
             hold.passengers += guests
         }
         val star = talk[STAR]

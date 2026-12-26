@@ -61,7 +61,7 @@ class Yard(private val state: State, private val trade: Trade, private val machi
                 if (what.bit == CARGO_SCOOP && has ushr SCOOP and 1 == 0) return NEEDS_SCOOP
                 ship.fitted = has or (1 shl what.bit)
             }
-            CABIN -> hold.freeCabins++
+            CABIN -> hold.cabins++
             GUN -> {
                 val place = mounting ?: if (mountings == 0) return NO_MOUNTING else if (mountings > 1) return null else 0
                 if (ship.u8(GUNS + place) != 0) return MOUNTING_TAKEN
@@ -98,9 +98,9 @@ class Yard(private val state: State, private val trade: Trade, private val machi
                 ship.fitted = ship.fitted xor (1 shl what.bit)
             }
             CABIN -> {
-                if (hold.freeCabins == 0) return NOT_THERE
-                if (hold.freeCabins == hold.passengers) return CABINS_IN_USE
-                hold.freeCabins--
+                if (hold.cabins == 0) return NOT_THERE
+                if (hold.cabins == hold.passengers) return CABINS_IN_USE
+                hold.cabins--
             }
             GUN -> {
                 val place = mounting ?: if (mountings == 0) return NO_MOUNTING else if (mountings > 1) return null else 0

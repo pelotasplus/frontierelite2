@@ -32,8 +32,8 @@ class LivingTest {
         val n = rules.desk.rows.all.indexOfFirst { it.text == text }
         check(n >= 0) { "${text.toString(16)} is not among ${rules.desk.rows.all.map { it.text.toString(16) }}" }
         val shown = if (state.desk.page in LONG_PAGES) 14 else 4
-        while (n - state.desk.first >= shown) press(DOWN)
-        while (n < state.desk.first) press(UP)
+        while (n - state.desk.first >= shown) press(LINE_DOWN)
+        while (n < state.desk.first) press(LINE_UP)
         press(if (state.desk.page == 0) '1'.code + n else 0x80 + n - state.desk.first)
     }
 
@@ -154,7 +154,7 @@ class LivingTest {
     @Test fun aPassengerFromTheBoard() {
         val player = Player().alone()
         val state = player.state
-        state.hold.freeCabins = 1
+        state.hold.cabins = 1
         val star = player.neighbour().number.bits
         player.wantsToGo(star)
         assertEquals(1 to 1, state.status.clients to state.hold.passengers)
@@ -201,7 +201,7 @@ class LivingTest {
     @Test fun aLatePassenger() {
         val player = Player().alone()
         val state = player.state
-        state.hold.freeCabins = 1
+        state.hold.cabins = 1
         player.wantsToGo(player.neighbour().number.bits)
         val name = state.career.reputation
         state.world.day += 28
@@ -218,7 +218,7 @@ class LivingTest {
     /** Alt and the jump: we come out anywhere, or never. Who is aboard stays there, and is not paid for. */
     @Test fun aWrongJumpWithAPassenger() {
         val before = Player().alone()
-        before.state.hold.freeCabins = 1
+        before.state.hold.cabins = 1
         val star = before.neighbour().number.bits
         before.wantsToGo(star).leaves()
         val save = before.state.toSave().write()
@@ -557,8 +557,8 @@ class LivingTest {
 
     private companion object {
         val LONG_PAGES = setOf(2, 6, 8, 10, 12)
-        const val UP = 5
-        const val DOWN = 6
+        const val LINE_UP = 5
+        const val LINE_DOWN = 6
         const val JUMP = 0xF8
         /** A row that is always empty. */
         const val NOBODY = 9

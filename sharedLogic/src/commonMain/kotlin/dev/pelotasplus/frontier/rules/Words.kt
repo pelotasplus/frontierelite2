@@ -11,7 +11,8 @@ class Hold(data: Fields) {
     /** DS:2097: how much there is room for, and DS:209b: how much is in. */
     var room by data.u16(0x2097)
     var used by data.u16(0x209B)
-    var freeCabins by data.u16(0x2099)
+    /** DS:2099: all of them, and DS:209d: how many are taken. */
+    var cabins by data.u16(0x2099)
     var passengers by data.u16(0x209D)
 
     fun add(good: Int, tonnes: Int) { goods[good] += tonnes }
@@ -21,7 +22,7 @@ class Hold(data: Fields) {
         this.room = room
         used = 0
         passengers = 0
-        freeCabins = 0
+        cabins = 0
         goods.fill(0)
     }
 

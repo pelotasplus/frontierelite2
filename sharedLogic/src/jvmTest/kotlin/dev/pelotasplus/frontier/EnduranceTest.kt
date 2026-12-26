@@ -186,7 +186,7 @@ class EnduranceTest {
                 state.career.score = 0x20000
                 state.career.forFederation = 0x5000
                 state.career.reputation = 3
-                state.hold.freeCabins = cabins
+                state.hold.cabins = cabins
                 state.hold.room = 400
                 state.cockpit.handsWanted = 1 + dice.nextInt(20)
                 repeat(30) {
