@@ -117,9 +117,14 @@ class Orbits(private val program: Program, private val numbers: Numbers) {
 
     /** A settlement on the ground of [above] (el2m00:4599). */
     private fun stand(it: SpaceObject, body: Body, above: SpaceObject) {
-        it.put8(0x45, 0xFF)
         it.put32(0x98, 0)
-        val turned = standing(low(body.phase - 0x4000), body.tilt)
+        stand(it, low(body.phase - 0x4000), body.tilt, above)
+    }
+
+    /** Anything that is built on the ground of [above], with up along its place (el2m00:4599, el2m14:2044). */
+    fun stand(it: SpaceObject, phase: Int, tilt: Int, above: SpaceObject) {
+        it.put8(0x45, 0xFF)
+        val turned = standing(phase, tilt)
         it.put16s(0, turned)
         val head = program.modelHead(above.model)
         val up = scaled(intArrayOf(turned[1], turned[4], turned[7]), head.radius shl 16)

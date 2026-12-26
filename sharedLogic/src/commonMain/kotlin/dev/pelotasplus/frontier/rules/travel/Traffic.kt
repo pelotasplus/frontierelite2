@@ -73,9 +73,43 @@ class Traffic(
         ship.goalInTheEnd = 0
         ship.goal = station.number
         later(ship, 4)
+        isSeenOrNot(ship)
+        return true
+    }
+
+    private fun isSeenOrNot(ship: SpaceObject) {
         val last = contact.touching(ship, isHard = false).other
         ship.flag = if (last != null && last.traits and Trait.INSIDE != 0) 0x4E else 2
-        return true
+    }
+
+    /**
+     * el2m11:04ad, sort 6: who is to be killed stands in this [port] from its [date] on. ORIGINAL BUG: the hour he starts at is made of his number,
+     * so nobody can know it.
+     */
+    fun victim(port: SpaceObject, model: Int, seed: Int, date: Int) {
+        val ship = shipyard.make(Ports.A_TARGET, model = model) ?: return
+        ship.seed = seed.rotateLeft(16)
+        (state.names.of(PLATE, seed) + 0).copyInto(ship.bytes, 0xF6)
+        if (!isInBerth(ship, port)) return state.remove(ship)
+        ship.order = Order.DOCKED
+        ship.put8(0xEE, NOT_YET)
+        ship.goalInTheEnd = 0
+        ship.goal = port.number
+        ship.put32(0x7E, seed)
+        ship.put32(0x82, date)
+        isSeenOrNot(ship)
+    }
+
+    /** el2m11:03f2, sorts 1 to 4: a ship that is after us, far away. [seed] is whom it wants something from. */
+    fun pursuer(sort: Int, seed: Int) {
+        val ship = shipyard.make(AFTER_US.getValue(sort)) ?: return
+        afar.put(ship, AXIS, NOT_SO_FAR)
+        ship.order = Order.DELIVER
+        ship.goal = world.ship
+        ship.bounty = seed
+        val a = s16(dice.raw()) shr 3
+        val b = s16(dice.second) shr 3
+        ship.aim = intArrayOf(a, b, a)
     }
 
     /** el2m11:0d28: what it was promised for the player. */
@@ -226,7 +260,13 @@ class Traffic(
     internal companion object {
         /** Sorts of [beside]: from the police, from an Imperial base, from a Federal one; and the kinds of ship they are. */
         const val OF_POLICE = 5
-        private val BESIDE = mapOf(OF_POLICE to 0x0A, 7 to 4, 8 to 2)
+        const val OF_THE_EMPIRE = 7
+        const val OF_THE_FEDERATION = 8
+        private val BESIDE = mapOf(OF_POLICE to 0x0A, OF_THE_EMPIRE to 4, OF_THE_FEDERATION to 2)
+        private val AFTER_US = mapOf(1 to 8, 2 to 4, 3 to 2, 4 to 0x0A)
+        /** The kind of name that is a number plate, and the mark of a victim that is still to be killed. */
+        const val PLATE = 0x0F
+        const val NOT_YET = 0x80
         const val FOLLOWS = 8
         const val LONE = 6
         const val GROUP = 7
@@ -235,6 +275,7 @@ class Traffic(
         const val CLOUD = 0xBA
         const val WARRANTS = 0x36C
         const val FAR = 0x33
+        const val NOT_SO_FAR = 0x31
         const val NEAR_US = 0x17
         const val NEAR_BODY = 0x18
         const val AXIS = 0x5000

@@ -193,7 +193,7 @@ class Contracts(private val bytes: ByteArray) {
     /** The registration of the ship it is about, the first word above the second. */
     fun plate(n: Int): Int = (0..3).fold(0) { sum, k -> sum or (bytes[at(n) + 6 + k].toInt() and 0xFF shl 8 * k) }
 
-    /** One of them, 0 to 5, to be read. */
+    /** One of them, 0 to 5. */
     operator fun get(n: Int) = Listed(bytes, at(n))
 
     /** Whether it is to bomb this [base] of the system of this [star]. */
@@ -203,6 +203,12 @@ class Contracts(private val bytes: ByteArray) {
     }
 
     fun end(n: Int, how: Int) { bytes[at(n) + 1] = how.toByte() }
+
+    /** It goes, and those behind it move up. */
+    fun drop(n: Int) {
+        count--
+        Listed.drop(n, count, ::get, SIZE)
+    }
 
     private fun at(n: Int) = FIRST + SIZE * n
 

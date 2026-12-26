@@ -4,6 +4,7 @@ import dev.pelotasplus.frontier.draw.view.Ray
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.galaxy.Orbits
 import dev.pelotasplus.frontier.rules.State
+import dev.pelotasplus.frontier.rules.careers.*
 import dev.pelotasplus.frontier.rules.desk.*
 import dev.pelotasplus.frontier.rules.files.*
 import dev.pelotasplus.frontier.rules.flight.Contact
@@ -55,6 +56,11 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     internal val shipyard = Shipyard(state, ports)
     internal val traffic = Traffic(state, scenery.galaxy, laws, contact, berths, endings, reach, afar, shipyard)
     internal val police = Police(state, traffic, berths)
+    internal val ranks = Ranks(state)
+    internal val roster = Roster(state, traffic, ranks)
+    internal val crew = Crew(state)
+    internal val missions = Missions(state, traffic, berths, orbits, ranks)
+    internal val careers = Careers(roster, crew, missions, state)
     val jumps = Hyperspace(state, scenery, orbits, reach, afar, loose, endings, days)
     val messages = Messages(state, middle)
     val orders = Orders(state, berths, ourShip, middle, messages, days, missiles, capsule)
@@ -64,7 +70,7 @@ class Rules(val state: State, val scenery: Scenery, disk: Disk = SaveFolder(), s
     private val counter = Counter(state)
     private val policeman = PoliceDesk(counter, trade)
     val radio = Radio(counter, trade, orders)
-    val status = StatusBook(state, cargo, machines) { turner.to(it) }
+    val status = StatusBook(state, cargo, machines, ranks) { turner.to(it) }
     val desk = Desk(
         counter,
         Trading(counter, trade, ports, policeman).talks + YardTalk(counter, trade, yard).talks + Board(counter, trade).talks + policeman.talks + radio.talks +

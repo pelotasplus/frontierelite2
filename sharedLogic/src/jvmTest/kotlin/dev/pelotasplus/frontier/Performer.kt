@@ -205,6 +205,14 @@ class Performer {
             // Its answers are no letters in the recording, only numbers of texts.
             "to_launch" -> listOf(orders.mayStart(), emptyList<Any>())
             "row" -> listOf(status.key(int(0)), (written() as List<*>)[1])
+            "promote" -> listOf(ranks.promote(int(0), int(1), int(2)), (written() as List<*>)[1])
+            "profile" -> listOf((listOf(ranks.rating) + ranks.legal).map { it.toLong() }, (written() as List<*>)[1])
+            "taken" -> { roster.take(int(0), int(1), int(2), int(3), int(4)); written() }
+            "dismiss" -> { crew.dismiss(int(0)); written() }
+            "contract_event" -> { careers.event(int(0)); written() }
+            "settle" -> { careers.settle(); written() }
+            "photograph" -> { missions.photograph(); written() }
+            "leaves_base" -> { missions.leavesBase(int(0)); written() }
             "walk" -> visit(args[0] as Boolean, ints(1), args[2] as List<*>)
             else -> error("No call $name")
         } }
@@ -223,14 +231,15 @@ class Performer {
 
     /** What was said, in words, as the calls about contracts have it. */
     private fun written(): Any = listOf(null, state.said.map { said ->
-        listOf(said.sender?.decodeToString().orEmpty(), state.texts.expand(said.text, said.values).toString(Charsets.ISO_8859_1))
+        listOf(said.sender?.toString(Charsets.ISO_8859_1).orEmpty(), state.texts.expand(said.text, said.values).toString(Charsets.ISO_8859_1))
     })
 
     private fun IntArray.longs() = map { it.toLong() }
 
     companion object {
         private val REAL = setOf("hurt", "hit", "acts", "moves", "lost", "remains", "shoot", "launch", "ecm", "bomb", "commands", "home")
-        private val NOTED = setOf("stage", "order", "may_start", "walk", "jettison", "row", "docked", "night", "to_launch", "searched", "police_start", "police_count")
+        private val NOTED = setOf("stage", "order", "may_start", "walk", "jettison", "row", "docked", "night", "to_launch", "searched", "police_start", "police_count",
+            "promote", "profile", "taken", "dismiss", "contract_event", "settle", "photograph", "leaves_base")
         private val POLICED = setOf("walk", "offence", "searched")
         private const val POOL = 0x74 + 0x60 + 114 * 286
 

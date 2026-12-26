@@ -43,7 +43,13 @@ object Made {
         offence(3, 9, 70, 7, 11)
         offence(1, 4, 50, 2, 0)
         offence(9, 9, 90, 4, 60)
-        Program(names.associateWith { Bytes(ByteArray(0xFFFF)) } + ("main" to Bytes(main)) + ("el2m15" to Bytes(law)) + ("seg_42aa" to Bytes(models)) + ("data" to Bytes(data)), ByteArray(0x10000))
+        // Where a rank begins, from the twelfth down.
+        val careers = ByteArray(0xFFFF)
+        for (n in 0..12) (n * n * n * n).let { least ->
+            careers[0x11B7 + 2 * (12 - n)] = least.toByte()
+            careers[0x11B8 + 2 * (12 - n)] = (least shr 8).toByte()
+        }
+        Program(names.associateWith { Bytes(ByteArray(0xFFFF)) } + ("main" to Bytes(main)) + ("el2m14" to Bytes(careers)) + ("el2m15" to Bytes(law)) + ("seg_42aa" to Bytes(models)) + ("data" to Bytes(data)), ByteArray(0x10000))
     }
 
     fun state() = State.of(program).also { state ->

@@ -3,14 +3,16 @@ package dev.pelotasplus.frontier.rules.desk
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.Hold
 import dev.pelotasplus.frontier.rules.State
+import dev.pelotasplus.frontier.rules.careers.Ranks
 import dev.pelotasplus.frontier.rules.drive
 import dev.pelotasplus.frontier.rules.own.Cargo
 import dev.pelotasplus.frontier.rules.trade.Machines
 
 /** The pages about ourselves (el2m14, F3): which one is open, and what its rows do. [screen] opens a module. */
-class StatusBook(private val state: State, private val cargo: Cargo, private val machines: Machines, private val screen: (Int) -> Unit) {
+class StatusBook(
+    private val state: State, private val cargo: Cargo, private val machines: Machines, private val ranks: Ranks, private val screen: (Int) -> Unit,
+) {
     private val words = state.status
-    private val levels = state.program["el2m14"]
     val isOpen get() = words.isOpen
     val page get() = words.page
 
@@ -79,19 +81,9 @@ class StatusBook(private val state: State, private val cargo: Cargo, private val
     /** The good in this row of the hold. */
     private fun held(row: Int): Int? = (0..<state.hold.goods.size).filter { state.hold.goods[it] != 0 }.getOrNull(row)
 
-    // --------------------------------------------------------- what is said of us
-
-    /** el2m14:2dec: 0 harmless to 8 elite, by what was shot down. */
-    val rating: Int get() = level(RATINGS, 9, state.career.score)
-
-    /** 0 to 12, by the points with the forces of the Federation or of the Empire. */
-    fun rank(points: Int): Int = (0..<RANKS_OF_EACH).firstOrNull { points >= levels.u16(RANKS + 2 * it) }?.let { RANKS_OF_EACH - 1 - it } ?: 0
-
-    /** el2m14:2d93: what the Federation, the Empire and the others make of what is noted of us, from -1, clean, to 3. */
-    val legal: List<Int> get() = listOf(2, 1, 0).map { level(OFFENDERS, 4, state.law.fines[it]) }
-
-    private fun level(table: Int, count: Int, value: Int): Int =
-        (0..<count).firstOrNull { value.toUInt() >= levels.i32(table + 4 * it).toUInt() }?.let { count - 1 - it } ?: -1
+    val rating get() = ranks.rating
+    fun rank(points: Int) = ranks.rank(points)
+    val legal get() = ranks.legal
 
     companion object {
         const val MODULE = 0x0E
@@ -110,9 +102,5 @@ class StatusBook(private val state: State, private val cargo: Cargo, private val
         private const val FIRST_MILITARY = 0x0A
         private const val SIZE = 0x0C
         private val PLACE = intArrayOf(0x15F, 0x3E, 1000)
-        private const val OFFENDERS = 0x1143
-        private const val RATINGS = 0x1153
-        private const val RANKS = 0x11B7
-        private const val RANKS_OF_EACH = 13
     }
 }
