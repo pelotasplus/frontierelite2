@@ -1,11 +1,13 @@
 package dev.pelotasplus.frontier
 
 import dev.pelotasplus.frontier.draw.Colours
+import dev.pelotasplus.frontier.draw.model.Air
 import dev.pelotasplus.frontier.draw.model.BallData
 import dev.pelotasplus.frontier.draw.model.Globe
 import dev.pelotasplus.frontier.draw.paint.DrawList
 import dev.pelotasplus.frontier.draw.paint.Item
 import dev.pelotasplus.frontier.draw.paint.Path
+import dev.pelotasplus.frontier.draw.sharp.Mesh
 import dev.pelotasplus.frontier.draw.sharp.Outer
 import dev.pelotasplus.frontier.draw.sharp.SharpPainter
 import dev.pelotasplus.frontier.draw.sharp.Shore
@@ -137,5 +139,41 @@ class PlanetsSharpTest {
         }
         println("$n coasts")
         assertTrue(n > 0)
+    }
+
+    /** The lowest layer of air begins where the ball ends: between them there would be a hair of what is behind both. */
+    @Test fun nothingShinesThroughAtTheHorizon() {
+        var asked = 0
+        val gaps = ArrayList<String>()
+        for (one in Lists.of("views")) for (item in Lists.items(one.list.root)) {
+            val air = item.form as? Air ?: continue
+            if (air.layers != 0) continue
+            val list = DrawList().also { list -> list.put(1, 0, Item.Outlined((item as Item.Outlined).path).also { it.form = air }) }
+            val mesh = painter.paint(list, one.colours, 1200)
+            val outer = Outer(numbers, air.globe.limb)
+            val behind = outer.behind ?: continue
+            for (n in 1..9) {
+                val t = n / 10.0
+                val s = 1 - t
+                fun part(k: Int) = outer.curves[0].let { s * s * s * it[k] + 3 * s * s * t * it[2 + k] + 3 * s * t * t * it[4 + k] + t * t * t * it[6 + k] }
+                val x = part(0)
+                val y = part(1)
+                // A tenth of a point outside of the ball: half a pixel of such a window.
+                val away = hypot(x - behind.x, y - behind.y)
+                val atX = x + (x - behind.x) / away / 10
+                val atY = y + (y - behind.y) / away / 10
+                if (atX !in 1.0..319.0 || atY !in 1.0..167.0) continue
+                asked++
+                if ((0..<mesh.count / 3).none { mesh.holds(it, atX, atY) }) gaps += "${one.name} $atX $atY"
+            }
+        }
+        println("$asked places, ${gaps.size} gaps")
+        assertTrue(asked > 100 && gaps.isEmpty(), "$asked ${gaps.size} ${gaps.take(5)}")
+    }
+
+    private fun Mesh.holds(triangle: Int, x: Double, y: Double): Boolean {
+        val p = List(3) { places[6 * triangle + 2 * it] to places[6 * triangle + 2 * it + 1] }
+        val sides = List(3) { p[it].let { (ax, ay) -> val (bx, by) = p[(it + 1) % 3]; (bx - ax) * (y - ay) - (by - ay) * (x - ax) } }
+        return sides.all { it >= 0 } || sides.all { it <= 0 }
     }
 }

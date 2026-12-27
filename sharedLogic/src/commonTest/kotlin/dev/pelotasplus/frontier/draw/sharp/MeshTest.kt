@@ -72,15 +72,25 @@ class MeshTest {
     }
 
     /** The original gives each row of a surface one point at least, so a gap between two doors does not come and go as the window or we move. */
-    @Test fun anUprightSurfaceIsNeverThinnerThanARow() {
+    @Test fun anUprightSurfaceIsNeverThinnerThanAPixel() {
         fun thin(vararg p: Int) = Item.Quad(IntArray(8), 3).of(Corners(places(*p)))
         fun size(mesh: Mesh, k: Int) = mesh.places.filterIndexed { i, _ -> i % 2 == k }.let { it.max() - it.min() }
         for (rows in listOf(200, 480, 1200)) {
-            val row = 200f / rows
+            val pixel = 240f / rows
             val upright = paint(rows, thin(0, -400, 4096, 1, -400, 4096, 1, 400, 4096, 0, 400, 4096))
-            assertTrue(size(upright, 0) in row * 0.99f..row * 1.5f && size(upright, 1) in 50f..51.1f, "$rows: ${size(upright, 0)} by ${size(upright, 1)}")
+            assertTrue(size(upright, 0) in pixel * 0.99f..pixel * 1.5f && size(upright, 1) in 50f..51.1f, "$rows: ${size(upright, 0)} by ${size(upright, 1)}")
             val lying = paint(rows, thin(-400, 0, 4096, -400, 1, 4096, 400, 1, 4096, 400, 0, 4096))
             assertEquals(1f / 16, size(lying, 1), 0.001f, "one that lies is as it is")
+        }
+    }
+
+    /** A window is 4 wide and 3 high, so one of its pixels is 1.2 times as wide as high when both are counted in points: what is upright must not fall between two. */
+    @Test fun whatIsUprightIsAPixelWide() {
+        fun wide(rows: Int, item: Item) = paint(rows, item).places.filterIndexed { i, _ -> i % 2 == 0 }.let { it.max() - it.min() }
+        for (rows in listOf(200, 300, 960, 1500)) {
+            val column = 320f / (rows * 4 / 3f)
+            assertTrue(wide(rows, Item.Quad(IntArray(8), 3).of(Corners(places(0, -400, 4096, 0, -400, 4096, 0, 400, 4096, 0, 400, 4096)))) >= column * 0.999f, "a surface, $rows")
+            assertTrue(wide(rows, Item.Line(0, 0, 0, 0, 6).of(Corners(places(0, -400, 4096, 0, 400, 4096)))) >= column * 0.999f, "a line, $rows")
         }
     }
 

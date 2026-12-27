@@ -22,6 +22,9 @@ internal class Pen(val mesh: Weaver) {
     /** A curve is never farther than a quarter of a pixel from its lines. */
     private val play get() = 0.25 / fine
 
+    /** How wide a pixel of the window is, across a line that goes so far to the right and down. Seen in points it is wider than high, for a window is 4 wide and 3 high. */
+    private fun pixel(dx: Double, dy: Double) = (if (abs(dy) > abs(dx)) 1.2 else 1.0) / fine
+
     /** A surface that is still to be cut to the view. With a dent, or sides that cross, it is filled between its sides. */
     fun surface(shape: Flat, shade: Int) {
         if (!isRound(shape)) {
@@ -34,7 +37,7 @@ internal class Pen(val mesh: Weaver) {
     }
 
     /**
-     * An upright surface that is nowhere as wide as a row of the window becomes a line that is: the original gives it one point at least in each row it crosses, and
+     * An upright surface that is nowhere as wide as a pixel of the window becomes a line that is: the original gives it one point at least in each row it crosses, and
      * what is thinner here is seen in one window and not in the next. No: it is wide enough, or lies, and nothing was drawn.
      */
     fun sliver(shape: Flat, shade: Int): Boolean {
@@ -50,11 +53,11 @@ internal class Pen(val mesh: Weaver) {
                 other = j
             }
         }
-        val row = 1 / fine
+        val pixel = pixel(0.0, 1.0)
         var x = shape.x[one]
         var y = shape.y[one]
         // One that lies is seen in the rows it crosses, there as here.
-        if (long < row || abs(shape.y[other] - y) < abs(shape.x[other] - x)) return false
+        if (long < pixel || abs(shape.y[other] - y) < abs(shape.x[other] - x)) return false
         val dx = (shape.x[other] - x) / long
         val dy = (shape.y[other] - y) / long
         var least = 0.0
@@ -63,11 +66,11 @@ internal class Pen(val mesh: Weaver) {
             least = min(least, it)
             most = max(most, it)
         }
-        if (most - least >= row) return false
+        if (most - least >= pixel) return false
         val aside = (least + most) / 2
         x -= aside * dy
         y += aside * dx
-        line(x, y, x + long * dx, y + long * dy, shade, row)
+        line(x, y, x + long * dx, y + long * dy, shade, pixel)
         return true
     }
 
@@ -94,7 +97,7 @@ internal class Pen(val mesh: Weaver) {
         return turns <= 2
     }
 
-    fun line(ax: Double, ay: Double, bx: Double, by: Double, shade: Int, width: Double = max(lineWidth, 1 / fine)) {
+    fun line(ax: Double, ay: Double, bx: Double, by: Double, shade: Int, width: Double = max(lineWidth, pixel(bx - ax, by - ay))) {
         val long = hypot(bx - ax, by - ay)
         // A line without length is a dot.
         val dx = if (long == 0.0) width / 2 else (bx - ax) / long * width / 2

@@ -102,13 +102,13 @@ internal class Globes(private val pen: Pen, private val numbers: Numbers, art: A
         }
     }
 
-    /** A layer of air: between the outline and the same nearer to the point behind it, or farther. */
+    /** A layer of air: between the outline and the same nearer to the point behind it, or farther. The lowest begins right where the ball ends, so that nothing is seen between them. */
     fun air(form: Air, shade: Int) {
         val outer = Outer(numbers, form.globe.limb)
         val behind = outer.behind ?: return
         fun at(size: Long, rounds: Int): DoubleArray {
             val n = size.toDouble() / Air.HORIZON
-            return DoubleArray(8) { i -> (if (i and 1 == 0) behind.x else behind.y).let { it + (outer.curves[0][i] - it) * n - LOST * (rounds + (i and 1)) } }
+            return DoubleArray(8) { i -> (if (i and 1 == 0) behind.x else behind.y).let { it + (outer.curves[0][i] - it) * n - LOST * (if (rounds == 0) 0 else rounds + (i and 1)) } }
         }
         val a = at(form.outer, form.layers)
         val b = at(form.inner, form.layers + 1)

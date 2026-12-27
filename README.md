@@ -3,12 +3,12 @@
 This project brings *Frontier: Elite II* (David Braben, GameTek, 1993) to modern platforms. The rules are written anew in
 Kotlin from a complete description of the DOS version, and checked against what the original does, number by number.
 
-**In the making.** You can start from each of the three places, leave the port, fly by hand or by autopilot, land and dock,
+You can start from each of the three places, leave the port, fly by hand or by autopilot, land and dock,
 look at all the maps and jump to other stars; crash, and you see the stone the makers drew. You can trade, buy fittings,
 repairs and other ships, read the bulletin board, talk by radio, pay the police, and save: games go to the DOS version and
 back. Pirates attack, you shoot back with guns and missiles, and the police come after who breaks the law. You can carry
 passengers and parcels, hire a crew, work for the forces of both great powers and dig with machines. It sounds as it did on an AdLib card or on the
-speaker of a PC, with all its music, and is played with keys, a mouse or fingers. Behind the game is a library with its 225 pictures, its texts in its
+speaker of a PC, with all its music, and is played with keys, a mouse or fingers. The picture is the original's, point for point, or a sharp one for the window you have. Behind the game is a library with its 225 pictures, its texts in its
 own font, every star system of its galaxy with all bodies, and your saved games.
 
 ## Getting the game data
@@ -52,6 +52,7 @@ What the buttons of the panel do can be clicked as well.
 | | `4` `5`, or a click on the box | the game saved last, the list of all |
 | | any other key or a click elsewhere | the choice of a start; once more: start 1 |
 | Everywhere | `Tab`, or *Library* | the library, and back; the game stands still meanwhile. *New game* is there too |
+| | `V`, or *Picture* | the original's picture or the sharp one |
 | In the game | `F1` | the view; again: behind, from a turret, from outside |
 | | `F2` | the map of the stars; again: the orbits |
 | | `F3` | about you, the crew, the hold, the ship; again: the next page |
@@ -227,6 +228,20 @@ nothing of the game and asks for the files: put them on the phone as one zip.
 were, with the time stopped (`»` goes on). In a jump, a start or a landing it is where you were just before. That is no saved game: save
 what you care for. A game that is over is not kept.
 
+### The picture
+
+*Picture* above the game, or `V`, goes round *Original* and *Sharp*, and the app remembers it. Both show the same game at the same moment; no rule knows which one
+you look at.
+
+- **Original:** 320 by 200 points, as the DOS game paints them.
+- **Sharp:** all that is made of models is drawn once more as fine as your window: ships, ports, cities, planets with their coasts, night and air, rings, the
+  maps of the stars and the orbits, the ship on the pages about it, the opening. The coasts bend where the original's bend, with new bends of the same kind between.
+- **What stays in points,** with either: the panel, all letters, the pictures of people and goods, the pages, the milky way, the frames and lines that are laid over a view. The small
+  pictures on ships and houses have no more in them than they had; they only lie straight now, in true perspective.
+- **Colours are the original's:** 256 at once, no smoothing at the edges, no new light.
+- What is wrong in the original's models and in its order from far to near is wrong here too.
+- On Android the sharp picture needs Android 10. Before that there is no button.
+
 ### Sound
 
 The app runs the game's own sound programs and plays them on an AdLib card or a PC speaker written in Kotlin. The button `Sound:` above the
@@ -260,7 +275,7 @@ A game can be saved in the middle of a fight, and while those who arrived are st
 
 - `sharedLogic` — files, numbers, texts, galaxy, drawing, rules. No Compose. Its packages build on each other in one direction:
   `data`, `numbers`, `audio`, `texts`, `galaxy`, `draw`, `rules`, `screens`, `game`. In `draw`: `paint` fills shapes, `model` turns a 3D
-  model into shapes, `view` puts the things of a scene before the camera. In `rules`: `flight` moves things, `ships` lets others
+  model into shapes, `sharp` makes triangles for a fine window out of what those shapes were made from, `view` puts the things of a scene before the camera. In `rules`: `flight` moves things, `ships` lets others
   think, `trade` keeps the markets, `own` is the player's ship, `travel` jumps and fills a system, `careers` keeps what was agreed: clients, contracts, crew, machines and ranks, `desk` talks at the desk, by radio and
   about you, `files` keeps the preferences and saved games. `game` puts them into passes.
   `audio` has the two sound programs, the chip of the AdLib card and the speaker, and makes samples of what they write; the rules only ask for a sound by its number
