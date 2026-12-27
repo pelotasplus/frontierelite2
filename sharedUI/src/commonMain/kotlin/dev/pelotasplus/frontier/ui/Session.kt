@@ -17,6 +17,7 @@ import dev.pelotasplus.frontier.rules.files.Health
 import dev.pelotasplus.frontier.screens.Choice
 import dev.pelotasplus.frontier.screens.Hands
 import dev.pelotasplus.frontier.screens.Input
+import dev.pelotasplus.frontier.screens.Key
 import dev.pelotasplus.frontier.screens.Next
 import dev.pelotasplus.frontier.screens.Shown
 import dev.pelotasplus.frontier.screens.StartScreen
@@ -62,7 +63,7 @@ class Session(
     /** Whether the library is before the game. */
     internal var isLibrary by mutableStateOf(false)
 
-    var now: Now = game?.let(::goesOn) ?: opening()
+    var now: Now by mutableStateOf(game?.let(::goesOn) ?: opening())
         private set
     private val keys = ArrayList<Int>()
 
@@ -148,6 +149,25 @@ class Session(
     private fun goesOn(game: ByteArray): Flight? = KeptGame.read(game)?.let { FlightScreen.resume(program, scenery, it, lasting, box) }?.let {
         it.pass(Input(), TICKS)
         Flight(0, it)
+    }
+
+    /** A flight whose time goes on, as of the last pass. */
+    internal var isRunning by mutableStateOf(false)
+        private set
+
+    internal val canGoBack get() = isLibrary || flight != null
+
+    /** Out of the library, or what the page needs in a game: the end of a name, no to a question, else Escape. */
+    internal fun back(): Boolean {
+        val flight = flight
+        when {
+            isLibrary -> isLibrary = false
+            flight == null -> return false
+            flight.isTyping -> tap(ENTER)
+            flight.isAsked -> tap('n'.code)
+            else -> tap(Key.ESCAPE)
+        }
+        return true
     }
 
     /** The app may be ended now: the flight stays for the next run. */
@@ -242,6 +262,7 @@ class Session(
         fingers.pass()
         grip.pass(hands)
         step()
+        isRunning = flight?.isRunning ?: false
         // Once, also when a new screen had its first pass within this one.
         sound.post(box.pass(TICKS))
     }
@@ -289,6 +310,7 @@ class Session(
 
     private companion object {
         const val TICKS = 2
+        const val ENTER = 0x0D
         const val FROM_A_FILE = 0x400
 
         /** The game's mouse counts two for each point. */

@@ -202,8 +202,8 @@ internal class Pages(private val rules: Rules) : Screens {
 
     /** What a finger there means, on the page or the panel; null for a place in a view or on a map, and for nothing. */
     fun choiceAt(x: Int, y: Int): Choice? {
-        if (!canTurn) return choice(areas(), x, y)
-        if (y >= Panel.TOP) return choice(areas().filter { it.top >= Panel.TOP }, x, y)
+        if (y >= Panel.TOP) return choice(if (canTurn) areas().filter { it.top >= Panel.TOP } else areas(), x, y)
+        if (!canTurn) return choice(areas(), x, y) ?: areas().filter { it.top < Panel.TOP }.byItsWords(x, y)?.let { choice(it) }
         if (cockpit.isOpen) return radio.places().nearest(x, y, reach = 0)?.let { Choice(it, it.code, false, x to y, opened()) }
         // The bodies of a system are buttons; on the map of the stars their places are left over.
         return if (map === stars && state.panel.openMap == MapWords.SYSTEM) choice(areas().filter { it.top < Panel.TOP }, x, y) else null
@@ -211,13 +211,18 @@ internal class Pages(private val rules: Rules) : Screens {
 
     private fun choice(places: List<Area>, x: Int, y: Int): Choice? {
         val area = places.nearest(x, y) ?: return null
+        return choice(area, x)
+    }
+
+    private fun choice(area: Area, x: Int = 0): Choice {
         val isBar = map === orbits && area.code == OrbitMap.BAR
         val (across, down) = areas().pointIn(area)
         return Choice(area, null, isBar, (if (isBar) x.coerceIn(area.left, area.right) else across) to down, opened())
     }
 
-    /** Which page is open. */
-    private fun opened() = with(state) { listOf(panel.screen, panel.openMap, desk.page, status.page, files.mode, desk.first, desk.many) }
+    /** Which page is open. The desk's menus have one number: they are known by their headline and by what their rows are about. */
+    private fun opened() = with(state) { listOf(panel.screen, panel.openMap, desk.page, status.page, files.mode, desk.first, desk.many, desk.title) } +
+        (if (page === desk) rules.desk.rows.all.flatMap { listOf(it.text, it.who) } else emptyList())
 
     /** What the open page, view or map can be moved with. */
     val hands: Hands get() = when (state.panel.screen) {

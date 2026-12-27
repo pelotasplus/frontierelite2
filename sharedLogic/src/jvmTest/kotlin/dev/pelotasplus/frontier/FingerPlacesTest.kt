@@ -71,6 +71,29 @@ class FingerPlacesTest {
         assertFalse(before.isSame(assertNotNull(player.choice(128, 54))))
     }
 
+    /** A finger goes for the words. */
+    @Test fun theWordsOfARow() {
+        val player = Player().press(Key.F4).go()
+        fun code(x: Int, y: Int) = player.choice(x, y)?.area?.code
+        val rows = listOf(19, 54, 89, 124).map { assertNotNull(code(128, it)) }
+        assertEquals(4, rows.distinct().size)
+        assertEquals(rows, listOf(19, 54, 89, 124).map { code(200, it) })
+        assertEquals(rows[3], code(200, 134))
+        // The picture is no words.
+        assertNull(code(60, 80))
+        // Goods are bought and sold in one row: only the buttons tell which.
+        player.press('4'.code).go()
+        assertNotNull(code(128, 19))
+        assertNull(code(200, 100))
+        // The preferences stand in three columns: each button by the words behind it.
+        player.press(Key.ESCAPE, Key.ESCAPE).go()
+        assertEquals(1, player.state.files.mode)
+        for (place in player.screen.places().filter { it.top < 168 }) {
+            val y = place.top + place.bottom shr 1
+            assertEquals(place.code, code(place.right + 20, y), "${place.code.toString(16)} at ${place.right}, $y")
+        }
+    }
+
     @Test fun theBarOfTheOrbits() {
         val player = Player().press(Key.F2, Key.F2).go()
         val bar = assertNotNull(player.choice(300, 181))

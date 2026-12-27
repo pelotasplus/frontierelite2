@@ -114,6 +114,9 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
     /** The game is over but for what is still shown. */
     private val isAtTheEnd get() = stone >= 0 || isInPrison
 
+    /** Its time goes on by itself. */
+    val isRunning: Boolean get() = !isInPrison && !state.time.isPaused
+
     /** Any key goes on, and so does a tap anywhere: in prison, at the stone, and after a message of the files. */
     val isAnyTap: Boolean get() = isAtTheEnd || game.rules.filing.notice != null
 

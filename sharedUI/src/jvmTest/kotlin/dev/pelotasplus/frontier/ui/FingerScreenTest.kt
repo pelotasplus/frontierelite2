@@ -72,6 +72,22 @@ class FingerScreenTest {
         assertEquals(1, state.cockpit.mayGo)
     }
 
+    /** A finger that rests on a row opens its page, and presses nothing there. */
+    @Test fun aRestOpensOnePage() = runComposeUiTest {
+        open(Key.One)
+        tap(56, 192)
+        val pages = ArrayList<Pair<Int, Int>>()
+        touch { down(stage.at(178, 54)) }
+        repeat(200) {
+            pass()
+            (state.desk.page to state.desk.title).let { if (pages.lastOrNull() != it) pages += it }
+        }
+        assertEquals(2, pages.size, "$pages")
+        touch { up() }
+        pass(5)
+        assertEquals(pages.last(), state.desk.page to state.desk.title)
+    }
+
     /** It is chosen when it is lifted, not before. */
     @Test fun aSlidingFinger() = runComposeUiTest {
         open(Key.One)

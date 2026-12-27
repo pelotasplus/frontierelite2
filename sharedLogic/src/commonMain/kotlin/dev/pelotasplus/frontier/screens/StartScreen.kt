@@ -72,14 +72,23 @@ class StartScreen(
         }
     }
 
-    /** The key of a box, borders included. The original does nothing for a click elsewhere; here it is any other key, for who has none. */
-    private fun keyAt(place: Pair<Int, Int>): Int =
-        areas.lastOrNull { (left, top, right, bottom) -> place.first in left..right && place.second in top..bottom }?.get(4) ?: Key.OTHER
+    /**
+     * The key of a box, borders included. The original does nothing for a click elsewhere; here the line beside a box that is seen counts as the box, for a finger
+     * goes for the words, and the rest is any other key, for who has none.
+     */
+    private fun keyAt(place: Pair<Int, Int>): Int {
+        val (x, y) = place
+        val box = areas.lastOrNull { (left, top, right, bottom) -> x in left..right && y in top..bottom }
+            ?: if (world.clock < Opening.CHOICE) null else areas.lastOrNull { (left, top, _, bottom) -> x >= left - BESIDE && y in top - BESIDE..bottom + BESIDE }
+        return box?.get(4) ?: Key.OTHER
+    }
 
     private companion object {
         const val AREAS = 0x43
         const val BOXES = 5
         const val SLOTS = 115
+        /** Half of what is between two boxes. */
+        const val BESIDE = 6
         const val LIST_TOP = 0x0E
     }
 }

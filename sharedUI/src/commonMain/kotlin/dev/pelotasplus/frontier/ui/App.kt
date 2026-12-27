@@ -33,8 +33,20 @@ class Kept(internal val sound: SoundOutput = NoOutput) {
     /** The app is out of sight. */
     var isResting by sound::isResting
 
-    var session: Session? = null
+    var session: Session? by mutableStateOf(null)
         internal set
+
+    /** The game is on the screen, its opening too, and not the library. */
+    val isPlayed: Boolean get() = session?.isLibrary == false
+
+    /** Its time runs, whether anybody touches the screen or not. */
+    val isAwake: Boolean get() = isPlayed && session?.isRunning == true
+
+    /** Whether the button Back of a phone has a meaning of its own. */
+    val canGoBack: Boolean get() = session?.canGoBack == true
+
+    /** No: it is the system's. */
+    fun back(): Boolean = session?.back() == true
 
     /** The app goes out of sight, and may be ended there. Before there is a game there is nothing to keep, and what is kept already stays. */
     fun keep() { session?.keep() }

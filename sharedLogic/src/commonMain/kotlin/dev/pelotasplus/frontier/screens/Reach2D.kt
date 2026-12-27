@@ -18,6 +18,18 @@ fun List<Area>.nearest(x: Int, y: Int, reach: Int = FINGER): Area? {
     return best
 }
 
+/**
+ * The button whose words stand at a point: right of it, with no other column between, and at most [FINGER] above or below. Where two stand side by side
+ * nobody knows which is meant.
+ */
+fun List<Area>.byItsWords(x: Int, y: Int): Area? {
+    fun Area.away() = maxOf(s16(top) - y, y - s16(bottom), 0)
+    val row = filter { s16(it.right) < x && it.away() <= FINGER }
+    val column = row.maxOfOrNull { s16(it.left) } ?: return null
+    val button = row.filter { s16(it.left) == column }.minBy { it.away() }
+    return button.takeIf { row.none { other -> s16(other.left) < column && column - s16(other.right) <= FINGER } }
+}
+
 /** How far a point is from its edge, the longer of both ways; 0 inside. */
 private fun Area.beside(x: Int, y: Int) = maxOf(s16(left) - x, x - s16(right), s16(top) - y, y - s16(bottom)).coerceAtLeast(0)
 

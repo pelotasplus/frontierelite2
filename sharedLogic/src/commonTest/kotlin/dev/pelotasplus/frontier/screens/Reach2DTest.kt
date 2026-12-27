@@ -37,6 +37,36 @@ class Reach2DTest {
         assertNull(emptyList<Area>().nearest(0, 0))
     }
 
+    /** The words right of a button are its own, on their second line too; where a row has more buttons nobody knows which is meant. */
+    @Test fun theWordsBeside() {
+        fun List<Area>.of(x: Int, y: Int) = byItsWords(x, y)?.code
+        assertEquals(1, rows.of(200, 25))
+        assertEquals(2, rows.of(200, 58))
+        assertNull(rows.of(200, 59))
+        assertEquals(1, rows.of(200, 12))
+        assertNull(rows.of(200, 11))
+        // Of two lines the nearer.
+        assertEquals(1, rows.of(200, 34))
+        assertEquals(2, rows.of(200, 36))
+        // Left of it is nothing of it.
+        assertNull(rows.of(10, 25))
+        val two = rows + Area(36, 21, 46, 31, 3)
+        assertNull(two.of(200, 25))
+        assertEquals(2, two.of(200, 45))
+        assertNull(emptyList<Area>().of(1, 1))
+    }
+
+    /** On a page with columns the words are those of the column they stand in, whose lines may lie a little lower. */
+    @Test fun theWordsOfAColumn() {
+        val columns = rows + Area(150, 25, 160, 35, 3) + Area(150, 45, 160, 55, 4)
+        fun of(x: Int, y: Int) = columns.byItsWords(x, y)?.code
+        assertEquals(1, of(100, 25))
+        assertEquals(2, of(100, 45))
+        assertEquals(3, of(200, 21))
+        assertEquals(4, of(200, 42))
+        assertNull(of(200, 64))
+    }
+
     /** What is clicked for a place is that place's, also when others lie over its middle. */
     @Test fun aPointOfItsOwn() {
         assertEquals(25 to 25, rows.pointIn(rows[0]))

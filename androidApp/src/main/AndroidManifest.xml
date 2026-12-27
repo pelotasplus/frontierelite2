@@ -6,6 +6,7 @@
     <application
         android:allowBackup="false"
         android:appCategory="game"
+        android:icon="@mipmap/ic_launcher"
         android:label="Frontier: Elite II"
         android:supportsRtl="true"
         android:theme="@style/Theme.Frontier">

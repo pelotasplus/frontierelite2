@@ -74,6 +74,18 @@ class ScreensTest {
         assertSame(Next.Stay, screen().pass(Input(clicks = listOf(94 to 130)), 2))
     }
 
+    /** A finger goes for the words, or a little beside the box. Before they are seen only the boxes count, as in the original. */
+    @Test fun aClickOnTheLineIsItsKeyToo() {
+        fun shown() = screen().also { it.pass(keys('x'.code), 2) }
+        for ((y, how) in mapOf(44 to 0x001, 64 to 0x101, 84 to 0x201, 104 to 0x501, 124 to 0x401)) {
+            for ((x, by) in listOf(84 to 0, 125 to 0, 125 to -9, 125 to 9, 260 to 5, 104 to -9)) {
+                assertEquals(how, assertIs<Next.Start>(shown().pass(Input(clicks = listOf(x to y + by)), 2)).how, "$x, ${y + by}")
+            }
+        }
+        // Elsewhere it is any key still.
+        for (place in listOf(125 to 20, 40 to 84, 125 to 160)) assertEquals(0x001, assertIs<Next.Start>(shown().pass(Input(clicks = listOf(place)), 2)).how)
+    }
+
     /** The game waits until the space bar is up, and its picture stands still. */
     @Test fun aHeldSpaceBarDoesNotStartTwice() {
         val screen = screen()

@@ -3,17 +3,28 @@ package dev.pelotasplus.frontier.android
 import android.content.ContentResolver
 import android.content.res.AssetManager
 import android.net.Uri
+import android.graphics.Color
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import android.view.View
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import dev.pelotasplus.frontier.data.GameFiles
 import dev.pelotasplus.frontier.ui.App
 import dev.pelotasplus.frontier.ui.GameStore
@@ -56,14 +67,36 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app is black whatever the phone likes.
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         val store = AppStore(assets, File(filesDir, "game"))
         AppSaves.folder = File(filesDir, "saves")
         AppSaves.askFor = { savePicker.launch(arrayOf("*/*")) }
         AppSaves.askWhere = saveMaker::launch
         val keeper = keeper ?: KeptFile(filesDir) { Handler(Looper.getMainLooper()).post(it) }.also { keeper = it }
-        setContent { App(store, AppSaves, { picker.launch(arrayOf("*/*")) }, picked = picked, kept = kept, settings = FileSettings(filesDir), isTouch = true, keeper = keeper) }
+        window.decorView.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> keepGestures(view) }
+        setContent {
+            // The way home of the system stays its own at the opening and among the files.
+            BackHandler(kept.canGoBack) { kept.back() }
+            LaunchedEffect(kept.isPlayed) { full(kept.isPlayed) }
+            LaunchedEffect(kept.isAwake) {
+                if (kept.isAwake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+            App(store, AppSaves, { picker.launch(arrayOf("*/*")) }, picked = picked, kept = kept, settings = FileSettings(filesDir), isTouch = true, keeper = keeper)
+        }
     }
+
+    /** Without the bars of the system. A swipe from an edge brings them back for a moment. */
+    private fun full(isFull: Boolean) {
+        with(WindowCompat.getInsetsController(window, window.decorView)) {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (isFull) hide(WindowInsetsCompat.Type.systemBars()) else show(WindowInsetsCompat.Type.systemBars())
+        }
+        keepGestures(window.decorView)
+    }
+
+    /** The thumbs lie at the edges, where a swipe would else be the system's way back. */
+    private fun keepGestures(view: View) = ViewCompat.setSystemGestureExclusionRects(view, if (kept.isPlayed) listOf(Rect(0, 0, view.width, view.height)) else emptyList())
 
     override fun onStart() {
         super.onStart()
