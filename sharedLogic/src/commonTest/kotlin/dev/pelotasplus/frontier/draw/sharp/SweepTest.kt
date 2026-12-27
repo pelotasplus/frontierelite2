@@ -48,6 +48,19 @@ class SweepTest {
         assertEquals(setOf(10.25 to 20.5, 50.75 to 20.5, 50.75 to 60.125, 10.25 to 60.125), got.corners)
     }
 
+    /** A side without a place is none: whatever a planet out of an odd saved game comes to, no such number may reach the graphics card. */
+    @Test fun aSideThatIsNowhereIsLeftOut() {
+        for (odd in doubleArrayOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) for (k in 0..3) {
+            sweep.reset()
+            sweep.shape(10.0, 10.0, 50.0, 10.0, 50.0, 60.0, 10.0, 60.0)
+            val p = doubleArrayOf(20.0, 20.0, 30.0, 90.0).also { it[k] = odd }
+            sweep.edge(p[0], p[1], p[2], p[3])
+            val got = filled()
+            assertEquals(2000.0, got.of(7), 0.01, "$odd $k")
+            assertTrue(got.corners.all { (x, y) -> x.isFinite() && y.isFinite() }, "$odd $k")
+        }
+    }
+
     @Test fun aHoleStays() {
         sweep.reset()
         sweep.shape(10.0, 10.0, 110.0, 10.0, 110.0, 110.0, 10.0, 110.0)

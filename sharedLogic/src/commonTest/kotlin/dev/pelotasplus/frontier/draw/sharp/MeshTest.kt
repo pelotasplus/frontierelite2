@@ -94,6 +94,36 @@ class MeshTest {
         }
     }
 
+    /** It begins where it comes into the view, 40h before us: here 10 below the middle. */
+    @Test fun aLineFromBehindTheEye() {
+        for (isTurned in listOf(false, true)) {
+            val ends = if (isTurned) places(0, -20, 192, 0, 0, -64) else places(0, 0, -64, 0, -20, 192)
+            val y = Areas(paint(1200, Item.Line(0, 0, 0, 0, 6).of(Corners(ends)))).corners.map { it.second }
+            assertEquals(84.5 + 20, y.min(), 0.01)
+            assertEquals(84.5 + 40, y.max(), 0.01)
+        }
+    }
+
+    /** With a dent it is not cut from its first corner on. */
+    @Test fun aSurfaceWithADent() {
+        val got = Areas(paint(1200, Item.Quad(IntArray(8), 3).of(Corners(places(-40, 40, 256, 0, 20, 256, 40, 40, 256, 0, -40, 256)))))
+        assertEquals(80.0 * 80 / 2 - 80 * 20 / 2, got.of(shade(3)), 0.01)
+        assertEquals(-1, got.at(159.5, 84.5 - 30))
+        assertEquals(shade(3), got.at(159.5, 84.5))
+    }
+
+    /** ORIGINAL BUG: when all of a side is in the light its share has no room, and the whole tube gets the first colour. */
+    @Test fun aTubeInOneLight() {
+        fun tube(isWhole: Boolean) = Item.Outlined(Path().also { it.fill(3); it.fill(5) })
+            .of(Tube(places(-60, 0, 1024), places(60, 0, 1024), intArrayOf(0x7FFF, 0, 0), 20, 20, intArrayOf(0, 0x7FFF, 0), 0, isWhole))
+        val parted = Areas(paint(1200, tube(false)))
+        val whole = Areas(paint(1200, tube(true)))
+        val both = parted.of(shade(3)) + parted.of(shade(5))
+        assertTrue(parted.of(shade(3)) > both / 4 && parted.of(shade(5)) > both / 4, "$both")
+        assertEquals(both, whole.of(shade(3)), 0.1)
+        assertEquals(0.0, whole.of(shade(5)))
+    }
+
     @Test fun nothingIsNoCorner() = assertEquals(0, paint().count)
 
     /** A thing without a form, which no list with forms has, is left out. */

@@ -243,6 +243,7 @@ class SharpScreenTest {
         for (it in listOf(DpSize(960.dp, 720.dp), DpSize(320.dp, 240.dp), DpSize(1000.dp, 750.dp))) {
             size = it
             pass(2)
+            assertEquals(it.height.value.toInt(), flight.rows, "as fine as the window")
             assertRight("$it")
         }
         for (it in listOf(DpSize(200.dp, 150.dp), DpSize(700.dp, 3.dp), DpSize(0.dp, 0.dp), DpSize(300.dp, 900.dp))) {

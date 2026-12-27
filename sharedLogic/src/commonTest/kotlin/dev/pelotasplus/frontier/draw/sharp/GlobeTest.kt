@@ -174,6 +174,22 @@ class GlobeTest {
         assertTrue(seen > 40, "$seen")
     }
 
+    /** A saved game may hold any numbers: no light, a ball that is turned nowhere, or one with us in its very middle. */
+    @Test fun nothingButNumbersWhateverASaveHolds() {
+        val eye = Eye(1.1, -30.0)
+        val land = BallData.Land(4, 0, emptyList(), listOf(intArrayOf(-40, -40, -120, 0), intArrayOf(-40, 40, -120, 0), intArrayOf(40, 40, -120, 0), intArrayOf(40, -40, -120, 0)))
+        val dark = doubleArrayOf(0.0, 0.0, 0.0)
+        val all = arrayOf(cap(eye.ahead(10.0), 20.0), cap(dark, 80.0, 0x48), land)
+        val odd = hashMapOf("no light" to globe(eye, *all, sun = dark), "no axes" to globe(eye, *all, sun = eye.ahead(20.0), axes = IntArray(9)), "nothing" to globe(eye, *all, sun = dark, axes = IntArray(9)))
+        val any = odd.getValue("no light").let { it.ball to eye.ahead(20.0).bytes() }
+        for (size in intArrayOf(1, 0x4000, 0x5000, 0x7FFF)) for (fine in -7..24) for (z in 0..2) {
+            val at = intArrayOf(0, 0, z)
+            Limb.of(numbers, size, fine, at)?.let { odd["$size $fine $z"] = Globe(at, it, any.first, SQUARE, any.second, 1, 2, intArrayOf(1, 0, 0)) }
+        }
+        val bad = odd.filterValues { globe -> !paint(globe).mesh.places.withIndex().all { (i, v) -> v in 0f..(if (i % 2 == 0) 320f else 168f) } }.keys
+        assertTrue(odd.size > 200 && bad.isEmpty(), "${bad.size} ${bad.take(8)}")
+    }
+
     /** A layer that reaches from the horizon a hundredth farther from the point behind the ball. */
     @Test fun airLiesOverTheHorizon() {
         val eye = Eye(1.05, -15.0)

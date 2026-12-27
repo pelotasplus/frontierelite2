@@ -45,9 +45,9 @@ internal class Sweep {
 
     fun reset() { count = 0 }
 
-    /** One side of a shape. What lies above, below or beside the view is laid onto its edge or left out. */
+    /** One side of a shape. What lies above, below or beside the view is laid onto its edge or left out, and so is what is nowhere. */
     fun edge(x1: Double, y1: Double, x2: Double, y2: Double, change: Int = 1) {
-        if (y1 == y2) return
+        if (y1 == y2 || !(x1.isFinite() && y1.isFinite() && x2.isFinite() && y2.isFinite())) return
         if (y1 > y2) return edge(x2, y2, x1, y1, change)
         if (y2 <= 0 || y1 >= Lens.BOTTOM) return
         val slope = (x2 - x1) / (y2 - y1)

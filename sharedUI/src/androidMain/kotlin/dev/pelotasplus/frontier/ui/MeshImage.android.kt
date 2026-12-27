@@ -24,8 +24,11 @@ internal actual fun DrawScope.drawMesh(mesh: Mesh, argb: IntArray, stage: Stage)
         isFilterBitmap = false
     }
     canvas.save()
-    canvas.translate(stage.left.toFloat(), stage.top.toFloat())
-    canvas.scale(stage.width / Framebuffer.WIDTH.toFloat(), stage.height / Framebuffer.HEIGHT.toFloat())
-    canvas.drawVertices(Canvas.VertexMode.TRIANGLES, mesh.places.size, mesh.places, 0, mesh.sheetPlaces, 0, mesh.colours(argb), 0, null, 0, 0, paint)
-    canvas.restore()
+    try {
+        canvas.translate(stage.left.toFloat(), stage.top.toFloat())
+        canvas.scale(stage.width / Framebuffer.WIDTH.toFloat(), stage.height / Framebuffer.HEIGHT.toFloat())
+        canvas.drawVertices(Canvas.VertexMode.TRIANGLES, mesh.places.size, mesh.places, 0, mesh.sheetPlaces, 0, mesh.colours(argb), 0, null, 0, 0, paint)
+    } finally {
+        canvas.restore()
+    }
 }

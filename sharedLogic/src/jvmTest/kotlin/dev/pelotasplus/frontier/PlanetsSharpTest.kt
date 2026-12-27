@@ -130,15 +130,18 @@ class PlanetsSharpTest {
 
     @Test fun aFinerWindowHasMoreOfTheSameCoast() {
         var n = 0
+        var near = 0
         for ((name, item, globe, colours) in planets("views")) {
             if (globe.ball.borders.none { it is BallData.Land } || bends(item.path, globe).size < 20) continue
             n++
             val coarse = corners(item, colours, 200)
             val fine = corners(item, colours, 1200)
-            assertTrue(fine.size > coarse.size, "$name ${coarse.size} ${fine.size}")
+            // These two are seen from so near that the coast has to go on well beyond where the original stops.
+            val times = if (name == "views/world-7e" || name == "views/world-90") 5.5.also { near++ } else 1.01
+            assertTrue(fine.size > coarse.size * times, "$name ${coarse.size} ${fine.size}")
         }
         println("$n coasts")
-        assertTrue(n > 0)
+        assertTrue(n > 0 && near == 2)
     }
 
     /** The lowest layer of air begins where the ball ends: between them there would be a hair of what is behind both. */
