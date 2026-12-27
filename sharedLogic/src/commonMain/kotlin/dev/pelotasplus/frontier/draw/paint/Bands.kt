@@ -7,12 +7,35 @@ class Bands {
     private val changes = IntArray(ROWS * MOST)
     private val atLeft = IntArray(ROWS)
     private val rows = Rows()
+    private val points = IntArray(8)
     private var bottom = -1
 
     fun reset() {
         counts.fill(0)
         atLeft.fill(0)
         bottom = -1
+    }
+
+    /** All the borders of a ball. */
+    fun put(path: Path) {
+        val p = path.parts
+        reset()
+        var i = 0
+        while (i < path.size) when (p[i]) {
+            Path.LINE -> {
+                line(p[i + 2], p[i + 3], p[i + 4], p[i + 5], p[i + 1])
+                i += 6
+            }
+            Path.CURVE -> {
+                p.copyInto(points, 0, i + 2, i + 10)
+                curve(points, p[i + 1])
+                i += 10
+            }
+            else -> {
+                left(p[i + 2], p[i + 1])
+                i += 3
+            }
+        }
     }
 
     /** main:c99b: from this row up the left edge has another colour. */

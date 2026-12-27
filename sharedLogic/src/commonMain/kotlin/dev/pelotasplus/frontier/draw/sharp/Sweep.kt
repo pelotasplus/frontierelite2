@@ -82,7 +82,15 @@ internal class Sweep {
         changes[count++] = change
     }
 
-    private fun at(e: Int, y: Double) = start[e] + slope[e] * (y - top[e])
+    /** Rounding must not leave a hair of it out of the view. */
+    private fun at(e: Int, y: Double) = (start[e] + slope[e] * (y - top[e])).coerceIn(0.0, Lens.RIGHT)
+
+    /** What the changes of all sides to the left of a place come to. */
+    fun bits(x: Double, y: Double): Int {
+        var bits = 0
+        for (e in 0..<count) if (top[e] <= y && y < bottom[e] && at(e, y) <= x) bits = bits xor changes[e]
+        return bits
+    }
 
     /** All that was given since [reset], in the colours that [shadeOf] makes of the bits; none where it is below 0. */
     fun fill(mesh: Weaver, shadeOf: (Int) -> Int) {

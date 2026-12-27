@@ -2,6 +2,8 @@ package dev.pelotasplus.frontier.draw.sharp
 
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.draw.Colours
+import dev.pelotasplus.frontier.draw.model.Air
+import dev.pelotasplus.frontier.draw.model.Globe
 import dev.pelotasplus.frontier.draw.paint.Art
 import dev.pelotasplus.frontier.draw.paint.Corners
 import dev.pelotasplus.frontier.draw.paint.DrawList
@@ -13,6 +15,7 @@ import dev.pelotasplus.frontier.draw.paint.Rounds
 import dev.pelotasplus.frontier.draw.paint.Spike
 import dev.pelotasplus.frontier.draw.paint.Tree
 import dev.pelotasplus.frontier.draw.paint.Tube
+import dev.pelotasplus.frontier.numbers.Numbers
 import dev.pelotasplus.frontier.texts.Font
 import dev.pelotasplus.frontier.texts.letters
 
@@ -26,6 +29,7 @@ class SharpPainter(program: Program, art: Art, private val font: Font) {
     private val mesh = Weaver()
     private val pen = Pen(mesh)
     private val solids = Solids(pen)
+    private val globes = Globes(pen, Numbers(program), art)
     private val skins = Skins(art, pen)
     private val inks = IntArray(8)
 
@@ -51,7 +55,7 @@ class SharpPainter(program: Program, art: Art, private val font: Font) {
                 skins.surface((form as? Corners ?: return).places, item.picture, inks)
             }
             is Item.Outlined -> outlined(item.path, form ?: return, colours)
-            is Item.Banded -> {}
+            is Item.Banded -> if (item.entries.isNotEmpty()) globes.paint(form as? Globe ?: return, item.path, IntArray(item.entries.size) { colours.shade(item.entries[it]) })
             is Item.Curve -> solids.curve(form as? Corners ?: return, item, colours.shade(item.entry))
             is Item.Disc -> solids.disc(form as? Round ?: return, item, colours.shade(item.entry))
             is Item.Discs -> solids.discs(form as? Rounds ?: return, colours.shade(item.entry))
@@ -88,6 +92,7 @@ class SharpPainter(program: Program, art: Art, private val font: Font) {
             is Spike -> solids.spike(form, shades[0])
             is Round -> solids.halves(form, shades[0], shades[1])
             is Tube -> solids.tube(form, shades)
+            is Air -> globes.air(form, shades[0])
         }
     }
 

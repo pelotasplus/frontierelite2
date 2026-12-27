@@ -48,7 +48,7 @@ private class Ball(private val program: Program3D, private val ball: BallData) {
             across >= 0x199 -> wide(near, far, middle)
             else -> whole(near, far, middle)
         }
-        item.entries = Ground(program, ball, limb, path).draw()
+        item.entries = Ground(program, ball, limb, path, globe).draw()
     }
 
     private fun put(middle: IntArray) = program.put(program.distance(middle[0], middle[1], maxOf(middle[2], AFAR)), 2, item.also { it.form = globe })
@@ -128,6 +128,7 @@ private class Ball(private val program: Program3D, private val ball: BallData) {
         airColour()
         var points = IntArray(8) { if (it and 1 == 0) s16(four[it] + MIDDLE_X) else s16(MIDDLE_Y - four[it]) }
         var outer = Air.HORIZON
+        var layers = 0
         for (ring in ball.air) {
             if (ring.size <= detail[2]) continue
             val inner = IntArray(8) {
@@ -141,7 +142,7 @@ private class Ball(private val program: Program3D, private val ball: BallData) {
             outline.line(points[6], points[7], inner[6], inner[7])
             outline.fill(program.ask(ring.colour + shade))
             val low = outer * s16(ring.size) shr 14
-            program.put(-1, 0x3E, Item.Outlined(outline).also { it.form = globe?.let { globe -> Air(globe, outer, low) } })
+            program.put(-1, 0x3E, Item.Outlined(outline).also { it.form = globe?.let { globe -> Air(globe, outer, low, layers++) } })
             points = inner
             outer = low
         }
@@ -149,7 +150,7 @@ private class Ball(private val program: Program3D, private val ball: BallData) {
 }
 
 /** The borders on a ball: coasts, caps, and where the night begins. */
-private class Ground(private val program: Program3D, private val ball: BallData, private val limb: Limb, private val path: Path) {
+private class Ground(private val program: Program3D, private val ball: BallData, private val limb: Limb, private val path: Path, private val globe: Globe?) {
     private val list = program.list
     private val frame = program.frame
     private val numbers = program.numbers
@@ -159,6 +160,8 @@ private class Ground(private val program: Program3D, private val ball: BallData,
     private class Mark(val x: Int, val y: Int, val z: Int, val seen: Int, val column: Int, val row: Int)
 
     private var touched = false
+    private var number = 0
+    private var start = 0
     /** The colour in the lowest left corner of the view. */
     private var base = 0
     private var closed = false
@@ -181,10 +184,14 @@ private class Ground(private val program: Program3D, private val ball: BallData,
     /** Gives the entries of the colours: eight by day, and eight by night when there is one. */
     fun draw(): IntArray {
         val rows = colours()
-        for (border in ball.borders) when (border) {
-            is Cap -> cap(border)
-            is Land -> land(border)
+        for ((i, border) in ball.borders.withIndex()) {
+            number = 2 * i
+            when (border) {
+                is Cap -> cap(border)
+                is Land -> land(border)
+            }
         }
+        number = -3
         roughness = 0
         closed = true
         if (ball.hasNight) {
@@ -334,6 +341,7 @@ private class Ground(private val program: Program3D, private val ball: BallData,
 
     private fun begin(v: IntArray) {
         depth = detail[1] + 0x10
+        start = path.size
         for (end in arrayOf(leftEnd, rightEnd)) {
             end[0] = -40
             end[1] = 0
@@ -459,6 +467,8 @@ private class Ground(private val program: Program3D, private val ball: BallData,
     /** b082: back to the first point; then, is the lowest corner of the view inside? */
     private fun finish() {
         to(first)
+        if (path.size > start) globe?.drawn?.add(number)
+        number++
         val turns = when {
             leftEnd[1] != 0 -> leftEnd[1] < 0 && (leftEnd[2] and 1 != 0 || closed)
             rightEnd[1] != 0 -> rightEnd[1] > 0 && (rightEnd[2] and 1 != 0 || closed)

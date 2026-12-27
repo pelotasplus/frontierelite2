@@ -70,24 +70,7 @@ class Painter(program: Program, private val font: Font) {
     }
 
     private fun banded(item: Item.Banded, colours: Colours, canvas: Canvas) {
-        val p = item.path.parts
-        bands.reset()
-        var i = 0
-        while (i < item.path.size) when (p[i]) {
-            Path.LINE -> {
-                bands.line(p[i + 2], p[i + 3], p[i + 4], p[i + 5], p[i + 1])
-                i += 6
-            }
-            Path.CURVE -> {
-                p.copyInto(curve, 0, i + 2, i + 10)
-                bands.curve(curve, p[i + 1])
-                i += 10
-            }
-            else -> {
-                bands.left(p[i + 2], p[i + 1])
-                i += 3
-            }
-        }
+        bands.put(item.path)
         if (item.entries.isEmpty()) return
         for ((k, entry) in item.entries.withIndex()) shades[k] = colours.shade(entry)
         bands.fill(canvas, shades)
