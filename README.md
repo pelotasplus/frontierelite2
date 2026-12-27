@@ -18,7 +18,9 @@ The game itself is not in this repository. You need the files of your own copy o
 
 - **Desktop and development builds:** put them into `game-data/`, in capitals or not, single or as one zip.
   Git ignores that folder.
-- **The built web page and the Android app:** press "Choose the files or a zip". They stay on your device.
+- **The built web page and the Android app:** press "Choose the files or a zip". They stay on your device: nothing is uploaded.
+  Two builds carry your `game-data/` with them instead: the Android debug build, and a page you put online yourself with
+  `npx wrangler deploy` (see [Quick Start](#quick-start)).
 
 Other releases (Amiga, CD32, translations) are refused, not guessed at.
 
