@@ -116,8 +116,11 @@ class FingerPlacesTest {
         for (n in 0..<many) assertEquals('1'.code + n, player.choice(100, 0x18 + 0x1E * n)?.key, "row $n")
         assertNull(player.choice(100, 0x18 + 0x1E * many))
         assertTrue(player.screen.canTurn)
-        // Beside them the ship can be steered.
+        // Beside them the ship can be steered: exactly beside, for a view has no buttons near which one means them.
         assertNull(player.choice(5, 30))
+        val under = (0x18..0x9F).filter { player.choice(100, it) != null }
+        assertEquals(0x1E * many, (0..0x9F).count { player.choice(100, it) != null })
+        assertEquals((under.first()..under.last()).toList(), under)
         player.click(100, 0x18).go(2)
         assertTrue(radio.isOpen)
         assertEquals(many, radio.rows.all.size)

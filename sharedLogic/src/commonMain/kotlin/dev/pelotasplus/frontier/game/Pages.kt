@@ -220,8 +220,8 @@ internal class Pages(private val rules: Rules) : Screens {
         return Choice(area, null, isBar, (if (isBar) x.coerceIn(area.left, area.right) else across) to down, opened())
     }
 
-    /** Which page is open. The desk's menus have one number: they are known by their headline and by what their rows are about. */
-    private fun opened() = with(state) { listOf(panel.screen, panel.openMap, desk.page, status.page, files.mode, desk.first, desk.many, desk.title) } +
+    /** Which page is open. The desk's menus have one number: they are known by what their rows are about. */
+    private fun opened() = with(state) { listOf(panel.screen, panel.openMap, desk.page, status.page, files.mode, desk.first, desk.many) } +
         (if (page === desk) rules.desk.rows.all.flatMap { listOf(it.text, it.who) } else emptyList())
 
     /** What the open page, view or map can be moved with. */

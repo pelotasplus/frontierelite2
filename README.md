@@ -8,7 +8,7 @@ look at all the maps and jump to other stars; crash, and you see the stone the m
 repairs and other ships, read the bulletin board, talk by radio, pay the police, and save: games go to the DOS version and
 back. Pirates attack, you shoot back with guns and missiles, and the police come after who breaks the law. You can carry
 passengers and parcels, hire a crew, work for the forces of both great powers and dig with machines. It sounds as it did on an AdLib card or on the
-speaker of a PC, with all its music. Behind the game is a library with its 225 pictures, its texts in its
+speaker of a PC, with all its music, and is played with keys, a mouse or fingers. Behind the game is a library with its 225 pictures, its texts in its
 own font, every star system of its galaxy with all bodies, and your saved games.
 
 ## Getting the game data
@@ -35,7 +35,7 @@ Other releases (Amiga, CD32, translations) are refused, not guessed at.
 # The web page for others, without any file of the game: webApp/build/dist/wasmJs/productionExecutable
 ./gradlew :webApp:wasmJsBrowserDistribution
 
-# Android. The debug build carries your game-data/ in it: never give it to others
+# Android, see below. The debug build carries your game-data/ in it: never give it to others
 ./gradlew :androidApp:assembleDebug
 ```
 
@@ -133,6 +133,49 @@ the first one agrees, and *Hang up* ends it. All that you agreed to is on the pa
 - *Mining.* An MB4 from the shipyard weighs 30 tonnes. Land away from ports, `D` sets it down, and it says what is in the ground. It digs a tonne a week
   and holds ten. Come back, land beside it (a click on its row makes it the target), `D` empties it into the hold, and once more takes it in.
 
+### Playing by touch
+
+On a phone, a tablet or a touch screen. The game is played lying down. The first touch brings buttons beside the picture; a key or the mouse
+sends them away. All that the panel, the desk and the pages offer is chosen with a finger.
+
+| Where | What a finger does | |
+|---|---|---|
+| Opening | a tap on a line | that start; anywhere else: the choice of a start |
+| View | a drag | turns the ship, wherever it begins |
+| | a tap | the target: what is nearest to it |
+| Maps | a drag | turns or moves them |
+| | a tap | the star or body nearest to it |
+| Panel, desk, pages | a tap on a button, or on the words beside it | presses it when the finger is lifted. While it is down a glass above it shows what it will be: slide to another, or off all of them for none |
+| | resting on it, 0.6 seconds | presses it at once and goes on, so *Buy* buys tonne after tonne. Not the bomb and not the capsule |
+| Radio | a tap on a row | chooses it |
+| Buttons | `Esc` | stops the time; again: the preferences, with loading and saving at the right below |
+| | `«` `»` | slower and faster time |
+| | `View` | the next view, or back from a page |
+| | `Faster` `Slower`, `Fire` | while they are held; another finger may steer |
+| | arrows, `−` `+` | from outside and on the maps |
+| Names, answers | letters below the picture | instead of a keyboard; so are *Yes*, *No* and the letters for the policeman |
+
+Android's *Back* is `Esc`; in the library it goes back to the game, and while a name is written it ends it.
+
+A first flight as above, with fingers: the telephone, *Launch Request*, the icon above `7`, hold `Faster`. `View` shows the port behind you: tap
+it, then the icon above `7` until the panel says *Autopilot*, and `»`.
+
+### On an Android phone
+
+Android 7 or later.
+
+```bash
+./gradlew :androidApp:assembleDebug
+adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
+```
+
+That build has your `game-data/` in it: it is for your own phone only. One for others is `:androidApp:assembleRelease`; it has to be signed, holds
+nothing of the game and asks for the files: put them on the phone as one zip.
+
+**When you leave the app** the time stands still, and the game is kept: when Android has ended the app meanwhile, the next start goes on where you
+were, with the time stopped (`»` goes on). In a jump, a start or a landing it is where you were just before. That is no saved game: save
+what you care for. A game that is over is not kept.
+
 ### Sound
 
 The app runs the game's own sound programs and plays them on an AdLib card or a PC speaker written in Kotlin. The button `Sound:` above the
@@ -172,7 +215,7 @@ A game can be saved in the middle of a fight, and while those who arrived are st
   `audio` has the two sound programs, the chip of the AdLib card and the speaker, and makes samples of what they write; the rules only ask for a sound by its number
 - `sharedUI` — the Compose screens
 - `desktopApp`, `webApp`, `androidApp` — start-up, and finding and keeping the player's files
-- `measure` — how long pictures and their sound take on the desktop and in a browser; part of no other module
+- `measure` — how long pictures and their sound take on the desktop, in a browser and on a phone; part of no other module
 
 ### Tests
 

@@ -29,3 +29,9 @@ tasks.register<JavaExec>("measure") {
     classpath(main.output.allOutputs, main.runtimeDependencyFiles)
     mainClass.set("dev.pelotasplus.frontier.measure.MainKt")
 }
+
+// All of it in one folder, to be made into Android's code.
+tasks.register<Sync>("jars") {
+    from(tasks.named("jvmJar"), kotlin.jvm().compilations["main"].runtimeDependencyFiles)
+    into(layout.buildDirectory.dir("jars"))
+}
