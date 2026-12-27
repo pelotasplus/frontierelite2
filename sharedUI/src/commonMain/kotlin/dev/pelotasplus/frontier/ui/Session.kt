@@ -80,6 +80,14 @@ class Session(
     /** Whether the library is before the game. */
     internal var isLibrary by mutableStateOf(false)
 
+    internal fun opensLibrary(isGuide: Boolean) {
+        this.isGuide = isGuide
+        isLibrary = true
+    }
+
+    /** Whether it was asked for because of the page that tells how to play. */
+    internal var isGuide = false
+
     var now: Now by mutableStateOf(game?.let(::goesOn) ?: opening())
         private set
     private val keys = ArrayList<Int>()
@@ -93,6 +101,9 @@ class Session(
     /** The numbers of what went down since the last pass: it counts for one pass, even when it is up again before that. */
     private val pressed = HashSet<Int>()
     private val clicks = ArrayList<Pair<Int, Int>>()
+
+    /** Whether a thumb pressed what is held since the last pass. */
+    private var isNew = false
 
     /** Where the mouse was last, and whether it moved since the last pass: at rest it leaves the pointer to the keys. */
     private var place: Pair<Int, Int>? = null
@@ -132,7 +143,7 @@ class Session(
     internal val hands: Hands get() = flight?.hands ?: Hands.NONE
 
     /** Fingers on the buttons beside the picture. */
-    internal val grip = Grip(press = { down(it.code, it, it.scan) }, release = { up(it) }, again = ::tap)
+    internal val grip = Grip(press = { press(it) }, release = { up(it) }, again = ::tap)
 
     /** Whether these buttons are there. The first finger brings them, and the keyboard or the mouse sends them away. */
     internal var hasPad by mutableStateOf(false)
@@ -151,6 +162,9 @@ class Session(
         is Opening -> now.screen.shown
         is Flight -> now.screen.shown
     }
+    /** Before a game is chosen. */
+    internal val isOpening get() = now is Opening
+
     val clock: Int get() = when (val now = now) {
         is Opening -> now.screen.clock
         is Flight -> now.screen.game.state.world.clock
@@ -210,6 +224,12 @@ class Session(
         held[by] = Down(scan)
         if (scan != null) pressed += scan
         if (code != null) keys += code
+    }
+
+    /** A thumb goes down on a button. */
+    private fun press(key: PadKey) {
+        if (key.scan != null) isNew = true
+        down(key.code, key, key.scan)
     }
 
     /** The key for the other picture goes down. Yes: now it is wanted, and not only still held. While something is written it is a letter, and this is not asked. */
@@ -330,7 +350,8 @@ class Session(
     }
 
     private fun input(clicks: List<Pair<Int, Int>>, motion: Pair<Int, Int>, buttons: Int) =
-        Input(keys.toList(), held.values.mapNotNullTo(pressed.toHashSet()) { it.scan }, clicks, motion, buttons, place.takeIf { isMoved }).also {
+        Input(keys.toList(), held.values.mapNotNullTo(pressed.toHashSet()) { it.scan }, clicks, motion, buttons, place.takeIf { isMoved }, isNew).also {
+            isNew = false
             keys.clear()
             pressed.clear()
             isMoved = false

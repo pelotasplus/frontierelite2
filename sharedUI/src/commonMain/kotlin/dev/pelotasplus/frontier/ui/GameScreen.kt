@@ -68,7 +68,7 @@ import dev.pelotasplus.frontier.screens.Hands
 
 /** The game itself: a pass every 40 ms, its keys and its mouse. */
 @Composable
-fun GameScreen(session: Session, onCard: (Card) -> Unit = { session.card = it }, onLook: (Look2D) -> Unit = { session.look = it }, onLibrary: () -> Unit) {
+fun GameScreen(session: Session, onCard: (Card) -> Unit = { session.card = it }, onLook: (Look2D) -> Unit = { session.look = it }, onGuide: () -> Unit = {}, onLibrary: () -> Unit) {
     val focus = remember { FocusRequester() }
     var seen by remember(session) { mutableStateOf(Seen(session.shown)) }
     // The game draws its own pointer into its picture.
@@ -118,7 +118,12 @@ fun GameScreen(session: Session, onCard: (Card) -> Unit = { session.card = it },
             val library = @Composable { modifier: Modifier -> SmallButton("Library", layout.corner != null, modifier) { toLibrary() } }
             val look = @Composable { name: String, modifier: Modifier -> if (session.canSharpen) SmallButton(name, layout.corner != null, modifier) { toLook(session.look.next()) } }
             when (val corner = layout.corner) {
-                null -> Row(Modifier.align(Alignment.TopEnd)) { sound(); look("Picture: ${session.look.word}", Modifier); library(Modifier) }
+                null -> Row(Modifier.align(Alignment.TopEnd)) {
+                    if (session.isOpening) SmallButton(HOW_TO_PLAY, false) { onGuide() }
+                    sound()
+                    look("Picture: ${session.look.word}", Modifier)
+                    library(Modifier)
+                }
                 else -> Column(Modifier.at(corner)) {
                     sound()
                     Row { look(session.look.word, Modifier.weight(1f).semantics { contentDescription = "Picture: ${session.look.word}" }); library(Modifier.weight(1f)) }

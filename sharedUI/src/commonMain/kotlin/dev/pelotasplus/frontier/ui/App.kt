@@ -141,6 +141,7 @@ fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteAr
                             now.session.startAnew()
                             now.session.isLibrary = false
                         }) else null,
+                        isGuide = now.session.isGuide, isTouch = now.session.hasPad,
                     ) { now.session.isLibrary = false } else GameScreen(
                         now.session,
                         onCard = {
@@ -151,7 +152,8 @@ fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteAr
                             now.session.look = it
                             choose(now.session.choices)
                         },
-                    ) { now.session.isLibrary = true }
+                        onGuide = { now.session.opensLibrary(isGuide = true) },
+                    ) { now.session.opensLibrary(isGuide = false) }
                 }
             }
         }

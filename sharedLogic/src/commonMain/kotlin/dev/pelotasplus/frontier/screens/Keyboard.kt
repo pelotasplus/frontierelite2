@@ -15,7 +15,8 @@ class Keyboard(private val state: State, private val meaning: (Int) -> Int = { i
     private val waiting = ArrayDeque<Int>()
 
     /** Which keys are down now. It comes before the pointer, which some of them move. */
-    fun hold(held: Set<Int>) {
+    fun hold(held: Set<Int>, isNew: Boolean = false) {
+        if (isNew) devices.lastKey = 0
         for (n in 0..0xFF) if (n !in held && cockpit.isHeld(n)) up(n and 0x7F, n > 0x7F)
         for (n in held) if (!cockpit.isHeld(n)) down(n and 0x7F, n > 0x7F)
     }
@@ -30,7 +31,11 @@ class Keyboard(private val state: State, private val meaning: (Int) -> Int = { i
         if (state.loop.waitingKey == 0) waiting.removeFirstOrNull()?.let { give(meaning(it)) }
     }
 
-    /** A key by its number on the keyboard; the grey ones have the numbers of others. */
+    /**
+     * A key by its number on the keyboard; the grey ones have the numbers of others.
+     *
+     * ORIGINAL BUG: the same key once more is taken for one that repeats, also when it was up meanwhile, and what grows while it is held stays slow.
+     */
     fun down(scan: Int, isGrey: Boolean = false) {
         val key = if (isGrey) scan or 0x80 else scan
         cockpit.setHeld(key, true)

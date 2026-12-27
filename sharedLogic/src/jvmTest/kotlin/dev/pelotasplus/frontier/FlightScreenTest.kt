@@ -408,6 +408,21 @@ class FlightScreenTest {
         assertNotEquals(was, state.cockpit.isTargetScanned)
     }
 
+    /** The same key once more goes on slowly, as in the original, where another one mostly came between. A thumb has no others: each time it is a new one. */
+    @Test fun fasterTwiceInARow() {
+        val faster = 0x1C
+        fun sped(isNew: Boolean): List<Int> {
+            val player = Player.out()
+            return List(3) {
+                player.state.cockpit.speedSet = 0
+                player.pass(Input(held = setOf(faster), isNew = isNew)).hold(39, faster)
+                player.state.cockpit.speedSet.also { player.go(3) }
+            }
+        }
+        sped(isNew = false).let { assertTrue(it[1] < it[0] / 2 && it[2] == it[1], "$it") }
+        sped(isNew = true).let { assertEquals(1, it.toSet().size, "$it") }
+    }
+
     /** A click that was short, and two in a row, are not lost. */
     @Test fun twoClicksInTwoPasses() {
         val player = Player()

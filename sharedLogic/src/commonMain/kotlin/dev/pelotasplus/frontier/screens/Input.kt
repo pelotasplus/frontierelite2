@@ -30,10 +30,12 @@ object Key {
  * What the player did since the last pass: [keys] that went down, those that are [held], and [clicks] on the 320 by 200 points.
  * Held are keys by their number on the keyboard, 80h more for the grey ones. The mouse is at [place], if it is there at all; its
  * [motion], two for each point of the screen, and its [buttons], 1 left and 2 right, are for the [Pointer].
+ * It [isNew] when a finger went down on a button that is held: that counts as another key than the last one, whatever that was.
  */
 class Input(
     val keys: List<Int> = emptyList(), val held: Set<Int> = emptySet(), val clicks: List<Pair<Int, Int>> = emptyList(),
     val motion: Pair<Int, Int> = 0 to 0, val buttons: Int = 0, val place: Pair<Int, Int>? = null,
+    val isNew: Boolean = false,
 )
 
 /** The whole picture, 320 by 200, each point the number of a colour; the pointer is in it if it [hasPointer]. */

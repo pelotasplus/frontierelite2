@@ -29,11 +29,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 
-/** A look into the game: its pictures, its texts, its stars; and the saves. What is chosen on a page stays while others are looked at. */
+/** How to play, first of all where it [isGuide]; a look into the game: its pictures, its texts, its stars; and the saves. What is chosen on a page stays while others are looked at. */
 @Composable
-fun LibraryScreen(library: Library, saves: Saves, onNewGame: (() -> Unit)? = null, onBack: () -> Unit) {
+fun LibraryScreen(library: Library, saves: Saves, onNewGame: (() -> Unit)? = null, isGuide: Boolean = false, isTouch: Boolean = false, onBack: () -> Unit) {
     var isAsking by remember { mutableStateOf(false) }
-    var page by remember { mutableIntStateOf(0) }
+    var page by remember { mutableIntStateOf(if (isGuide) 0 else 1) }
     val picture = remember { mutableStateOf("0") }
     val words = remember { mutableStateOf("") }
     val text = remember { mutableIntStateOf(library.texts.numbers.first()) }
@@ -56,13 +56,14 @@ fun LibraryScreen(library: Library, saves: Saves, onNewGame: (() -> Unit)? = nul
             }
         }
         PrimaryTabRow(page) {
-            for ((i, name) in listOf("Pictures", "Texts", "Systems", "Saved games").withIndex()) Tab(page == i, { page = i }, text = { Text(name) })
+            for ((i, name) in listOf(HOW_TO_PLAY, "Pictures", "Texts", "Systems", "Saved games").withIndex()) Tab(page == i, { page = i }, text = { Text(name) })
         }
         Box(Modifier.fillMaxSize().padding(16.dp)) {
             when (page) {
-                0 -> PicturesPage(library, picture)
-                1 -> TextsPage(library, words, text)
-                2 -> SystemsPage(library, star)
+                0 -> GuidePage(isTouch)
+                1 -> PicturesPage(library, picture)
+                2 -> TextsPage(library, words, text)
+                3 -> SystemsPage(library, star)
                 else -> SavesPage(saves)
             }
         }

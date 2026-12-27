@@ -91,13 +91,37 @@ Only the ship of start 1 has an autopilot; at the other two `F7` turns the engin
 
 The keys `1` to `4` always mean the first word of a row. In the original they may mean the second, by where the pointer went last.
 
-**A first trade.** Start 1. `F4`, `4`: the stock market. A click on *Buy* takes a tonne. `Esc` twice, `F8`, *OK*: saved. End the game with
-`F10`, and at the opening `4` goes on where you were; when the program was closed in between, `5` shows the list.
+*How to play* at the opening, or the first page of the library, is the short way in; it says this:
 
-**A first flight.** Start 1. `F4`, `1`, `F7`: the ship lifts off. `F9`, hold `Z` for a moment and then `Enter`, and climb to some 60 km:
-lower down the autopilot flies into the ground, as the original's does. `F1` shows the port behind you: click it, then
-press `F7` until the panel says *Autopilot*. `]` makes the way shorter; slow down again with `[` when the ship goes round and round.
-Another star: `F2`, move the map until one within the circle is chosen, `F1`, `F8`.
+**Your first flight.**
+
+1. At the opening press `1`. You stand in a port on Merlin. `F1` goes round the views: ahead, behind, from the turret, from outside.
+2. `F4` is the desk of the port. `1` asks for leave to start, and the view comes back.
+3. `F7` starts the engines, and the ship rises by itself. When *Alt.* says 300 m, press `F9` to take the wheels in.
+4. Hold `Z` for a second, until you see nothing but sky.
+5. Hold `Enter` for three seconds. *Set* is the speed that you ask for: some 50,000 km/h.
+6. `]` makes the time faster. When *Actual* is above 25,000 km/h, you are high enough: `[` makes it slower again.
+7. `F1` shows what is behind you, and in the middle, far below, is the port. Click it: a green frame closes around it.
+8. Press `F7` until the panel says *Autopilot*. It flies back and lands without you. `]` makes the way shorter: again, whenever the time has
+   become slow.
+9. Save in the port: `Esc` twice, `F8`, and a click on *OK*. `F1` leads back to the view.
+
+End the game with `F10` in the preferences, and at the opening `4` goes on where you were; when the program was closed in between, `5` shows the list.
+Lower than step 6 the autopilot flies into the ground, as the original's does. When the ship goes round and round a port, slow down with `[`.
+
+**Your first jump.**
+
+1. `F4`, then `4`: the stock market. Click *Buy* beside *Animal Meat*: a tonne for some 95 credits, nearly all that you have.
+2. `F1` until the panel says *Front View*. Then start and climb as before, until *Actual* is above 25,000 km/h.
+3. `F2` is the map of the stars. Hold right and up until the panel names *Barnards Star*, 5.42 light years away.
+4. `F1`, then `F8`: the jump. It takes five days, and the tonne of hydrogen that was in your hold.
+5. `F2` twice: what goes round the new star. Hold the mouse on the yellow lens at 7 until the planet *Cooke* stands clear of the star, and
+   click it. Then click the lens twice, quickly: *Cooke* from near, with a port on it.
+6. `F10`, and a click on the port: *Griffiths Base* or *Miller Depot*. If none is to be seen, the arrows turn the planet.
+7. `F1`, and `F7` until the panel says *Autopilot*. Then `]` until the time is as fast as it goes: again, whenever it has become slow.
+8. In the port `F4` and `4` again, and *Sell* beside *Animal Meat*: some 170 credits.
+9. Before you buy anything else, buy a tonne of *Hydrogen Fuel* for the next jump: the arrow below the list brings up one more row each
+   time. Then save.
 
 **A first fight.** The three starts are not alike. About Mars there are no pirates. About Ross 154 there may be a few, about Lave
 many: start there with 3 and four homing missiles, or stay away. `F4`, launch, and make the time pass with `]`; an attack ends the fast time.
@@ -158,8 +182,34 @@ sends them away. All that the panel, the desk and the pages offer is chosen with
 
 Android's *Back* is `Esc`; in the library it goes back to the game, and while a name is written it ends it.
 
-A first flight as above, with fingers: the telephone, *Launch Request*, the icon above `7`, hold `Faster`. `View` shows the port behind you: tap
-it, then the icon above `7` until the panel says *Autopilot*, and `»`.
+The first flight with fingers:
+
+1. At the opening tap anywhere for the choice, then the first of the three starts. You stand in a port on Merlin. `View` goes round the
+   views: ahead, behind, from the turret, from outside.
+2. The telephone at the left below is the desk of the port. Tap *Launch Request*, and the view comes back.
+3. The icon above 7 starts the engines, and the ship rises by itself. When *Alt.* says 300 m, tap the icon above 9: the wheels go in.
+4. Put a finger on the view and drag it slowly down, a third of the picture, until you see nothing but sky.
+5. Hold `Faster` for three seconds. *Set* is the speed that you ask for: some 50,000 km/h.
+6. `»` makes the time faster. When *Actual* is above 25,000 km/h, you are high enough: `«` makes it slower again.
+7. `View` shows what is behind you, and in the middle, far below, is the port. Tap it: a green frame closes around it.
+8. Tap the icon above 7 until the panel says *Autopilot*. It flies back and lands without you. `»` makes the way shorter: again, whenever
+   the time has become slow.
+9. Save in the port: `Esc` twice, the icon above 8, and *OK*. `View` leads back to the view.
+
+The first jump:
+
+1. The telephone, then *Stockmarket*. Tap *Buy* beside *Animal Meat*: a tonne for some 95 credits, nearly all that you have.
+2. `View` until the panel says *Front View*. Then start and climb as before, until *Actual* is above 25,000 km/h.
+3. The second icon at the left below is the map of the stars. Hold `▶` and `▲` until the panel names *Barnards Star*, 5.42 light years away.
+4. `View`, then the icon above 8: the jump. It takes five days, and the tonne of hydrogen that was in your hold.
+5. The second icon twice: what goes round the new star. Hold `+` until the planet *Cooke* stands clear of the star, and tap it. Then tap the
+   yellow lens at 7 twice, quickly: *Cooke* from near, with a port on it.
+6. The icon above 10, and a tap on the port: *Griffiths Base* or *Miller Depot*. If none is to be seen, a drag turns the planet.
+7. `View`, and the icon above 7 until the panel says *Autopilot*. Then `»` until the time is as fast as it goes: again, whenever it has
+   become slow.
+8. In the port the telephone and *Stockmarket* again, and *Sell* beside *Animal Meat*: some 170 credits.
+9. Before you buy anything else, buy a tonne of *Hydrogen Fuel* for the next jump: the arrow below the list brings up one more row each
+   time. Then save.
 
 ### On an Android phone
 

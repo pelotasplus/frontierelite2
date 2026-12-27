@@ -96,7 +96,7 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
 
     private fun hear(input: Input) {
         isSpaceTaken = Cockpit.SPACE in input.held && (isSpaceTaken || game.rules.filing.isWaiting || wanted != null)
-        keyboard.hold(if (isSpaceTaken) input.held - Cockpit.SPACE else input.held)
+        keyboard.hold(if (isSpaceTaken) input.held - Cockpit.SPACE else input.held, input.isNew)
         input.clicks.forEach { if (clicks.size < MOST_CLICKS) clicks.addLast(it) }
         if (input.buttons and RIGHT != 0) {
             // It steers. The left one is down as well then, but chooses nothing.
