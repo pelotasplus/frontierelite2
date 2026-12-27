@@ -293,6 +293,23 @@ class Filing(
         return After.LOADED
     }
 
+    /**
+     * A game that the app has kept by itself. All that is open in this one closes, for the view opens anew: were it open already, it would turn.
+     * No: it is not good, and nothing has changed.
+     */
+    fun resume(file: ByteArray): Boolean {
+        val save = SaveFile.read(file)?.takeIf(health::isGood) ?: return false
+        state.take(save)
+        words.mode = 0
+        state.cockpit.scene = CLOSED
+        state.desk.isOpen = false
+        state.desk.isRadioOn = false
+        state.status.isOpen = false
+        state.panel.openMap = 0
+        state.orbitMap.open = 0
+        return true
+    }
+
     private fun noSave(): After {
         notice = Notice(NOT_A_SAVE)
         return After.STAY
@@ -360,6 +377,7 @@ class Filing(
         const val LAST = 0x504
         const val THE_LIST = 0x404
 
+        private const val CLOSED = 0x7F
         const val NOT_A_SAVE = 0x9415
         const val DELETING = 0x940B
         private const val ANY_ERROR = 0x940C

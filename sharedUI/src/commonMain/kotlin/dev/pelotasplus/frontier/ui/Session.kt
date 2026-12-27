@@ -9,6 +9,7 @@ import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.draw.view.Opening as Story
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.game.FlightScreen
+import dev.pelotasplus.frontier.game.KeptGame
 import dev.pelotasplus.frontier.game.Lasting
 import dev.pelotasplus.frontier.game.OpeningBoard
 import dev.pelotasplus.frontier.game.SoundBox
@@ -22,11 +23,15 @@ import dev.pelotasplus.frontier.screens.StartScreen
 
 /**
  * One game from the files on: which screen is there, and what the player did since its last pass. It is the page's or the
- * window's, not the composition's: that may be thrown away and made anew in the middle of a flight.
+ * window's, not the composition's: that may be thrown away and made anew in the middle of a flight. It goes on with the [game] that
+ * the [keeper] had, if there is a good one.
  */
-class Session(private val program: Program, store: SaveStore, private val sound: SoundOutput = NoOutput) {
+class Session(
+    private val program: Program, store: SaveStore, private val sound: SoundOutput = NoOutput, private val keeper: GameKeeper = NoKeeper, game: ByteArray? = null,
+) {
     sealed interface Now
     class Opening internal constructor(internal val screen: StartScreen) : Now
+    /** From the [start] 1 to 6 of the first screen, or 0 where it goes on from another run. */
     class Flight internal constructor(val start: Int, internal val screen: FlightScreen) : Now
 
     private class Down(val scan: Int?)
@@ -57,7 +62,7 @@ class Session(private val program: Program, store: SaveStore, private val sound:
     /** Whether the library is before the game. */
     internal var isLibrary by mutableStateOf(false)
 
-    var now: Now = opening()
+    var now: Now = game?.let(::goesOn) ?: opening()
         private set
     private val keys = ArrayList<Int>()
 
@@ -139,12 +144,26 @@ class Session(private val program: Program, store: SaveStore, private val sound:
         return Opening(StartScreen(program, scenery, story, slots, board.isEndless, board.dice))
     }
 
+    /** With its first picture, so that nothing else is seen or heard before. */
+    private fun goesOn(game: ByteArray): Flight? = KeptGame.read(game)?.let { FlightScreen.resume(program, scenery, it, lasting, box) }?.let {
+        it.pass(Input(), TICKS)
+        Flight(0, it)
+    }
+
+    /** The app may be ended now: the flight stays for the next run. */
+    fun keep() = keeper.keep(flight?.keep()?.write())
+
     /** Ends the flight, if there is one. */
     fun startAnew() {
         forgetKeys()
         (now as? Flight)?.screen?.leave()
-        now = opening()
+        now = ended()
         pass()
+    }
+
+    private fun ended(): Opening {
+        keeper.keep(null)
+        return opening()
     }
 
     /** A key writes [code] and has the number [scan] on the keyboard. The keyboard repeats it while it is held; the game hears of it once. */
@@ -238,7 +257,7 @@ class Session(private val program: Program, store: SaveStore, private val sound:
         }
         now = when (val next = next) {
             Next.Stay -> return
-            Next.Leave -> opening()
+            Next.Leave -> ended()
             is Next.Start -> Flight((next.how shr 8) + 1, FlightScreen(program, scenery, next.how, lasting, box))
         }
         // The new screen has its first picture before anything is shown of it.

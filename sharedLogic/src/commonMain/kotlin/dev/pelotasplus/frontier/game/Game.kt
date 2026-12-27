@@ -41,6 +41,12 @@ class Game internal constructor(internal val rules: Rules, private val screens: 
     val end: End? get() = loop.end
     val isOver get() = end != null
 
+    /** In the last pass a saved game was loaded. */
+    internal val isLoaded get() = loop.isLoaded
+
+    /** Whether the player could save it now. Not in a scene, where nobody takes orders. */
+    internal val mayBeSaved get() = !state.loop.hasNoKeys && state.world.state !in MainLoop.SCENES
+
     /** One pass of THE MAIN LOOP (main:02bb), the picture included. The timer has gone on by [ticks] of 1/50 s since the last. */
     fun pass(input: Input, ticks: Int) {
         if (isOver) return

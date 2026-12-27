@@ -146,6 +146,16 @@ class State(val program: Program, val world: World) {
         )
     }
 
+    /** The same, but of things that are gone nothing is left in it. */
+    fun toCleanSave(): SaveFile = toSave().also { save ->
+        var at = FLAGS
+        for (thing in things) {
+            val size = sizeOf(thing)
+            if (thing.flag == 0) save.objects.fill(0, at, at + size)
+            at += size
+        }
+    }
+
     /** el2m10:1b1a: over the game that runs. What is not in it stays. */
     fun take(save: SaveFile) {
         val snapshot = snapshot()

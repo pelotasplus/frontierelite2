@@ -226,15 +226,15 @@ class MainLoop(private val rules: Rules, private val screens: Screens) {
         isImprisoned()
     }
 
-    private companion object {
-        const val LIST = 0x2AC10004
-        const val MOVES = 1
-        const val THINKS = 2
-        const val BODY = 1
-        const val OURS = 3
-        const val A_BASE = 0x0E
-        const val A_MACHINE = 0x11
-        const val NEVER = -0x100000000L
+    internal companion object {
+        private const val LIST = 0x2AC10004
+        private const val MOVES = 1
+        private const val THINKS = 2
+        private const val BODY = 1
+        private const val OURS = 3
+        private const val A_BASE = 0x0E
+        private const val A_MACHINE = 0x11
+        private const val NEVER = -0x100000000L
 
         /** In a jump, and on the ways into and out of a station: there nobody takes orders. */
         val SCENES = setOf(Doing.JUMPING) + (0x18..0x44 step 4)

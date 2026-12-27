@@ -57,5 +57,6 @@ object Zip {
 
     private val TABLE = IntArray(256) { n -> (0 until 8).fold(n) { c, _ -> if (c and 1 != 0) c ushr 1 xor 0xEDB88320.toInt() else c ushr 1 } }
 
-    private fun crc(data: ByteArray): Int = data.fold(-1) { c, b -> TABLE[c xor b.toInt() and 0xFF] xor (c ushr 8) }.inv()
+    /** The checksum of a zip, which other files may have too. */
+    internal fun crc(data: ByteArray): Int = data.fold(-1) { c, b -> TABLE[c xor b.toInt() and 0xFF] xor (c ushr 8) }.inv()
 }

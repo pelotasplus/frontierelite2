@@ -9,7 +9,18 @@ class Lasting(val disk: Disk) {
 
     /** When a game ends. */
     fun from(state: State) {
-        kept = PLACES.map { state.world.data.copyOfRange(it.first, it.last + 1) }.reduce(ByteArray::plus)
+        kept = of(state)
+    }
+
+    /** What would go from this game to the next. */
+    fun of(state: State): ByteArray = PLACES.map { state.world.data.copyOfRange(it.first, it.last + 1) }.reduce(ByteArray::plus)
+
+    /** As it was in another run of the program, for as long as [what] says yes. No: it is as before. */
+    internal fun from(other: ByteArray, what: () -> Boolean): Boolean {
+        if (other.size != PLACES.sumOf { it.last + 1 - it.first }) return false
+        val before = kept
+        kept = other
+        return what().also { if (!it) kept = before }
     }
 
     /** When one starts. Before the first there is nothing, and what is there stays. */

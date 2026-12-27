@@ -128,6 +128,12 @@ internal class Pages(private val rules: Rules) : Screens {
 
     // ------------------------------------------------------------- drawing
 
+    /** The time stands, as after [Key.ESCAPE], but nothing is heard of it. */
+    fun stop() {
+        rules.timeControl.pause()
+        pace = PAUSE
+    }
+
     override fun isHidden() = views.isHidden(world)
 
     override fun build(state: Int) {

@@ -19,6 +19,7 @@ import dev.pelotasplus.frontier.ui.App
 import dev.pelotasplus.frontier.ui.GameStore
 import dev.pelotasplus.frontier.ui.FileSettings
 import dev.pelotasplus.frontier.ui.Kept
+import dev.pelotasplus.frontier.ui.KeptFile
 import dev.pelotasplus.frontier.ui.Picked
 import dev.pelotasplus.frontier.ui.soundOutput
 import java.io.ByteArrayOutputStream
@@ -32,6 +33,9 @@ private var picked by mutableStateOf<Picked?>(null)
 
 /** The game goes on in the next activity. */
 private val kept = Kept(soundOutput())
+
+/** One for all activities: what it does with the file comes one after the other. */
+private var keeper: KeptFile? = null
 
 /** Files may come from far away, so [work] is done aside and [onDone] called on the main thread. */
 internal fun <T> aside(work: () -> T, onDone: (T) -> Unit) {
@@ -57,7 +61,8 @@ class MainActivity : ComponentActivity() {
         AppSaves.folder = File(filesDir, "saves")
         AppSaves.askFor = { savePicker.launch(arrayOf("*/*")) }
         AppSaves.askWhere = saveMaker::launch
-        setContent { App(store, AppSaves, { picker.launch(arrayOf("*/*")) }, picked = picked, kept = kept, settings = FileSettings(filesDir), isTouch = true) }
+        val keeper = keeper ?: KeptFile(filesDir) { Handler(Looper.getMainLooper()).post(it) }.also { keeper = it }
+        setContent { App(store, AppSaves, { picker.launch(arrayOf("*/*")) }, picked = picked, kept = kept, settings = FileSettings(filesDir), isTouch = true, keeper = keeper) }
     }
 
     override fun onStart() {
@@ -67,6 +72,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         kept.isResting = true
+        kept.keep()
         super.onStop()
     }
 }

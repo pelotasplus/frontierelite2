@@ -13,15 +13,15 @@ import dev.pelotasplus.frontier.screens.Next
 import dev.pelotasplus.frontier.screens.screenX
 import dev.pelotasplus.frontier.screens.screenY
 
-/** A game with its screen, and who plays it: by keys, clicks and the mouse alone. */
-internal class Player(how: Int = 1, val lasting: Lasting = Lasting(SaveFolder()), val heard: Heard = Heard()) {
-    val screen = FlightScreen(Original.program, Recorded.scenery, how, lasting, heard)
+/** A game with its screen, and who plays it: by keys, clicks and the mouse alone. One that is [made] already had no pass yet. */
+internal class Player(how: Int = 1, val lasting: Lasting = Lasting(SaveFolder()), val heard: Heard = Heard(), made: FlightScreen? = null) {
+    val screen = made ?: FlightScreen(Original.program, Recorded.scenery, how, lasting, heard)
     val state get() = screen.game.state
     val doing get() = state.world.state
     var last: Next = Next.Stay
     val shown get() = state.panel.messageText.takeIf { state.panel.hasMessage }
 
-    init { go() }
+    init { if (made == null) go() }
 
     /** Whoever comes after us is gone before he is near: for what has nothing to do with fights. */
     var isLeftAlone = false
@@ -101,7 +101,28 @@ internal class Player(how: Int = 1, val lasting: Lasting = Lasting(SaveFolder())
     /** A name or anything else, letter by letter. */
     fun type(text: String) = press(*text.map { it.code }.toIntArray())
 
+    /** Somebody after us, so far ahead. */
+    fun hunter(metres: Int, kind: Int = 7) = checkNotNull(screen.game.rules.shipyard.make(kind)).also {
+        val nose = state.ship.column(AHEAD)
+        it.space = state.ship.space
+        it.turning = state.ship.turning
+        it.goal = state.world.ship
+        it.owner = 0xFB
+        it.order = Order.NEW_AIM
+        it.putPlaces(0x2C, LongArray(3) { n -> state.ship.place[n] + metres * 1000L * nose[n] / 0x7FFF })
+        it.speed = state.ship.speed
+        it.put8(0xA8, BEAM)
+    }
+
     companion object {
+        /** Out of the station at Lave and a little away, with nobody after us yet. */
+        fun out(clock: Int? = null) = Player(0x201).alone().also { if (clock != null) it.state.world.clock = clock }.launch().go(20).press(ENGINE).apply {
+            until("the flight") { doing == Doing.BY_HAND }
+            until("silence") { shown == null }
+            isLeftAlone = false
+        }
+
+        const val BEAM = 0x9A
         const val ENGINE = 0xF7
         const val WHEELS = 0xF9
         private const val FASTER = 0x1C

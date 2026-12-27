@@ -24,27 +24,8 @@ import kotlin.test.assertTrue
 
 /** Fights, the police and the end of the ship as the player meets them, by keys, clicks and what a saved game holds. */
 class FightsTest {
+    private fun out(clock: Int? = null) = Player.out(clock)
     private val Player.rules get() = screen.game.rules
-
-    /** Out of the station at Lave and a little away, with nobody after us yet. */
-    private fun out(clock: Int? = null) = Player(0x201).alone().also { if (clock != null) it.state.world.clock = clock }.launch().go(20).press(Player.ENGINE).apply {
-        until("the flight") { doing == Doing.BY_HAND }
-        until("silence") { shown == null }
-        isLeftAlone = false
-    }
-
-    /** Somebody after us, so far ahead. */
-    private fun Player.hunter(metres: Int, kind: Int = 7) = checkNotNull(rules.shipyard.make(kind)).also {
-        val nose = state.ship.column(AHEAD)
-        it.space = state.ship.space
-        it.turning = state.ship.turning
-        it.goal = state.world.ship
-        it.owner = 0xFB
-        it.order = Order.NEW_AIM
-        it.putPlaces(0x2C, LongArray(3) { n -> state.ship.place[n] + metres * 1000L * nose[n] / 0x7FFF })
-        it.speed = state.ship.speed
-        it.put8(0xA8, BEAM)
-    }
 
     private fun Player.offences() = state.said.map { it.text }
 
@@ -376,6 +357,6 @@ class FightsTest {
         const val NAME = 0xE0
         const val ENTER = 13
         /** A beam of 4 MW. */
-        const val BEAM = 0x9A
+        const val BEAM = Player.BEAM
     }
 }

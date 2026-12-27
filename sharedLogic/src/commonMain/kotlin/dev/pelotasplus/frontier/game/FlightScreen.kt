@@ -3,6 +3,7 @@ package dev.pelotasplus.frontier.game
 import dev.pelotasplus.frontier.audio.Silent
 import dev.pelotasplus.frontier.audio.Sound
 import dev.pelotasplus.frontier.data.Program
+import dev.pelotasplus.frontier.data.SaveFile
 import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.Palette
 import dev.pelotasplus.frontier.draw.Palettes
@@ -55,8 +56,13 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
     var shown = Shown(pages.on.pixels, palette())
         private set
 
+    /** The last state in which the player could have saved, and how many passes ago that was. */
+    private var copy: SaveFile? = null
+    private var since = 0
+
     init {
         state.devices.hasMouse = true
+        copy()
     }
 
     /** One pass; the timer has gone on by [ticks]. */
@@ -70,7 +76,7 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
         keyboard.tick(passed)
         pointer.tick(passed)
         when (game.end) {
-            null -> Unit
+            null -> remember()
             End.LEFT -> return leave()
             End.PRISON -> {
                 isInPrison = true
@@ -140,6 +146,25 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
     /** Somebody outside has put a file into the folder. */
     fun filesChanged() = game.rules.filing.refresh()
 
+    private fun copy() {
+        since = 0
+        copy = if (game.mayBeSaved) state.toCleanSave() else null
+    }
+
+    /** Whether a scene begins is known only inside the pass that begins it, so a copy is made each second. */
+    private fun remember() {
+        if (game.isLoaded) copy() else if (++since >= BETWEEN && game.mayBeSaved) copy()
+    }
+
+    /** The game as another run can go on with it: as it is now, or shortly before the scene that is seen. Null: it is over. */
+    fun keep(): KeptGame? {
+        if (isAtTheEnd || game.isOver || state.world.state == Doing.GONE) return null
+        val save = if (game.mayBeSaved) state.toCleanSave() else copy ?: return null
+        // Too large for a save, or with an end that none can have.
+        val file = try { save.write() } catch (_: IllegalArgumentException) { return null }
+        return KeptGame(lasting.of(state), file)
+    }
+
     /** What lasts longer than a game goes to the next. */
     fun leave(): Next {
         lasting.from(state)
@@ -206,13 +231,31 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
         return Next.Stay
     }
 
-    private companion object {
-        const val MOST_TICKS = 2
-        const val MOST_CLICKS = 4
-        const val LEFT = 1
-        const val RIGHT = 2
-        val NOWHERE = 0 to 0
+    companion object {
+        /** A game that was kept in another run, with its time stopped. Null: it is not good. */
+        fun resume(program: Program, scenery: Scenery, kept: KeptGame, lasting: Lasting, sound: Sound = Silent): FlightScreen? {
+            var made: FlightScreen? = null
+            lasting.from(kept.lasting) {
+                // What no save has comes from the start of a new game.
+                made = FlightScreen(program, scenery, FIRST_START, lasting, sound).takeIf { it.game.rules.filing.resume(kept.save) }
+                made != null
+            }
+            return made?.apply {
+                game.rules.goOn()
+                pages.stop()
+                copy()
+            }
+        }
+
+        private const val FIRST_START = 0x001
+        /** So many passes between two copies: a second. */
+        private const val BETWEEN = 25
+        private const val MOST_TICKS = 2
+        private const val MOST_CLICKS = 4
+        private const val LEFT = 1
+        private const val RIGHT = 2
+        private val NOWHERE = 0 to 0
         /** From this colour on a page has its own. */
-        const val OF_THE_VIEW = 0x80
+        private const val OF_THE_VIEW = 0x80
     }
 }

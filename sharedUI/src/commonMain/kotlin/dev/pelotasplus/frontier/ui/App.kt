@@ -36,6 +36,9 @@ class Kept(internal val sound: SoundOutput = NoOutput) {
     var session: Session? = null
         internal set
 
+    /** The app goes out of sight, and may be ended there. Before there is a game there is nothing to keep, and what is kept already stays. */
+    fun keep() { session?.keep() }
+
     /** The files it was made from, where they came by themselves. */
     internal var taken: Picked? = null
 }
@@ -43,21 +46,24 @@ class Kept(internal val sound: SoundOutput = NoOutput) {
 /**
  * The whole app. [store] keeps the game and [saves] what the player saves. [pick] lets the player choose files, where the platform can, and answers null when they cannot be read;
  * [problem] says where the platform has looked for them. [picked] are files that come without the call of [pick], as on
- * Android, where the app may be started anew while the player chooses. The game goes on in what is [kept]. [settings] keep the sound card.
+ * Android, where the app may be started anew while the player chooses. The game goes on in what is [kept]. [settings] keep the sound card,
+ * and the [keeper] the game of a run that was ended while nobody saw it.
  * Where it [isTouch] the buttons for the thumbs are there from the start.
  */
 @Composable
 fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) -> Unit)?, problem: String? = null, picked: Picked? = null, kept: Kept = remember { Kept() },
-        settings: Settings = NoSettings, isTouch: Boolean = false) {
+        settings: Settings = NoSettings, isTouch: Boolean = false, keeper: GameKeeper = NoKeeper) {
     var showing by remember { mutableStateOf(kept.session?.let(Showing::Game) ?: Showing.Nothing) }
 
     /** Whether they are the game. */
-    fun open(files: Map<String, ByteArray>?, otherwise: String?): Boolean {
+    fun open(files: Map<String, ByteArray>?, otherwise: String?, game: ByteArray? = null): Boolean {
         showing = try {
-            if (files == null) Showing.Files(otherwise) else Showing.Game(Session(GameFiles.open(files), saves, kept.sound).also {
+            if (files == null) Showing.Files(otherwise) else Showing.Game(Session(GameFiles.open(files), saves, kept.sound, keeper, game).also {
                 kept.card?.let { card -> it.card = card }
                 if (isTouch) it.touched()
                 kept.session = it
+                // It came too late to be seen, and nobody may ask for it again.
+                if (kept.isResting) it.keep()
             })
         } catch (e: ImportException) {
             Showing.Files(e.message)
@@ -74,7 +80,13 @@ fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteAr
         if (picked != null && picked !== kept.taken) {
             kept.taken = picked
             take(picked.files)
-        } else if (kept.session == null) store.load { open(it, null) }
+        } else if (kept.session == null) store.load { files ->
+            // Without the files nothing can be done with a game, and it stays.
+            if (files == null) open(null, null) else keeper.load { game ->
+                // Another window may have asked too, and only one of them has it.
+                kept.session?.let { showing = Showing.Game(it) } ?: open(files, null, game)
+            }
+        }
     }
     LaunchedEffect(settings) {
         if (kept.card == null) settings.load { word ->
