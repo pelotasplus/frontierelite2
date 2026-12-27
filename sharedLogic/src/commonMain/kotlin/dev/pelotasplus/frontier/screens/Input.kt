@@ -1,6 +1,9 @@
 package dev.pelotasplus.frontier.screens
 
+import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.Palette
+import dev.pelotasplus.frontier.draw.sharp.Mesh
+import dev.pelotasplus.frontier.draw.view.Laid
 
 /** The original's codes of keys: a letter or a digit is its own, small. */
 object Key {
@@ -34,7 +37,19 @@ class Input(
 )
 
 /** The whole picture, 320 by 200, each point the number of a colour; the pointer is in it if it [hasPointer]. */
-class Shown(val pixels: ByteArray, val palette: Palette, val hasPointer: Boolean = false)
+class Shown(val pixels: ByteArray, val palette: Palette, val hasPointer: Boolean = false, val sharp: Sharp? = null)
+
+/**
+ * The upper 168 rows once more, for as many points as a window has: the [mesh] on the picture [under] it, or on the colour [behind] where there is none; and over it
+ * those points of [Shown.pixels] that are marked in [over]. The rows below are only there.
+ */
+class Sharp(val under: ByteArray?, val behind: Int, val mesh: Mesh, val over: BooleanArray)
+
+/** What this screen shows now; nothing of it changes any more. With [isSharp] the view has the finer picture, if there is one. */
+internal fun Framebuffer.shown(palette: Palette, isSharp: Boolean, hasPointer: Boolean = false): Shown {
+    val laid = if (isSharp) layer as? Laid else null
+    return Shown(pixels.copyOf(), palette, hasPointer, laid?.let { Sharp(it.under, it.behind, it.mesh, written.copyOf(Framebuffer.VIEW)) })
+}
 
 /** What comes after a pass. */
 sealed interface Next {

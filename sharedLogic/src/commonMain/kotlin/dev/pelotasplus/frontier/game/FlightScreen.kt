@@ -23,6 +23,7 @@ import dev.pelotasplus.frontier.screens.Keyboard
 import dev.pelotasplus.frontier.screens.Next
 import dev.pelotasplus.frontier.screens.Pointer
 import dev.pelotasplus.frontier.screens.Shown
+import dev.pelotasplus.frontier.screens.shown
 
 /**
  * A game as the player sees it, from the first port or a saved game to the stone at its end. [how] is what the choice of the start says, and
@@ -52,6 +53,11 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
 
     /** A name is written, so letters are letters, large and small. */
     val isTyping get() = game.rules.filing.isTyping
+
+    /** How many rows of the window stand for the 200 of the original's screen, for the sharp picture; null for the original's alone. */
+    var rows: Int?
+        get() = state.world.rows
+        set(value) { state.world.rows = value }
 
     var shown = Shown(pages.on.pixels, palette())
         private set
@@ -84,7 +90,7 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
             }
             End.WRECK -> return stone()
         }
-        shown = state.loop.hasNoPointer.let { Shown(if (it) pages.on.pixels.copyOf() else pages.withPointer(), palette(), hasPointer = !it) }
+        shown = if (state.loop.hasNoPointer) pages.on.shown(palette(), rows != null) else pages.withPointer().shown(palette(), rows != null, hasPointer = true)
         return Next.Stay
     }
 
@@ -207,7 +213,7 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
     private fun prison(input: Input): Next {
         if (input.keys.isNotEmpty() || input.clicks.isNotEmpty()) return stone()
         pages.imprisoned()
-        shown = Shown(pages.on.pixels.copyOf(), palette(pages.prisonColours))
+        shown = pages.on.shown(palette(pages.prisonColours), isSharp = false)
         return Next.Stay
     }
 
@@ -230,7 +236,7 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
         world.colours.free()
         world.detail = world.detail.also { it[0] = maxOf(it[0], 0) }
         gravestone.paint(world, state.career.name, stone, canvas, pages.on)
-        shown = Shown(pages.on.pixels.copyOf(), world.colours.palette(fixed))
+        shown = pages.on.shown(world.colours.palette(fixed), rows != null)
         return Next.Stay
     }
 

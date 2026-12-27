@@ -3,15 +3,43 @@ package dev.pelotasplus.frontier.draw
 import dev.pelotasplus.frontier.texts.Font
 import dev.pelotasplus.frontier.texts.letters
 
-/** 320 by 200 numbers of colours. */
+/** 320 by 200 numbers of colours, of which the first [VIEW] are the view and the rest the panel. */
 class Framebuffer(val pixels: ByteArray = ByteArray(WIDTH * HEIGHT)) {
     init {
         require(pixels.size == WIDTH * HEIGHT)
     }
 
+    /** Something finer than these points that the view is a picture of. */
+    interface Layer
+
+    /** What the view was made from, if it has the finer picture at all; a flat page has none. */
+    var layer: Layer? = null
+        private set
+    /** The points that were written since the view was laid: they lie over it. */
+    val written = BooleanArray(WIDTH * HEIGHT)
+
+    /** The view was painted anew, all of it. */
+    fun lay(layer: Layer?) {
+        this.layer = layer
+        written.fill(false, 0, VIEW)
+    }
+
+    /** An empty page in the place of the view. */
+    fun clear(colour: Int) {
+        pixels.fill(colour.toByte(), 0, VIEW)
+        lay(null)
+    }
+
+    fun copy() = Framebuffer(pixels.copyOf()).also {
+        it.layer = layer
+        written.copyInto(it.written)
+    }
+
     private fun put(at: Int, colour: Int) {
         val place = at and 0xFFFF
-        if (place < pixels.size) pixels[place] = colour.toByte()
+        if (place >= pixels.size) return
+        pixels[place] = colour.toByte()
+        written[place] = true
     }
 
     /** [p] at [x], [y], only what lies in the box from [left], [top] on (slot 0220). */
@@ -21,7 +49,10 @@ class Framebuffer(val pixels: ByteArray = ByteArray(WIDTH * HEIGHT)) {
         for (j in maxOf(0, top - atY)..<minOf(p.height, top + height - atY)) {
             for (i in maxOf(0, left - atX)..<minOf(p.width, left + width - atX)) {
                 val colour = p.pixels[p.width * j + i]
-                if (!p.seeThrough || colour.toInt() != 0) pixels[WIDTH * (atY + j) + atX + i] = colour
+                if (p.seeThrough && colour.toInt() == 0) continue
+                val at = WIDTH * (atY + j) + atX + i
+                pixels[at] = colour
+                written[at] = true
             }
         }
     }
@@ -57,5 +88,6 @@ class Framebuffer(val pixels: ByteArray = ByteArray(WIDTH * HEIGHT)) {
     companion object {
         const val WIDTH = 320
         const val HEIGHT = 200
+        const val VIEW = WIDTH * 168
     }
 }

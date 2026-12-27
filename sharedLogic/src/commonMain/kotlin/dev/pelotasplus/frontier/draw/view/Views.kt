@@ -1,6 +1,7 @@
 package dev.pelotasplus.frontier.draw.view
 
 import dev.pelotasplus.frontier.data.Program
+import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.model.Models
 import dev.pelotasplus.frontier.draw.model.Shapes
 import dev.pelotasplus.frontier.draw.paint.Canvas
@@ -49,12 +50,12 @@ class Views(program: Program, private val numbers: Numbers, private val shapes: 
     }
 
     /**
-     * Gives the colours that [build] asked for their numbers, and paints. The [canvas] keeps what is on it when the world says
+     * Gives the colours that [build] asked for their numbers, and paints onto the view [on] the screen. What is there stays under it when the world says
      * so, and always under the scenes of a docking. Colours are freed elsewhere: once in a pass, before the next one is built.
      */
-    fun paint(world: World, list: DrawList, canvas: Canvas) {
+    fun paint(world: World, list: DrawList, canvas: Canvas, on: Framebuffer? = null) {
         val isNew = !world.keepsView && (world.state == CLOUDS || world.state in OUTDOORS)
-        easel.paint(world, list, canvas, if (isNew) BEHIND_ALL else null)
+        easel.paint(world, list, canvas, if (isNew) BEHIND_ALL else null, on)
     }
 
     private companion object {

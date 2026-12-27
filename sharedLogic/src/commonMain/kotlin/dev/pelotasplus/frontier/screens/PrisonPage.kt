@@ -18,6 +18,7 @@ class PrisonPage(private val side: MapSide, private val faces: Faces) : Page {
 
     override fun draw(on: Framebuffer, leftovers: Leftovers) {
         on.pixels.fill(0)
+        on.clear(0)
         val here = side.here()
         write(if (state.law.isTrustLost) GUILTY else ARRESTED, Values(d = here, e = here), on)
         faces.at(side, on)

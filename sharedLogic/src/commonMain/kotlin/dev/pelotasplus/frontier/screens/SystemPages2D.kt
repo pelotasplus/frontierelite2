@@ -61,7 +61,7 @@ class SystemPages2D(private val side: MapSide, private val orbits: OrbitMap) : P
     internal fun forget() { places = emptyList() }
 
     override fun draw(on: Framebuffer, leftovers: Leftovers) {
-        on.pixels.fill(BEHIND.toByte(), 0, MapSide.SIZE)
+        on.clear(BEHIND)
         val star = side.chosen() ?: return
         if (page != OVERVIEW || !isUnexplored) for (spot in spots) side.write.picture(spot.picture, spot.left, spot.top, on, Canvas.HEIGHT)
         val lines = when (page) {

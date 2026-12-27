@@ -89,7 +89,7 @@ class MapSide(
 
     /** An empty page, with this [air] behind it. */
     internal fun clear(air: Int, on: Framebuffer) {
-        on.pixels.fill(BEHIND_ALL.toByte(), 0, SIZE)
+        on.clear(BEHIND_ALL)
         state.world.air = air
         state.world.colours.air = air
     }
@@ -109,13 +109,10 @@ class MapSide(
     /** Paints a [list] on the upper part of the screen. */
     internal fun show(list: DrawList, on: Framebuffer) {
         val world = state.world
-        if (world.keepsView) on.pixels.copyInto(canvas.pixels, 0, 0, SIZE)
-        scenery.easel.paint(world, list, canvas, if (world.keepsView) null else BEHIND_ALL)
-        canvas.pixels.copyInto(on.pixels, 0, 0, SIZE)
+        scenery.easel.paint(world, list, canvas, if (world.keepsView) null else BEHIND_ALL, on)
     }
 
     internal companion object {
-        const val SIZE = Canvas.WIDTH * Canvas.HEIGHT
         const val BEHIND_ALL = 0x7F
         private const val AREAS = 0x5D7
         /** "Galactic Map", on all of them. */

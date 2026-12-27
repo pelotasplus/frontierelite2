@@ -9,6 +9,7 @@ import dev.pelotasplus.frontier.draw.model.Sight
 import dev.pelotasplus.frontier.draw.paint.Art
 import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.paint.Painter
+import dev.pelotasplus.frontier.draw.sharp.SharpPainter
 import dev.pelotasplus.frontier.galaxy.Galaxy
 import dev.pelotasplus.frontier.galaxy.Leftovers
 import dev.pelotasplus.frontier.galaxy.SpaceObject
@@ -28,7 +29,7 @@ class Scenery(program: Program) {
     val art by lazy { Art(program) }
     val models = Models(program, shapes, numbers, texts)
     val painter = Painter(program, font)
-    val easel = Easel(painter)
+    val easel = Easel(painter) { SharpPainter(program, art, font) }
     val views = Views(program, numbers, shapes, models, easel)
 
     /** One model alone that stands ready before the camera, as its [record] says, and nothing else: [stack] is where that of the original stands, [behind] the colour around it. */
@@ -38,9 +39,8 @@ class Scenery(program: Program) {
     ) {
         val list = world.newList(stack - SCRATCH)
         models.putReady(list, world.colours, shapes[table, record.model], record.data, sight, world.dice, world.day, world.detail, leftovers)
-        easel.paint(world, list, canvas, behind)
         on.pixels.fill(0)
-        canvas.pixels.copyInto(on.pixels, 0, 0, Canvas.WIDTH * Canvas.HEIGHT)
+        easel.paint(world, list, canvas, behind, on)
     }
 
     private companion object {

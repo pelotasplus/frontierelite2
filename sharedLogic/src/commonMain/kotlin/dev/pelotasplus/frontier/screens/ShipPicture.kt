@@ -27,10 +27,7 @@ class ShipPicture(private val side: MapSide) {
                 list, world.colours, scenery.shapes[ModelTable.GAME, record.model], Bytes(record.bytes), sight, world.dice, world.day, world.detail, leftovers,
             )
         }
-        val canvas = side.canvas
-        on.pixels.copyInto(canvas.pixels, 0, 0, MapSide.SIZE)
-        scenery.easel.paint(world, list, canvas, behind = null)
-        canvas.pixels.copyInto(on.pixels, 0, 0, MapSide.SIZE)
+        scenery.easel.paint(world, list, side.canvas, behind = null, on)
     }
 
     private companion object {

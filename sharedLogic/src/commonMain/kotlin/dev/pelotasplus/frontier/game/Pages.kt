@@ -168,9 +168,7 @@ internal class Pages(private val rules: Rules) : Screens {
 
     override fun paint() {
         list?.let {
-            on.pixels.copyInto(canvas.pixels, 0, 0, FLOOR)
-            views.paint(world, it, canvas)
-            canvas.pixels.copyInto(on.pixels, 0, 0, FLOOR)
+            views.paint(world, it, canvas, on)
             over.draw(on)
         }
         list = null
@@ -186,7 +184,7 @@ internal class Pages(private val rules: Rules) : Screens {
     val prisonColours get() = prison.colours
 
     /** A copy with the pointer on it. */
-    fun withPointer(): ByteArray = Framebuffer(on.pixels.copyOf()).also { write.picture(POINTER, state.devices.x, state.devices.y, it) }.pixels
+    fun withPointer(): Framebuffer = on.copy().also { write.picture(POINTER, state.devices.x, state.devices.y, it) }
 
     /** Where one can click. */
     fun areas(): List<Area> = when {

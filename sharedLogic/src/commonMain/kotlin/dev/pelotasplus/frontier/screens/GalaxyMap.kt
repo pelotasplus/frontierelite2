@@ -50,6 +50,7 @@ class GalaxyMap(private val side: MapSide) : Page {
             picture = side.scenery.galaxy.picture(x, y, zoom, wanted[3])
             made = wanted
         }
+        on.clear(0)
         picture.copyInto(on.pixels)
         for (label in side.scenery.galaxy.labels) {
             if (s16(label.zoom) < s16(zoom)) break

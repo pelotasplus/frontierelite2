@@ -35,6 +35,9 @@ class StartScreen(
     init { if (!isEndless) sounds.tune(Tune.OPENING) }
 
     val clock: Int get() = world.clock
+    /** How many rows of the window stand for the 200 of the original's screen, for the sharp picture; null for the original's alone. */
+    var rows: Int? by world::rows
+
     var shown = Shown(on.pixels, world.colours.palette(fixed))
         private set
 
@@ -49,7 +52,7 @@ class StartScreen(
         // Each picture that shows the choice ends it.
         if (world.titled && world.clock >= Opening.CHOICE) sounds.endTune()
         opening.words(world, on)
-        shown = Shown(on.pixels, world.colours.palette(fixed))
+        shown = on.shown(world.colours.palette(fixed), isSharp = rows != null)
         if (chosen == null) return Next.Stay
         if (Cockpit.SPACE in input.held) {
             waiting = chosen
