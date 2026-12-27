@@ -1,0 +1,23 @@
+# Cloudflare config for the web (wasmJs) build.
+#
+# frontier.pelotasplus.dev is the Worker `frontier`, with static assets (Workers Assets).
+# Deploy with:
+#   npx wrangler deploy
+#
+# `name` MUST match the Worker, or a new one is created. Check with:
+#   npx wrangler deployments list --name frontier
+#
+# The site holds the game's files, so it must never be open. The password is the secret SITE_PASSWORD; without it nobody gets in. Set it with:
+#   npx wrangler secret put SITE_PASSWORD
+name = "frontier"
+main = "webApp/site/password.js"
+compatibility_date = "2026-12-27"
+routes = [{ pattern = "frontier.pelotasplus.dev", custom_domain = true }]
+
+[build]
+command = "webApp/site/prepare.sh"
+
+[assets]
+directory = "webApp/build/deploy"
+binding = "ASSETS"
+run_worker_first = true

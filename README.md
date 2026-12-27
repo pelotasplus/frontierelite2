@@ -39,6 +39,9 @@ Other releases (Amiga, CD32, translations) are refused, not guessed at.
 ./gradlew :androidApp:assembleDebug
 ```
 
+`npx wrangler deploy` puts the page on Cloudflare **with your `game-data/` beside it**, behind a password (`wrangler.toml`, `webApp/site/`). That is for yourself:
+without the secret `SITE_PASSWORD` nobody gets in, and it must stay so, for the game is not ours to give away.
+
 On the page *Systems*, type a star's name (`Sol`, `Barnards Star`), a place (`0,0` is Sol's) or a place with a star's
 number (`0,0,3`).
 
