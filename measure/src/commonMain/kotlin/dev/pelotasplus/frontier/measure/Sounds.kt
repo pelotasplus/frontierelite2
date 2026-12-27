@@ -58,7 +58,7 @@ internal class Sounds(private val program: Program, private val scenery: Scenery
         }
         check(sum != 0f) { "it was silent" }
         took.sort()
-        println("pass $name median ${took[30]} us slowest ${took.last()} us")
+        println("${Kind.word}pass $name median ${took[30]} us slowest ${took.last()} us")
     }
 
     /** The tune of the opening comes so slowly that nothing is heard of it for some twenty seconds. */

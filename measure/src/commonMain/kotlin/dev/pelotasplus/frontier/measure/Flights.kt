@@ -20,6 +20,7 @@ internal abstract class Played(private val program: Program, private val scenery
     protected val state get() = screen.game.state
 
     private fun pass(input: Input) {
+        screen.rows = Kind.rows
         screen.pass(input, TICKS)
         ear?.hear()
     }
@@ -55,7 +56,8 @@ internal abstract class Played(private val program: Program, private val scenery
 
     protected fun report(name: String, took: LongArray) {
         took.sort()
-        println("pass $name median ${took[took.size / 2]} us slowest ${took.last()} us")
+        println("${Kind.word}pass $name median ${took[took.size / 2]} us slowest ${took.last()} us")
+        Kind.saw(name, screen.shown.sharp?.mesh)
     }
 
     protected fun sixty(name: String) = report(name, LongArray(60) { timed() })
