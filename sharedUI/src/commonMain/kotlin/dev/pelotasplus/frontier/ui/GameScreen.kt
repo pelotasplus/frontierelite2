@@ -161,8 +161,8 @@ private fun Picture(session: Session, image: ImageBitmap, isPointed: Boolean, un
                     // By what is there now, not by what was when the window was last drawn.
                     val layout = session.layout(size.width, size.height, density, session.hands)
                     if (event.changes.first().type == PointerType.Mouse) {
-                        isOverStage = session.take(event, layout.stage) && event.type != PointerEventType.Exit
                         if (event.type == PointerEventType.Press || event.type == PointerEventType.Move && mouse != event.changes.first().position) session.untouched()
+                        isOverStage = session.take(event, layout.stage) && event.type != PointerEventType.Exit
                         mouse = event.changes.first().position
                     } else {
                         isOverStage = false

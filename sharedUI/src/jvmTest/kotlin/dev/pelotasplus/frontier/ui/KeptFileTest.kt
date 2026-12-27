@@ -57,6 +57,8 @@ class KeptFileTest {
         assertContentEquals(byteArrayOf(2, 2), read())
         keeper.keep(byteArrayOf(3))
         keeper.keep(null)
+        // At once: the app may be ended now, and the lost ship would fly again.
+        assertFalse(file.exists())
         assertNull(read(keeper))
     }
 
@@ -150,6 +152,23 @@ class KeptFileTest {
         // And that is kept again.
         next.keep()
         assertEquals(next.flight().now, begin().flight().now)
+    }
+
+    /** Android may start a second window of the app before the first one is gone. */
+    @Test fun twoWindows() = runComposeUiTest {
+        screen()
+        val run = flown()
+        run.comes()
+        assertFalse(run.isResting)
+        run.comes()
+        run.goes()
+        assertFalse(run.isResting)
+        assertFalse(file.exists())
+        run.goes()
+        assertTrue(run.isResting)
+        assertTrue(file.exists())
+        run.comes()
+        assertFalse(run.isResting)
     }
 
     /** The app was only out of sight. */

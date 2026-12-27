@@ -124,6 +124,7 @@ class Session(
     fun touched() { hasPad = true }
 
     fun untouched() {
+        fingers.cancel()
         if (!hasPad) return
         grip.cancel()
         hasPad = false

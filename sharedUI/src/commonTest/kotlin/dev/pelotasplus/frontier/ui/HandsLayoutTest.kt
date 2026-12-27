@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 /** Where picture and buttons stand on each screen there may be. */
 class HandsLayoutTest {
     private val sizes = listOf(568 to 320, 640 to 360, 880 to 411, 914 to 411, 952 to 427, 1024 to 768, 800 to 600, 411 to 914, 360 to 640, 768 to 1024, 700 to 700)
-    private val densities = listOf(1f, 2.625f, 3f)
+    private val densities = listOf(1f, 1.3f, 2.3f, 2.6f, 2.625f, 2.8f, 3f)
     private val withPad = Hands.entries - listOf(Hands.NONE, Hands.WRITING, Hands.ASKED, Hands.LETTERS)
 
     private fun all(what: (width: Int, height: Int, density: Float, name: String) -> Unit) {

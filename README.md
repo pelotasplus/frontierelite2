@@ -143,8 +143,9 @@ sends them away. All that the panel, the desk and the pages offer is chosen with
 | Opening | a tap on a line | that start; anywhere else: the choice of a start |
 | View | a drag | turns the ship, wherever it begins |
 | | a tap | the target: what is nearest to it |
-| Maps | a drag | turns or moves them |
-| | a tap | the star or body nearest to it |
+| Maps | a drag | turns the stars and the orbits; the map of the galaxy lies flat |
+| | the arrows beside it | move the map: of the stars the one in the middle is chosen |
+| | a tap | in the orbits and in a system: the body there. On the map of the galaxy: back to the stars |
 | Panel, desk, pages | a tap on a button, or on the words beside it | presses it when the finger is lifted. While it is down a glass above it shows what it will be: slide to another, or off all of them for none |
 | | resting on it, 0.6 seconds | presses it at once and goes on, so *Buy* buys tonne after tonne. Not the bomb and not the capsule |
 | Radio | a tap on a row | chooses it |

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Fingers on the whole screen of the game. */
@@ -86,6 +89,32 @@ class FingerScreenTest {
         touch { up() }
         pass(5)
         assertEquals(pages.last(), state.desk.page to state.desk.title)
+    }
+
+    /** Whoever takes the mouse has nothing more under a finger. The finger is told to the session: the tests' own would be called off by their mouse. */
+    @Test fun theMouseTakesOver() = runComposeUiTest {
+        open(Key.One)
+        session.fingers.down(1, 56f, 192f)
+        pass(2)
+        assertNotNull(session.fingers.shown)
+        onNodeWithTag("game").performMouseInput { moveTo(Offset(300f, 100f)); moveTo(Offset(310f, 110f)) }
+        pass(2)
+        assertNull(session.fingers.shown)
+        session.fingers.up(1)
+        pass(2)
+        assertTrue(state.cockpit.isOpen)
+        // One that steers does not go on, and the click of the mouse is no shot.
+        session.fingers.down(2, 100f, 50f)
+        session.fingers.move(2, 120f, 50f)
+        pass(2)
+        val before = state.cockpit.pointer.toList()
+        onNodeWithTag("game").performMouseInput { moveTo(Offset(300f, 120f)); press() }
+        session.fingers.move(2, 150f, 50f)
+        pass(2)
+        assertFalse(state.devices.isRightDown)
+        assertTrue(state.devices.isLeftDown)
+        assertEquals(before, state.cockpit.pointer.toList())
+        onNodeWithTag("game").performMouseInput { release() }
     }
 
     /** It is chosen when it is lifted, not before. */

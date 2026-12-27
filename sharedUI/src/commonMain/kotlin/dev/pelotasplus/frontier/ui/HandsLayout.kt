@@ -108,7 +108,7 @@ fun layoutOf(width: Int, height: Int, density: Float, hands: Hands): HandsLayout
     if (width < 2 * column + px(GAP) || stage.height * 5L < minOf(width, height) * 2L) return whole
     val top = if (isBeside) 0 else stage.height + px(GAP)
     fun room(left: Int, cell: Cell) =
-        Room(left + px(cell.x), if (cell.y < 0) height - px(-cell.y) else top + px(cell.y), minOf(ceil(cell.width * density).toInt(), column - px(cell.x)), ceil(cell.height * density).toInt())
+        Room(left + px(cell.x), if (cell.y < 0) height - ceil(-cell.y * density).toInt() else top + px(cell.y), minOf(ceil(cell.width * density).toInt(), column - px(cell.x)), ceil(cell.height * density).toInt())
     val pad = keysOf(hands).map { key -> Placed(key, LEFT[key]?.let { room(0, it) } ?: room(width - column, RIGHT.getValue(key))) }
     return HandsLayout(stage, pad, room(0, Cell(0, 0, COLUMN, 2 * HIGH)))
 }

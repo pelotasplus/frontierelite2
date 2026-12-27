@@ -54,7 +54,7 @@ internal class Fingers(private val table: Table) {
     fun down(id: Long, x: Float, y: Float) {
         val finger = Finger(x, y, Kind.NOBODYS)
         all[id] = finger
-        if (x < 0 || y < 0 || x >= Framebuffer.WIDTH || y >= Framebuffer.HEIGHT) return
+        if (isBeside(x, y)) return
         val choice = table.choiceAt(x.toInt(), y.toInt())
         when {
             table.isAnyTap -> finger.kind = Kind.TAP
@@ -115,7 +115,10 @@ internal class Fingers(private val table: Table) {
     }
 
     /** Nothing stays down, nothing is chosen, and what these fingers do from now on is for nobody. */
-    fun cancel() = all.values.forEach(::letGo)
+    fun cancel() {
+        all.values.forEach(::letGo)
+        all.clear()
+    }
 
     private fun letGo(finger: Finger) {
         when (finger.kind) {
@@ -145,7 +148,10 @@ internal class Fingers(private val table: Table) {
         }
     }
 
-    private fun choiceOf(finger: Finger) = table.choiceAt(finger.x.toInt(), finger.y.toInt())
+    /** Beside the picture nothing is meant, however near. */
+    private fun choiceOf(finger: Finger) = if (isBeside(finger.x, finger.y)) null else table.choiceAt(finger.x.toInt(), finger.y.toInt())
+
+    private fun isBeside(x: Float, y: Float) = x < 0 || y < 0 || x >= Framebuffer.WIDTH || y >= Framebuffer.HEIGHT
 
     private fun look(finger: Finger) {
         val now = choiceOf(finger)

@@ -36,7 +36,10 @@ internal class Grip(private val press: (PadKey) -> Unit, private val release: (P
     }
 
     /** What these fingers do from now on is for nobody. */
-    fun cancel() = all.values.forEach(::letGo)
+    fun cancel() {
+        all.values.forEach(::letGo)
+        all.clear()
+    }
 
     private fun letGo(finger: Finger) {
         val key = finger.key ?: return

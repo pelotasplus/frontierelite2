@@ -100,12 +100,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        kept.isResting = false
+        kept.comes()
     }
 
     override fun onStop() {
-        kept.isResting = true
-        kept.keep()
+        kept.goes()
         super.onStop()
     }
 }

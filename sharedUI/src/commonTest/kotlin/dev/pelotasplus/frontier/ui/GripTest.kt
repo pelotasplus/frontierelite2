@@ -3,6 +3,7 @@ package dev.pelotasplus.frontier.ui
 import dev.pelotasplus.frontier.screens.Hands
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Fingers on the buttons, without a window. */
@@ -63,6 +64,17 @@ class GripTest {
         assertEquals(listOf("VIEW up"), all())
         grip.pass(Hands.FLIGHT)
         grip.cancel()
+        assertEquals(emptyList(), all())
+    }
+
+    /** Their numbers may come again, for fingers on the picture. */
+    @Test fun whoIsCalledOffIsForgotten() {
+        grip.down(1, placed(PadKey.FASTER))
+        grip.down(2, placed(PadKey.FASTER))
+        grip.cancel()
+        assertEquals(listOf("FASTER down", "FASTER up"), all())
+        assertFalse(grip.has(1) || grip.has(2))
+        grip.up(1)
         assertEquals(emptyList(), all())
     }
 }

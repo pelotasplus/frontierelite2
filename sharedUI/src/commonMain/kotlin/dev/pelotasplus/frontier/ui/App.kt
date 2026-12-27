@@ -33,6 +33,22 @@ class Kept(internal val sound: SoundOutput = NoOutput) {
     /** The app is out of sight. */
     var isResting by sound::isResting
 
+    /** How many windows of the app are seen: for a moment, or side by side, there may be two. */
+    private var seen = 0
+
+    /** A window of the app is seen. */
+    fun comes() {
+        seen++
+        isResting = false
+    }
+
+    /** It is no more. After the last one the app may be ended. */
+    fun goes() {
+        if (--seen > 0) return
+        isResting = true
+        keep()
+    }
+
     var session: Session? by mutableStateOf(null)
         internal set
 

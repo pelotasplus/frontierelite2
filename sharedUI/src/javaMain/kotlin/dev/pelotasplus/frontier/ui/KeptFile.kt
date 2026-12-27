@@ -27,11 +27,10 @@ class KeptFile(private val folder: File, private val onScreen: (() -> Unit) -> U
         onScreen { onDone(data.takeIf { isAway }) }
     }
 
-    /** It is waited for, since the app may be ended right after; but not for long, or it is ended for that. */
+    /** It is waited for, since the app may be ended right after, and a game that is over would come again; but not for long, or it is ended for that. */
     override fun keep(data: ByteArray?) {
-        if (data == null) return disk.execute { file.delete() }
         try {
-            disk.submit { write(data) }.get(LONGEST, TimeUnit.MILLISECONDS)
+            disk.submit { if (data == null) file.delete() else write(data) }.get(LONGEST, TimeUnit.MILLISECONDS)
         } catch (_: TimeoutException) {
             // It may still be done in time.
         }

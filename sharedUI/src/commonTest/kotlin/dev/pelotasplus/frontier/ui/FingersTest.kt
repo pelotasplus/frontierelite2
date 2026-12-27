@@ -15,13 +15,15 @@ class FingersTest {
         var codes = listOf(1, 2, 0x62, 0x78, 0x80)
         var page = 0
         var keyed: Int? = null
+        /** Its first button is meant wherever the finger is. */
+        var isEverywhere = false
         var turned = 0f to 0f
 
         override var canTurn = true
         override var isAnyTap = false
         override fun choiceAt(x: Int, y: Int): Choice? {
-            val n = x / 20
-            if (y < 100 || n !in codes.indices) return null
+            val n = if (isEverywhere) 0 else x / 20
+            if (y < 100 && !isEverywhere || n !in codes.indices) return null
             val isBar = codes[n] == 0x80
             return Choice(Area(20 * n, 100, 20 * n + 19, 119, codes[n]), keyed, isBar, (if (isBar) x else 20 * n + 10) to 110, listOf(page))
         }
@@ -97,6 +99,25 @@ class FingersTest {
             fingers.up(2)
         }
         assertEquals(emptyList(), table.all())
+    }
+
+    /** On a page the words of a row reach to its end, and a panel's button a little beyond the edge: but not for a finger beside the picture. */
+    @Test fun nothingIsMeantBesideThePicture() {
+        table.isEverywhere = true
+        for ((x, y) in listOf(400f to 110f, -1f to 110f, 100f to 200f, 100f to -1f)) {
+            fingers.down(1, 5f, 110f)
+            fingers.move(1, x, y)
+            assertNull(assertNotNull(fingers.shown).choice, "$x, $y")
+            rest(20)
+            fingers.up(1)
+            assertEquals(emptyList(), table.all(), "$x, $y")
+        }
+        // One that is pressed is let go there.
+        fingers.down(1, 5f, 110f)
+        rest(15)
+        fingers.move(1, 400f, 110f)
+        assertEquals(1, table.all().count { it == "let go" })
+        fingers.up(1)
     }
 
     /** What has only a key gives that, and has nothing to be pressed. */
