@@ -11,9 +11,11 @@ import dev.pelotasplus.frontier.draw.view.Gravestone
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.numbers.stepOf
 import dev.pelotasplus.frontier.rules.Cockpit
+import dev.pelotasplus.frontier.rules.Doing
 import dev.pelotasplus.frontier.rules.TimeWords
 import dev.pelotasplus.frontier.rules.travel.TimeControl
 import dev.pelotasplus.frontier.screens.Choice
+import dev.pelotasplus.frontier.screens.Hands
 import dev.pelotasplus.frontier.screens.Input
 import dev.pelotasplus.frontier.screens.Key
 import dev.pelotasplus.frontier.screens.Keyboard
@@ -117,6 +119,18 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
 
     /** Where a tap goes in a view: to what is nearest to it. */
     fun aimedAt(x: Int, y: Int): Pair<Int, Int> = if (canTurn) pages.aimedAt(x, y) else x to y
+
+    /** A file is to be deleted, and yes or no is waited for. */
+    val isAsked: Boolean get() = game.rules.filing.isAsked
+
+    /** What the player's hands need now. Of a ship that is lost nothing can be moved. */
+    val hands: Hands get() = when {
+        isAtTheEnd || state.world.state == Doing.GONE -> Hands.NONE
+        isTyping -> Hands.WRITING
+        isAsked -> Hands.ASKED
+        wanted != null -> Hands.LETTERS
+        else -> pages.hands
+    }
 
     /** For the tests: where the mouse can click. */
     internal fun places() = pages.areas()

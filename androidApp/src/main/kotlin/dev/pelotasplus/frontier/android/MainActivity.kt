@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
         AppSaves.folder = File(filesDir, "saves")
         AppSaves.askFor = { savePicker.launch(arrayOf("*/*")) }
         AppSaves.askWhere = saveMaker::launch
-        setContent { App(store, AppSaves, { picker.launch(arrayOf("*/*")) }, picked = picked, kept = kept, settings = FileSettings(filesDir)) }
+        setContent { App(store, AppSaves, { picker.launch(arrayOf("*/*")) }, picked = picked, kept = kept, settings = FileSettings(filesDir), isTouch = true) }
     }
 
     override fun onStart() {

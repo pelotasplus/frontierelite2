@@ -43,6 +43,9 @@ class Filing(
     var notice: Notice? = null
         internal set
     val isWaiting get() = isTyping || notice != null
+
+    /** Whether a file is to be deleted: `y` does it, any other key does not. */
+    val isAsked get() = notice?.text == DELETING
     private var deleted = ""
 
     /** ORIGINAL BUG: from the start screen the button of the pause stays on the panel. */
@@ -176,9 +179,9 @@ class Filing(
             type(key)
             return After.STAY
         }
-        val isAsked = notice?.text == DELETING
+        val isMeant = isAsked && key == YES
         notice = null
-        if (isAsked && key == YES) try {
+        if (isMeant) try {
             disk.delete(words.path + deleted)
         } catch (why: DiskError) {
             failed(why.code)

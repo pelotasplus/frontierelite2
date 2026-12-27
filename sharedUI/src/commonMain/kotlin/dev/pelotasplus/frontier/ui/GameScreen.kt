@@ -4,10 +4,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
@@ -25,6 +27,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -53,6 +56,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
@@ -61,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.pelotasplus.frontier.audio.Card
 import dev.pelotasplus.frontier.draw.Framebuffer
+import dev.pelotasplus.frontier.screens.Hands
 import dev.pelotasplus.frontier.screens.Shown
 
 private fun Shown.image(): ImageBitmap {
@@ -77,6 +82,8 @@ fun GameScreen(session: Session, onCard: (Card) -> Unit = { session.card = it },
     var isPointed by remember(session) { mutableStateOf(session.shown.hasPointer) }
     var wanted by remember(session) { mutableStateOf(session.wanted) }
     var under by remember(session) { mutableStateOf<Under?>(null) }
+    var hands by remember(session) { mutableStateOf(session.hands) }
+    var pressed by remember(session) { mutableStateOf(emptySet<PadKey>()) }
     val toLibrary by rememberUpdatedState(onLibrary)
 
     val isFocused = LocalWindowInfo.current.isWindowFocused
@@ -92,21 +99,31 @@ fun GameScreen(session: Session, onCard: (Card) -> Unit = { session.card = it },
                 isPointed = session.shown.hasPointer
                 wanted = session.wanted
                 under = session.fingers.shown
+                hands = session.hands
+                pressed = session.grip.pressed
             }
         }
     }
     Column(
         Modifier.fillMaxSize().background(Color.Black).testTag("game")
-            .onPreviewKeyEvent { session.take(it) { toLibrary() } }
+            .onPreviewKeyEvent { event -> session.take(event) { toLibrary() }.also { if (it) session.untouched() } }
             .onFocusChanged { if (!it.hasFocus) session.forgetKeys() }
             .focusRequester(focus).focusable().safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.weight(1f)) {
-            Picture(session, image, isPointed, under, onPress = { focus.requestFocus() }) { under = session.fingers.shown }
-            Row(Modifier.align(Alignment.TopEnd)) {
-                SmallButton("Sound: ${session.card.word}") { onCard(session.card.next()) }
-                SmallButton("Library") { toLibrary() }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val density = LocalDensity.current.density
+            val layout = session.layout(constraints.maxWidth, constraints.maxHeight, density, hands)
+            Picture(session, image, isPointed, under, layout.stage, onPress = { focus.requestFocus() }) {
+                under = session.fingers.shown
+                pressed = session.grip.pressed
+            }
+            Pad(layout.pad, pressed, session::told)
+            val sound = @Composable { SmallButton("Sound: ${session.card.word}", layout.corner != null) { onCard(session.card.next()) } }
+            val library = @Composable { SmallButton("Library", layout.corner != null) { toLibrary() } }
+            when (val corner = layout.corner) {
+                null -> Row(Modifier.align(Alignment.TopEnd)) { sound(); library() }
+                else -> Column(Modifier.at(corner)) { sound(); library() }
             }
         }
         // The picture makes room for them.
@@ -115,24 +132,44 @@ fun GameScreen(session: Session, onCard: (Card) -> Unit = { session.card = it },
     }
 }
 
-/** The game's picture, as large as there is room, and what is [under] a finger. [onPress] is any press on it or beside it, [onFinger] anything a finger did. */
+/** With the buttons when there are any. */
+private fun Session.layout(width: Int, height: Int, density: Float, hands: Hands) = if (hasPad) layoutOf(width, height, density, hands) else HandsLayout(stageIn(width, height))
+
+/** A screen reader clicks a button: it is down for one pass. */
+private fun Session.told(key: PadKey) {
+    down(key.code, key, key.scan)
+    up(key)
+}
+
+/** The game's picture on the [stage], and what is [under] a finger. All fingers of the window are heard here, those on the buttons too. [onPress] is any press, [onFinger] anything a finger did. */
 @Composable
-private fun Picture(session: Session, image: ImageBitmap, isPointed: Boolean, under: Under?, onPress: () -> Unit, onFinger: () -> Unit) {
+private fun Picture(session: Session, image: ImageBitmap, isPointed: Boolean, under: Under?, stage: Stage, onPress: () -> Unit, onFinger: () -> Unit) {
     var isOverStage by remember { mutableStateOf(false) }
     Canvas(
         Modifier.fillMaxSize().pointerHoverIcon(if (isPointed && isOverStage) NO_POINTER else PointerIcon.Default).pointerInput(session) {
+            // A button that is up tells no earlier place.
+            var mouse = Offset.Unspecified
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent()
                     if (event.type == PointerEventType.Press) onPress()
-                    val stage = stageIn(size.width, size.height)
-                    isOverStage = session.take(event, stage) && event.type != PointerEventType.Exit
+                    // By what is there now, not by what was when the window was last drawn.
+                    val layout = session.layout(size.width, size.height, density, session.hands)
+                    if (event.changes.first().type == PointerType.Mouse) {
+                        isOverStage = session.take(event, layout.stage) && event.type != PointerEventType.Exit
+                        if (event.type == PointerEventType.Press || event.type == PointerEventType.Move && mouse != event.changes.first().position) session.untouched()
+                        mouse = event.changes.first().position
+                    } else {
+                        isOverStage = false
+                        event.changes.forEach { session.take(it, layout, SLACK.toPx()) }
+                        // Nothing moves under a finger: only when the last one is up the buttons come.
+                        if (event.changes.none { it.pressed }) session.touched()
+                    }
                     onFinger()
                 }
             }
         },
     ) {
-        val stage = stageIn(size.width.toInt(), size.height.toInt())
         if (stage.width > 0 && stage.height > 0) {
             drawImage(image, dstOffset = IntOffset(stage.left, stage.top), dstSize = IntSize(stage.width, stage.height), filterQuality = FilterQuality.None)
             under?.let { loupe(image, stage, it) }
@@ -140,14 +177,13 @@ private fun Picture(session: Session, image: ImageBitmap, isPointed: Boolean, un
     }
 }
 
+/** How far beside its button a thumb may roll. */
+private val SLACK = 12.dp
+
 /** Whether the mouse is over the picture. */
 private fun Session.take(event: PointerEvent, stage: Stage): Boolean {
     val mouse = event.changes.first()
     val place = stage.place(mouse.position.x.toInt(), mouse.position.y.toInt())
-    if (mouse.type != PointerType.Mouse) {
-        event.changes.forEach { fingers.take(it, stage) }
-        return false
-    }
     val isClick = buttons(event.buttons.isPrimaryPressed, event.buttons.isSecondaryPressed)
     if (stage.width > 0 && stage.height > 0) mouse.positionChange().let { move(it.x * Framebuffer.WIDTH / stage.width, it.y * Framebuffer.HEIGHT / stage.height) }
     if (place == null) return false
@@ -156,7 +192,25 @@ private fun Session.take(event: PointerEvent, stage: Stage): Boolean {
     return true
 }
 
-/** One that goes up and is taken already was called off by the system: a call comes, or a gesture of its own began. */
+/**
+ * A finger is a button's when it goes down on one, else the picture's. One that goes up and is taken already was called off by the system: a call comes, or a
+ * gesture of its own began.
+ */
+private fun Session.take(finger: PointerInputChange, layout: HandsLayout, slack: Float) {
+    val (x, y) = finger.position
+    val id = finger.id.value
+    val button = if (finger.changedToDown()) layout.pad.lastOrNull { it.room.holds(x, y) } else null
+    when {
+        finger.changedToUpIgnoreConsumed() && finger.isConsumed -> {
+            fingers.cancel()
+            grip.cancel()
+        }
+        button != null -> grip.down(id, button)
+        grip.has(id) -> if (finger.changedToUp()) grip.up(id) else grip.move(id, x, y, slack)
+        else -> fingers.take(finger, layout.stage)
+    }
+}
+
 private fun Fingers.take(finger: PointerInputChange, stage: Stage) {
     if (stage.width <= 0 || stage.height <= 0) return cancel()
     val x = (finger.position.x - stage.left) * Framebuffer.WIDTH / stage.width
@@ -164,15 +218,16 @@ private fun Fingers.take(finger: PointerInputChange, stage: Stage) {
     when {
         finger.changedToDown() -> down(finger.id.value, x, y)
         finger.changedToUp() -> up(finger.id.value)
-        finger.changedToUpIgnoreConsumed() -> cancel()
         finger.pressed && finger.positionChanged() -> move(finger.id.value, x, y)
     }
 }
 
 /** Beside the picture where there is room, else over its corner. It never takes the keyboard away from the game. */
 @Composable
-private fun SmallButton(name: String, onClick: () -> Unit) = Text(
-    name, Modifier.focusProperties { canFocus = false }.clickable(onClick = onClick).padding(8.dp), color = Color(0x99FFFFFF), fontSize = 12.sp,
+private fun SmallButton(name: String, isForThumbs: Boolean, onClick: () -> Unit) = Text(
+    name,
+    Modifier.focusProperties { canFocus = false }.clickable(onClick = onClick).then(if (isForThumbs) Modifier.fillMaxWidth().height(44.dp) else Modifier).padding(8.dp),
+    color = Color(0x99FFFFFF), fontSize = 12.sp,
 )
 
 /** With these a key is not the game's, whatever it is. */

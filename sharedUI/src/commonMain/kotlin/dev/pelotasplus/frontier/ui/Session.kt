@@ -14,6 +14,7 @@ import dev.pelotasplus.frontier.game.OpeningBoard
 import dev.pelotasplus.frontier.game.SoundBox
 import dev.pelotasplus.frontier.rules.files.Health
 import dev.pelotasplus.frontier.screens.Choice
+import dev.pelotasplus.frontier.screens.Hands
 import dev.pelotasplus.frontier.screens.Input
 import dev.pelotasplus.frontier.screens.Next
 import dev.pelotasplus.frontier.screens.Shown
@@ -104,6 +105,24 @@ class Session(private val program: Program, store: SaveStore, private val sound:
         override fun turning(isOn: Boolean) = steer(isOn)
     })
 
+    /** What the screen that is there asks of hands without a keyboard. */
+    internal val hands: Hands get() = flight?.hands ?: Hands.NONE
+
+    /** Fingers on the buttons beside the picture. */
+    internal val grip = Grip(press = { down(it.code, it, it.scan) }, release = { up(it) }, again = ::tap)
+
+    /** Whether these buttons are there. The first finger brings them, and the keyboard or the mouse sends them away. */
+    internal var hasPad by mutableStateOf(false)
+        private set
+
+    fun touched() { hasPad = true }
+
+    fun untouched() {
+        if (!hasPad) return
+        grip.cancel()
+        hasPad = false
+    }
+
     val shown: Shown get() = when (val now = now) {
         is Opening -> now.screen.shown
         is Flight -> now.screen.shown
@@ -189,6 +208,7 @@ class Session(private val program: Program, store: SaveStore, private val sound:
     /** The window lost the keyboard, and with it what goes up now. */
     fun forgetKeys() {
         fingers.cancel()
+        grip.cancel()
         chosen.clear()
         held.clear()
         pressed.clear()
@@ -201,6 +221,7 @@ class Session(private val program: Program, store: SaveStore, private val sound:
 
     fun pass() {
         fingers.pass()
+        grip.pass(hands)
         step()
         // Once, also when a new screen had its first pass within this one.
         sound.post(box.pass(TICKS))

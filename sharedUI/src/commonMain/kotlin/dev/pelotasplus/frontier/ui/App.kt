@@ -44,10 +44,11 @@ class Kept(internal val sound: SoundOutput = NoOutput) {
  * The whole app. [store] keeps the game and [saves] what the player saves. [pick] lets the player choose files, where the platform can, and answers null when they cannot be read;
  * [problem] says where the platform has looked for them. [picked] are files that come without the call of [pick], as on
  * Android, where the app may be started anew while the player chooses. The game goes on in what is [kept]. [settings] keep the sound card.
+ * Where it [isTouch] the buttons for the thumbs are there from the start.
  */
 @Composable
 fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteArray>?) -> Unit) -> Unit)?, problem: String? = null, picked: Picked? = null, kept: Kept = remember { Kept() },
-        settings: Settings = NoSettings) {
+        settings: Settings = NoSettings, isTouch: Boolean = false) {
     var showing by remember { mutableStateOf(kept.session?.let(Showing::Game) ?: Showing.Nothing) }
 
     /** Whether they are the game. */
@@ -55,6 +56,7 @@ fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteAr
         showing = try {
             if (files == null) Showing.Files(otherwise) else Showing.Game(Session(GameFiles.open(files), saves, kept.sound).also {
                 kept.card?.let { card -> it.card = card }
+                if (isTouch) it.touched()
                 kept.session = it
             })
         } catch (e: ImportException) {

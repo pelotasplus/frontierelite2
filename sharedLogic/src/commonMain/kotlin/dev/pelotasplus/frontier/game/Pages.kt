@@ -213,6 +213,17 @@ internal class Pages(private val rules: Rules) : Screens {
     /** Which page is open. */
     private fun opened() = with(state) { listOf(panel.screen, panel.openMap, desk.page, status.page, files.mode, desk.first, desk.many) }
 
+    /** What the open page, view or map can be moved with. */
+    val hands: Hands get() = when (state.panel.screen) {
+        Middle.MAPS -> when (state.panel.openMap) {
+            MapWords.STARS -> Hands.STARS
+            MapWords.GALAXY -> Hands.GALAXY
+            else -> Hands.PAGE
+        }
+        OrbitMap.MODULE -> Hands.ORBITS
+        else -> if (paper != null) Hands.PAGE else if (world.look == Look.OUTSIDE) Hands.OUTSIDE else Hands.FLIGHT
+    }
+
     /** Where a finger's tap into a view or a map goes. */
     fun aimedAt(x: Int, y: Int): Pair<Int, Int> = when {
         y >= Panel.TOP -> x to y

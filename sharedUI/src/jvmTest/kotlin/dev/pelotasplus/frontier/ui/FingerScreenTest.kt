@@ -34,7 +34,8 @@ import kotlin.test.assertTrue
 class FingerScreenTest {
     private lateinit var session: Session
     private val state get() = assertIs<Session.Flight>(session.now).screen.game.state
-    private val stage = stageIn(640, 480)
+    /** Where the picture is now: the buttons make it smaller once a finger was there. */
+    private val stage get() = if (session.hasPad) layoutOf(640, 480, 1f, session.hands).stage else stageIn(640, 480)
     private var isThere by mutableStateOf(true)
 
     private fun ComposeUiTest.pass(times: Int = 1) = repeat(times) { mainClock.advanceTimeBy(48) }
@@ -90,7 +91,7 @@ class FingerScreenTest {
         val target = state.world.target
         touch { down(stage.at(100, 50)) }
         repeat(25) {
-            touch { moveBy(Offset(2f, 0f)) }
+            touch { moveBy(Offset(stage.width / 320f, 0f)) }
             pass()
         }
         touch { up() }
@@ -171,6 +172,7 @@ class FingerScreenTest {
     }
 
     @Test fun whereTheLoupeStands() {
+        val stage = stageIn(640, 480)
         for (x in listOf(0, 40, 160, 280, 319)) for (y in 0..199) {
             val loupe = loupeAt(stage, x, y)
             assertTrue(loupe.left >= stage.left && loupe.top >= stage.top && loupe.left + loupe.width <= stage.left + stage.width, "$x, $y")
