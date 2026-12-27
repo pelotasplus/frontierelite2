@@ -2,9 +2,11 @@ package dev.pelotasplus.frontier.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -19,6 +21,8 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.pelotasplus.frontier.data.GameFiles
 import dev.pelotasplus.frontier.draw.view.Look
@@ -272,14 +276,38 @@ class PadTest {
     @Test fun soundAndLibraryAreThere() = runComposeUiTest {
         open()
         val corner = layout.corner!!
-        for (name in listOf("Sound: AdLib", "Library")) {
+        val all = listOf("Sound: AdLib", "Original", "Library").map { name ->
             val bounds = onNodeWithText(name).fetchSemanticsNode().boundsInRoot
             assertTrue(bounds.left >= corner.left && bounds.right <= corner.left + corner.width && bounds.bottom <= corner.top + corner.height && bounds.height >= 44f, "$name $bounds")
+            bounds
         }
+        for ((n, one) in all.withIndex()) for (other in all.drop(n + 1)) assertFalse(one.overlaps(other), "$one $other")
+        onNodeWithText("Original").performClick()
+        pass()
+        assertEquals(Look2D.SHARP, session.look)
+        onNodeWithText("Sharp").assertExists()
         onNodeWithText("Library").performClick()
         pass()
         assertEquals(1, library)
         assertTrue(state.cockpit.isOpen)
+    }
+
+    /** Each word in one line, whatever the density, and what a phone makes of its letters. */
+    @Test fun theWordsFit() {
+        for (density in listOf(1f, 1.5f, 2.625f, 3.5f)) for (letters in listOf(1f, 1.3f)) runComposeUiTest {
+            mainClock.autoAdvance = false
+            session = Session(GameFiles.open(Original.files), MemoryStore())
+            session.tap('1'.code)
+            session.pass()
+            session.touched()
+            setContent { CompositionLocalProvider(LocalDensity provides Density(density, letters)) { Box(Modifier.requiredSize(WIDTH.dp, HEIGHT.dp)) { GameScreen(session) {} } } }
+            pass(2)
+            for (name in listOf("Sound: AdLib", "Original", "Library")) {
+                val found = ArrayList<TextLayoutResult>()
+                onNodeWithText(name).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(found) }
+                assertTrue(found.single().lineCount == 1 && !found.single().hasVisualOverflow, "$name at $density, $letters: ${found.single().lineCount} lines")
+            }
+        }
     }
 
     private companion object {

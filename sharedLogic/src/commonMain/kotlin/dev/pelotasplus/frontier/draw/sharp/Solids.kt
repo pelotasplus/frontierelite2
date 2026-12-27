@@ -32,7 +32,7 @@ internal class Solids(private val pen: Pen) {
 
     fun surface(form: Corners, shade: Int) {
         lens.polygon(form.places, null, flat)
-        pen.surface(flat, shade)
+        if (!pen.sliver(flat, shade)) pen.surface(flat, shade)
     }
 
     /** Where the line from a place behind the view to one in it comes into it. */

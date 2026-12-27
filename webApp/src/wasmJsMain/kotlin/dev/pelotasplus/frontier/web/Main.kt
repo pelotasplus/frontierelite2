@@ -77,7 +77,7 @@ private object BrowserStore : GameStore {
 /** A page may be refused even this. */
 private object BrowserSettings : Settings {
     override fun load(onDone: (String?) -> Unit) = onDone(stored("frontier-sound"))
-    override fun keep(card: String) = store("frontier-sound", card)
+    override fun keep(words: String) = store("frontier-sound", words)
 }
 
 private fun stored(name: String): String? = js("(() => { try { return localStorage.getItem(name) } catch (e) { return null } })()")

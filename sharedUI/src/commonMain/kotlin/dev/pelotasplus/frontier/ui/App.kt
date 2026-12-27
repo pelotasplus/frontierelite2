@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import dev.pelotasplus.frontier.audio.Card
 import dev.pelotasplus.frontier.data.GameFiles
 import dev.pelotasplus.frontier.data.ImportException
 
@@ -28,7 +27,7 @@ class Picked(val files: Map<String, ByteArray>?)
 /** What lives longer than what is on the screen: the game that is played. The page, the window or the app keeps one. */
 class Kept(internal val sound: SoundOutput = NoOutput) {
     /** What the player chose, or had chosen before; null until that is known. */
-    internal var card: Card? = null
+    internal var choices: Choices? = null
 
     /** The app is out of sight. */
     var isResting by sound::isResting
@@ -74,7 +73,7 @@ class Kept(internal val sound: SoundOutput = NoOutput) {
 /**
  * The whole app. [store] keeps the game and [saves] what the player saves. [pick] lets the player choose files, where the platform can, and answers null when they cannot be read;
  * [problem] says where the platform has looked for them. [picked] are files that come without the call of [pick], as on
- * Android, where the app may be started anew while the player chooses. The game goes on in what is [kept]. [settings] keep the sound card,
+ * Android, where the app may be started anew while the player chooses. The game goes on in what is [kept]. [settings] keep the sound card and the kind of picture,
  * and the [keeper] the game of a run that was ended while nobody saw it.
  * Where it [isTouch] the buttons for the thumbs are there from the start.
  */
@@ -87,7 +86,7 @@ fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteAr
     fun open(files: Map<String, ByteArray>?, otherwise: String?, game: ByteArray? = null): Boolean {
         showing = try {
             if (files == null) Showing.Files(otherwise) else Showing.Game(Session(GameFiles.open(files), saves, kept.sound, keeper, game).also {
-                kept.card?.let { card -> it.card = card }
+                kept.choices?.let { choices -> it.choices = choices }
                 if (isTouch) it.touched()
                 kept.session = it
                 // It came too late to be seen, and nobody may ask for it again.
@@ -117,18 +116,17 @@ fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteAr
         }
     }
     LaunchedEffect(settings) {
-        if (kept.card == null) settings.load { word ->
+        if (kept.choices == null) settings.load { words ->
             // Who was faster than the file has chosen.
-            if (kept.card == null) cardOf(word).let {
-                kept.card = it
-                kept.session?.card = it
+            if (kept.choices == null) choicesOf(words).let {
+                kept.choices = it
+                kept.session?.choices = it
             }
         }
     }
-    fun choose(card: Card) {
-        kept.card = card
-        kept.session?.card = card
-        settings.keep(card.word)
+    fun choose(choices: Choices) {
+        kept.choices = choices
+        settings.keep(choices.words)
     }
     MaterialTheme(darkColorScheme(background = Color.Black, surface = Color.Black)) {
         Surface(Modifier.fillMaxSize()) {
@@ -143,7 +141,17 @@ fun App(store: GameStore, saves: SaveStore, pick: ((onFiles: (Map<String, ByteAr
                             now.session.startAnew()
                             now.session.isLibrary = false
                         }) else null,
-                    ) { now.session.isLibrary = false } else GameScreen(now.session, ::choose) { now.session.isLibrary = true }
+                    ) { now.session.isLibrary = false } else GameScreen(
+                        now.session,
+                        onCard = {
+                            now.session.card = it
+                            choose(now.session.choices)
+                        },
+                        onLook = {
+                            now.session.look = it
+                            choose(now.session.choices)
+                        },
+                    ) { now.session.isLibrary = true }
                 }
             }
         }

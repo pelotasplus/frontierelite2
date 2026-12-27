@@ -13,9 +13,9 @@ class FileSettings(private val folder: File) : Settings {
         null
     })
 
-    override fun keep(card: String) = try {
+    override fun keep(words: String) = try {
         folder.mkdirs()
-        file.writeText("$card\n")
+        file.writeText("$words\n")
     } catch (_: IOException) {
         // The next run begins with the usual one.
     }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import dev.pelotasplus.frontier.audio.Card
 import dev.pelotasplus.frontier.data.Program
 import dev.pelotasplus.frontier.data.SaveFile
+import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.view.Opening as Story
 import dev.pelotasplus.frontier.draw.view.Scenery
 import dev.pelotasplus.frontier.game.FlightScreen
@@ -29,6 +30,8 @@ import dev.pelotasplus.frontier.screens.StartScreen
  */
 class Session(
     private val program: Program, store: SaveStore, private val sound: SoundOutput = NoOutput, private val keeper: GameKeeper = NoKeeper, game: ByteArray? = null,
+    /** Whether there is a sharp picture here at all. */
+    internal val canSharpen: Boolean = canDrawMeshes,
 ) {
     sealed interface Now
     class Opening internal constructor(internal val screen: StartScreen) : Now
@@ -56,6 +59,20 @@ class Session(
             box.card = value
             sound.tryAgain()
         }
+
+    /** Which picture the player wants to see; it changes nothing in the game. */
+    internal var look by mutableStateOf(Look2D.ORIGINAL)
+
+    internal var choices
+        get() = Choices(card, look)
+        set(value) {
+            if (value.card != card) card = value.card
+            look = value.look
+        }
+
+    /** How many rows of the window the picture has. */
+    internal var rows = 0
+    private val sharpRows get() = if (canSharpen && look == Look2D.SHARP && rows > 0) rows.coerceAtLeast(Framebuffer.HEIGHT) else null
 
     /** Made when it is first asked for. */
     val library by lazy { Library(program) }
@@ -195,6 +212,16 @@ class Session(
         if (code != null) keys += code
     }
 
+    /** The key for the other picture goes down. Yes: now it is wanted, and not only still held. While something is written it is a letter, and this is not asked. */
+    internal fun switches(by: Any): Boolean {
+        if (by in held) return false
+        held[by] = Down(null)
+        return canSharpen
+    }
+
+    /** Letters are for a name now, or for the policeman. */
+    internal val isWriting get() = flight?.isTyping == true || wanted != null
+
     /** Whether the game had it. */
     fun up(by: Any): Boolean = held.remove(by) != null
 
@@ -287,8 +314,8 @@ class Session(
     }
 
     private fun pass(input: Input) = when (val now = now) {
-        is Opening -> now.screen.pass(input, TICKS)
-        is Flight -> now.screen.pass(input, TICKS)
+        is Opening -> now.screen.also { it.rows = sharpRows }.pass(input, TICKS)
+        is Flight -> now.screen.also { it.rows = sharpRows }.pass(input, TICKS)
     }
 
     private fun input(): Input {

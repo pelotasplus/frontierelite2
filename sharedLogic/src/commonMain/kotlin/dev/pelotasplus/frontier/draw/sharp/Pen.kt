@@ -1,6 +1,7 @@
 package dev.pelotasplus.frontier.draw.sharp
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -30,6 +31,44 @@ internal class Pen(val mesh: Weaver) {
         }
         lens.toView(shape)
         mesh.plain(shape, shade)
+    }
+
+    /**
+     * An upright surface that is nowhere as wide as a row of the window becomes a line that is: the original gives it one point at least in each row it crosses, and
+     * what is thinner here is seen in one window and not in the next. No: it is wide enough, or lies, and nothing was drawn.
+     */
+    fun sliver(shape: Flat, shade: Int): Boolean {
+        val n = shape.count
+        if (n == 0 || !isRound(shape)) return false
+        var one = 0
+        var other = 0
+        var long = -1.0
+        for (i in 0..<n) for (j in i + 1..<n) hypot(shape.x[j] - shape.x[i], shape.y[j] - shape.y[i]).let {
+            if (it > long) {
+                long = it
+                one = i
+                other = j
+            }
+        }
+        val row = 1 / fine
+        var x = shape.x[one]
+        var y = shape.y[one]
+        // One that lies is seen in the rows it crosses, there as here.
+        if (long < row || abs(shape.y[other] - y) < abs(shape.x[other] - x)) return false
+        val dx = (shape.x[other] - x) / long
+        val dy = (shape.y[other] - y) / long
+        var least = 0.0
+        var most = 0.0
+        for (i in 0..<n) ((shape.y[i] - y) * dx - (shape.x[i] - x) * dy).let {
+            least = min(least, it)
+            most = max(most, it)
+        }
+        if (most - least >= row) return false
+        val aside = (least + most) / 2
+        x -= aside * dy
+        y += aside * dx
+        line(x, y, x + long * dx, y + long * dy, shade, row)
+        return true
     }
 
     fun fill(shade: Int) = sweep.fill(mesh) { if (it != 0) shade else -1 }

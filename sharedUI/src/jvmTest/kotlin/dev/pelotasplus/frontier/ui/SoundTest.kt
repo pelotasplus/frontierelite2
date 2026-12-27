@@ -37,7 +37,7 @@ class SoundTest {
 
     private class Word(var word: String? = null) : Settings {
         override fun load(onDone: (String?) -> Unit) = onDone(word)
-        override fun keep(card: String) { word = card }
+        override fun keep(words: String) { word = words }
     }
 
     private val out = Written()
@@ -109,7 +109,7 @@ class SoundTest {
             onNodeWithText("Sound: $shown").performClick()
             pass(2)
             onNodeWithText("Sound: $next").assertExists()
-            assertEquals(next, settings.word)
+            assertEquals("$next Original", settings.word)
             assertEquals(cardOf(next), out.all.last().card)
             assertEquals(tries + 1, out.tries)
         }
@@ -142,7 +142,7 @@ class SoundTest {
         lateinit var answer: (String?) -> Unit
         open(object : Settings {
             override fun load(onDone: (String?) -> Unit) { answer = onDone }
-            override fun keep(card: String) = Unit
+            override fun keep(words: String) = Unit
         })
         onNodeWithText("Sound: AdLib").performClick()
         pass(2)
