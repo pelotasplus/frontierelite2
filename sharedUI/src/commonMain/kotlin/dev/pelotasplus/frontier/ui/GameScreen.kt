@@ -127,7 +127,12 @@ fun GameScreen(session: Session, onCard: (Card) -> Unit = { session.card = it },
             }
         }
         // The picture makes room for them.
-        wanted?.let { Letters(it, onLetter = session::letter) }
+        val right = wanted
+        if (!session.hasPad) right?.let { Letters(it, onLetter = session::letter) } else when (hands) {
+            Hands.WRITING -> Writing(session::tap)
+            Hands.ASKED -> Answer(session::tap)
+            else -> if (right != null) LargeLetters(right, session::tap)
+        }
         session.saves.line?.let { Text(it, Modifier.padding(4.dp), color = Color.White, fontSize = 14.sp) }
     }
 }

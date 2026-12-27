@@ -35,14 +35,17 @@ private val ZOOM = listOf(PadKey.MAP_NEARER, PadKey.MAP_FARTHER)
 
 /** Which buttons a screen has. */
 internal fun keysOf(hands: Hands): List<PadKey> = when (hands) {
-    Hands.NONE, Hands.WRITING, Hands.ASKED, Hands.LETTERS -> emptyList()
+    in WITHOUT -> emptyList()
     Hands.FLIGHT -> FLYING
     Hands.OUTSIDE -> FLYING + ARROWS + listOf(PadKey.NEARER, PadKey.FARTHER)
     Hands.STARS -> ALWAYS + ARROWS + ZOOM
     Hands.GALAXY -> ALWAYS + ZOOM
     Hands.ORBITS -> ALWAYS + listOf(PadKey.EARLIER, PadKey.LATER) + ZOOM
-    Hands.PAGE -> ALWAYS
+    else -> ALWAYS
 }
+
+/** The picture is alone; under it may stand what is written with. */
+private val WITHOUT = setOf(Hands.NONE, Hands.WRITING, Hands.ASKED, Hands.LETTERS)
 
 /** A part of the window, in its pixels. */
 class Room(val left: Int, val top: Int, val width: Int, val height: Int) {
@@ -94,7 +97,7 @@ private val RIGHT = buildMap {
  */
 fun layoutOf(width: Int, height: Int, density: Float, hands: Hands): HandsLayout {
     val whole = HandsLayout(stageIn(width, height))
-    if (hands == Hands.NONE || width <= 0 || height <= 0) return whole
+    if (hands in WITHOUT || width <= 0 || height <= 0) return whole
     fun px(dp: Int) = (dp * density).roundToInt()
     val column = ceil(COLUMN * density).toInt()
     val beside = stageIn(width - 2 * (column + px(GAP)), height)
