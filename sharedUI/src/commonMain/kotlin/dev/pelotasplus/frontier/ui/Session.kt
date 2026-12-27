@@ -13,6 +13,7 @@ import dev.pelotasplus.frontier.game.Lasting
 import dev.pelotasplus.frontier.game.OpeningBoard
 import dev.pelotasplus.frontier.game.SoundBox
 import dev.pelotasplus.frontier.rules.files.Health
+import dev.pelotasplus.frontier.screens.Choice
 import dev.pelotasplus.frontier.screens.Input
 import dev.pelotasplus.frontier.screens.Next
 import dev.pelotasplus.frontier.screens.Shown
@@ -38,13 +39,13 @@ class Session(private val program: Program, store: SaveStore, private val sound:
     private val lasting = Lasting(saves.folder)
 
     private val box = SoundBox(program)
-    private var chosen by mutableStateOf(box.card)
+    private var chosenCard by mutableStateOf(box.card)
 
     /** What the player hears it with. Each choice asks for the device again. */
     internal var card: Card
-        get() = chosen
+        get() = chosenCard
         set(value) {
-            chosen = value
+            chosenCard = value
             box.card = value
             sound.tryAgain()
         }
@@ -79,6 +80,29 @@ class Session(private val program: Program, store: SaveStore, private val sound:
     private var isRightDown = false
     private var across = 0f
     private var down = 0f
+
+    /** What fingers choose, one in each pass, and where one stays down. */
+    private val chosen = ArrayDeque<Pair<Int, Int>>()
+    private var pressedAt: Pair<Int, Int>? = null
+
+    private val flight get() = (now as? Flight)?.screen
+
+    /** What fingers do with the picture. In the opening a tap is a click. */
+    internal val fingers = Fingers(object : Table {
+        override fun choiceAt(x: Int, y: Int): Choice? = flight?.choiceAt(x, y)
+        override val canTurn get() = flight?.canTurn ?: false
+        override val isAnyTap get() = flight?.isAnyTap ?: true
+        override fun aimedAt(x: Int, y: Int) = flight?.aimedAt(x, y) ?: (x to y)
+        override fun choose(at: Pair<Int, Int>) { chosen.addLast(at) }
+        override fun key(code: Int) = tap(code)
+        override fun press(at: Pair<Int, Int>?) {
+            if (at == null) isLeftDown = false else if (pressedAt == null) click(at) else point(at)
+            pressedAt = at
+        }
+
+        override fun turn(across: Float, down: Float) = move(across, down)
+        override fun turning(isOn: Boolean) = steer(isOn)
+    })
 
     val shown: Shown get() = when (val now = now) {
         is Opening -> now.screen.shown
@@ -119,12 +143,15 @@ class Session(private val program: Program, store: SaveStore, private val sound:
     fun nameless(): Boolean = held.keys.removeAll { it is Int }
 
     /** The letter that the policeman at the desk wants, 0 for A; null while nobody asks for one. */
-    val wanted: Int? get() = (now as? Flight)?.screen?.wanted
+    val wanted: Int? get() = flight?.wanted
 
     /** An answer without a keyboard. */
-    fun letter(n: Int) { keys += 'a'.code + n }
+    fun letter(n: Int) = tap('a'.code + n)
 
-    /** The left button or a finger goes down on the picture. */
+    /** A key goes down and up again. */
+    fun tap(code: Int) { keys += code }
+
+    /** The left button goes down on the picture. */
     fun click(at: Pair<Int, Int>) {
         clicks += at
         isLeftDown = true
@@ -147,16 +174,22 @@ class Session(private val program: Program, store: SaveStore, private val sound:
         val isNew = isLeft && !isPressed
         isPressed = isLeft
         if (!isLeft) isLeftDown = false
-        if (isRightDown != isRight) {
-            isRightDown = isRight
-            across = 0f
-            down = 0f
-        }
+        steer(isRight)
         return isNew
+    }
+
+    /** The right button. */
+    private fun steer(isOn: Boolean) {
+        if (isRightDown == isOn) return
+        isRightDown = isOn
+        across = 0f
+        down = 0f
     }
 
     /** The window lost the keyboard, and with it what goes up now. */
     fun forgetKeys() {
+        fingers.cancel()
+        chosen.clear()
         held.clear()
         pressed.clear()
         keys.clear()
@@ -167,6 +200,7 @@ class Session(private val program: Program, store: SaveStore, private val sound:
     }
 
     fun pass() {
+        fingers.pass()
         step()
         // Once, also when a new screen had its first pass within this one.
         sound.post(box.pass(TICKS))
@@ -196,18 +230,22 @@ class Session(private val program: Program, store: SaveStore, private val sound:
     }
 
     private fun input(): Input {
+        // For its pass no button is down, so that it is no shot; what was turned meanwhile waits for the next.
+        chosen.removeFirstOrNull()?.let { return input(listOf(it), 0 to 0, 0) }
         val motion = across.toInt() to down.toInt()
         // What does not make a whole step waits.
         across -= motion.first
         down -= motion.second
         val buttons = (if (isLeftDown) 1 else 0) + (if (isRightDown) 2 else 0)
-        return Input(keys.toList(), held.values.mapNotNullTo(pressed.toHashSet()) { it.scan }, clicks.toList(), motion, buttons, place.takeIf { isMoved }).also {
+        return input(clicks.toList(), motion, buttons).also { clicks.clear() }
+    }
+
+    private fun input(clicks: List<Pair<Int, Int>>, motion: Pair<Int, Int>, buttons: Int) =
+        Input(keys.toList(), held.values.mapNotNullTo(pressed.toHashSet()) { it.scan }, clicks, motion, buttons, place.takeIf { isMoved }).also {
             keys.clear()
             pressed.clear()
-            clicks.clear()
             isMoved = false
         }
-    }
 
     private companion object {
         const val TICKS = 2

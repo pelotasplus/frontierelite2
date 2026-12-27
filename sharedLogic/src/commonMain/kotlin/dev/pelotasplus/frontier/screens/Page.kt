@@ -7,6 +7,7 @@ import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.numbers.s16
 import dev.pelotasplus.frontier.rules.State
 import dev.pelotasplus.frontier.rules.own.Middle
+import kotlin.math.abs
 
 /** A place to click, borders included: the key that a click there stands for. */
 class Area(val left: Int, val top: Int, val right: Int, val bottom: Int, val code: Int) {
@@ -64,6 +65,15 @@ class PageTurner(private val state: State) {
 internal fun onTheScreen(things: Array<SpaceObject>): Sequence<SpaceObject> = (things.size - 1 downTo 0).asSequence().map { things[it] }.filter {
     it.flag and 0x28 == 8 && (it.screenY - 4 and 0xFFFF) < 0x9F && (it.screenX + 3 and 0xFFFF) < 0x13C
 }
+
+/** Where the nearest of them stands, when that is within a finger's reach, else the point itself; of equals the first, which a click takes too. */
+internal fun Sequence<SpaceObject>.nearest(x: Int, y: Int): Pair<Int, Int> {
+    fun SpaceObject.away() = abs(screenX - x) + abs(screenY - y)
+    val near = filter { it.away() <= FINGER_IN_A_VIEW }.minByOrNull { it.away() } ?: return x to y
+    return maxOf(near.screenX, 0) to near.screenY
+}
+
+private const val FINGER_IN_A_VIEW = 16
 
 /** Where a thing was drawn last. */
 internal val SpaceObject.screenX get() = s16(0x6E)

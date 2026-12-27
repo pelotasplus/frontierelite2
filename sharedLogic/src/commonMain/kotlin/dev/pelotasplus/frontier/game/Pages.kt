@@ -189,6 +189,38 @@ internal class Pages(private val rules: Rules) : Screens {
         else -> page?.areas() ?: side.areas
     }
 
+    // ------------------------------------------------------------- fingers
+
+    /** A view or a map is there, which can be turned. */
+    val canTurn get() = paper == null
+
+    /** What a finger there means, on the page or the panel; null for a place in a view or on a map, and for nothing. */
+    fun choiceAt(x: Int, y: Int): Choice? {
+        if (!canTurn) return choice(areas(), x, y)
+        if (y >= Panel.TOP) return choice(areas().filter { it.top >= Panel.TOP }, x, y)
+        if (cockpit.isOpen) return radio.places().nearest(x, y, reach = 0)?.let { Choice(it, it.code, false, x to y, opened()) }
+        // The bodies of a system are buttons; on the map of the stars their places are left over.
+        return if (map === stars && state.panel.openMap == MapWords.SYSTEM) choice(areas().filter { it.top < Panel.TOP }, x, y) else null
+    }
+
+    private fun choice(places: List<Area>, x: Int, y: Int): Choice? {
+        val area = places.nearest(x, y) ?: return null
+        val isBar = map === orbits && area.code == OrbitMap.BAR
+        val (across, down) = areas().pointIn(area)
+        return Choice(area, null, isBar, (if (isBar) x.coerceIn(area.left, area.right) else across) to down, opened())
+    }
+
+    /** Which page is open. */
+    private fun opened() = with(state) { listOf(panel.screen, panel.openMap, desk.page, status.page, files.mode, desk.first, desk.many) }
+
+    /** Where a finger's tap into a view or a map goes. */
+    fun aimedAt(x: Int, y: Int): Pair<Int, Int> = when {
+        y >= Panel.TOP -> x to y
+        cockpit.isOpen -> pointer.aimedAt(x, y)
+        map === orbits -> orbits.aimedAt(x, y)
+        else -> x to y
+    }
+
     /** The colours 80h to ffh of a page that has its own. */
     val colours: ByteArray? get() = page?.colours
 

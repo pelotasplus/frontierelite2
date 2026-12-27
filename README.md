@@ -56,7 +56,7 @@ What the buttons of the panel do can be clicked as well.
 | | `F2` | the map of the stars; again: the orbits |
 | | `F3` | about you, the crew, the hold, the ship; again: the next page |
 | | `F4` | in a port the desk: start, shipyard, bulletin board, stock market; elsewhere the radio: leave to dock, prices, other ships |
-| | `1` to `4`, or a click | a row of the desk or the radio; `5` shows the next four of the radio |
+| | `1` to `4`, or a click | a row of the desk; of the radio by the keys alone, or with a finger. `5` shows its next four |
 | Desk | up and down, left | the rows of a long list, back to the page before |
 | | a click on the second word of a row | *Sell* instead of *Buy*, *Remove* instead of *Fit*, *View* instead of *Buy* |
 | A policeman at the desk | a letter | the answer from the manual; under the picture are all letters, and the right one is marked |

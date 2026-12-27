@@ -13,6 +13,7 @@ import dev.pelotasplus.frontier.numbers.stepOf
 import dev.pelotasplus.frontier.rules.Cockpit
 import dev.pelotasplus.frontier.rules.TimeWords
 import dev.pelotasplus.frontier.rules.travel.TimeControl
+import dev.pelotasplus.frontier.screens.Choice
 import dev.pelotasplus.frontier.screens.Input
 import dev.pelotasplus.frontier.screens.Key
 import dev.pelotasplus.frontier.screens.Keyboard
@@ -99,6 +100,28 @@ class FlightScreen(program: Program, private val scenery: Scenery, how: Int, pri
         } else pointer.pass(pages.areas(), NOWHERE, input.buttons)
         keyboard.hear(input)
     }
+
+    // ------------------------------------------------------------- fingers
+
+    /** The game is over but for what is still shown. */
+    private val isAtTheEnd get() = stone >= 0 || isInPrison
+
+    /** Any key goes on, and so does a tap anywhere: in prison, at the stone, and after a message of the files. */
+    val isAnyTap: Boolean get() = isAtTheEnd || game.rules.filing.notice != null
+
+    /** A view or a map is there: a finger that moves turns it. */
+    val canTurn: Boolean get() = !isAnyTap && pages.canTurn
+
+    /** What a finger there means, on the page, the panel or the radio; null in a view, on a map, and where nothing is. */
+    fun choiceAt(x: Int, y: Int): Choice? = if (isAnyTap) null else pages.choiceAt(x, y)
+
+    /** Where a tap goes in a view: to what is nearest to it. */
+    fun aimedAt(x: Int, y: Int): Pair<Int, Int> = if (canTurn) pages.aimedAt(x, y) else x to y
+
+    /** For the tests: where the mouse can click. */
+    internal fun places() = pages.areas()
+
+    // --------------------------------------------------------------- files
 
     /** Somebody outside has put a file into the folder. */
     fun filesChanged() = game.rules.filing.refresh()

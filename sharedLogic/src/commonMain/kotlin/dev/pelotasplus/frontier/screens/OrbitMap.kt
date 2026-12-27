@@ -200,6 +200,9 @@ class OrbitMap(private val side: MapSide, private val orbits: Orbits) : Page {
         }
     }
 
+    /** Where a finger's click hits a thing of this map. */
+    internal fun aimedAt(x: Int, y: Int) = onTheScreen(things).filter { map.isTargeting || it.traits and Trait.ON_THE_GROUND == 0 && it.mover == A_BODY }.nearest(x, y)
+
     /** What the bar at the bottom adds to the time: the square of the way from its middle for our own system, the fourth power for any other. */
     private fun slid(): Long? {
         val x = state.devices.x - BAR_LEFT
@@ -305,7 +308,7 @@ class OrbitMap(private val side: MapSide, private val orbits: Orbits) : Page {
         const val MODULE = 5
         private const val SWITCH = 0xF9
         private const val AIM = 0xFA
-        private const val BAR = 0x80
+        internal const val BAR = 0x80
         private const val BAR_LEFT = 0x106
         private const val BAR_WIDE = 0x3A
         private const val BAR_TOP = 0xB2

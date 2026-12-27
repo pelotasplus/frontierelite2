@@ -87,6 +87,9 @@ class Pointer(private val state: State) {
         }
     }
 
+    /** Where a click hits what a finger means that is less sure than a mouse. */
+    fun aimedAt(x: Int, y: Int) = onTheScreen(state.things).filter { it.u8(NUMBER) != state.world.target }.nearest(x, y)
+
     private companion object {
         const val RIGHT_EDGE = 0x13F
         const val LOWER_EDGE = 0xC6
