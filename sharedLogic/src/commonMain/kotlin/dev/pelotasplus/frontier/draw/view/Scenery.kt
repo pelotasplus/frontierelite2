@@ -8,7 +8,6 @@ import dev.pelotasplus.frontier.draw.model.Shapes
 import dev.pelotasplus.frontier.draw.model.Sight
 import dev.pelotasplus.frontier.draw.paint.Art
 import dev.pelotasplus.frontier.draw.paint.Canvas
-import dev.pelotasplus.frontier.draw.paint.DrawList
 import dev.pelotasplus.frontier.draw.paint.Painter
 import dev.pelotasplus.frontier.galaxy.Galaxy
 import dev.pelotasplus.frontier.galaxy.Leftovers
@@ -29,19 +28,17 @@ class Scenery(program: Program) {
     val art by lazy { Art(program) }
     val models = Models(program, shapes, numbers, texts)
     val painter = Painter(program, font)
-    val views = Views(program, numbers, shapes, models, painter)
+    val easel = Easel(painter)
+    val views = Views(program, numbers, shapes, models, easel)
 
     /** One model alone that stands ready before the camera, as its [record] says, and nothing else: [stack] is where that of the original stands, [behind] the colour around it. */
     internal fun alone(
         world: World, record: SpaceObject, table: ModelTable, stack: Int, sight: Sight, canvas: Canvas, on: Framebuffer, leftovers: Leftovers,
         behind: Int,
     ) {
-        val list = DrawList(world.listTop, stack - SCRATCH)
+        val list = world.newList(stack - SCRATCH)
         models.putReady(list, world.colours, shapes[table, record.model], record.data, sight, world.dice, world.day, world.detail, leftovers)
-        world.colours.settle()
-        canvas.clear(behind)
-        painter.paint(list, world.colours, canvas)
-        world.colours.air = list.air ?: world.air
+        easel.paint(world, list, canvas, behind)
         on.pixels.fill(0)
         canvas.pixels.copyInto(on.pixels, 0, 0, Canvas.WIDTH * Canvas.HEIGHT)
     }

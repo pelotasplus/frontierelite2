@@ -6,6 +6,7 @@ import dev.pelotasplus.frontier.draw.model.Paints.Companion.deep
 import dev.pelotasplus.frontier.draw.model.Paints.Companion.lit
 import dev.pelotasplus.frontier.draw.model.Paints.Companion.tint
 import dev.pelotasplus.frontier.draw.paint.Canvas
+import dev.pelotasplus.frontier.draw.paint.Corners
 import dev.pelotasplus.frontier.draw.paint.Item
 import dev.pelotasplus.frontier.draw.paint.Path
 
@@ -51,15 +52,15 @@ private fun Program3D.surface(colour: Int, light: Int, corners: Array<Spot>, lea
     val at = IntArray(2 * corners.size) { corners[it shr 1].run { if (it and 1 == 0) x else y } }
     val plain = paints.flat(lit(colour, light, frame.bits))
     val camera = corners[0].camera
-    if (pass.detail[0] == 1 && hasPicture(colour, at, least)) return textured(colour, light, at, camera)
+    if (pass.detail[0] == 1 && hasPicture(colour, at, least)) return textured(colour, light, at, corners)
     val inside = corners.count { onView(it.x, it.y) }
     if (inside == corners.size) {
-        if (at.size == 6) return put(camera, 0x10, Item.Triangle(at, ask(plain)))
+        if (at.size == 6) return put(camera, 0x10, Item.Triangle(at, ask(plain)).of { Corners(places(*corners)) })
         at[4] = corners[3].x
         at[5] = corners[3].y
         at[6] = corners[2].x
         at[7] = corners[2].y
-        return put(camera, 0x14, Item.Quad(at, ask(plain)))
+        return put(camera, 0x14, Item.Quad(at, ask(plain)).of { Corners(places(*corners)) })
     }
     if (inside == 0 && missed(*at)) return
     cutSurface(corners, plain)
@@ -81,7 +82,7 @@ private fun Program3D.hasPicture(colour: Int, at: IntArray, least: Int): Boolean
 private val THREE = intArrayOf(0, 1, 2)
 private val FOUR = intArrayOf(0, 1, 3, 2)
 
-private fun Program3D.textured(colour: Int, light: Int, at: IntArray, camera: IntArray) {
+private fun Program3D.textured(colour: Int, light: Int, at: IntArray, corners: Array<Spot>) {
     var where = 0
     for (i in at.indices step 2) {
         where = where or (if (at[i] < 0) 1 else if (at[i] >= Canvas.WIDTH) 4 else 2) or (if (at[i + 1] < 0) 8 else if (at[i + 1] >= Canvas.HEIGHT) 0x20 else 0x10)
@@ -90,7 +91,7 @@ private fun Program3D.textured(colour: Int, light: Int, at: IntArray, camera: In
     val own = tint(colour, frame.bits)
     val more = light + own and 0xFFFF
     val entries = paints.inks(own).map { ask(brighter(it, more)) }.toIntArray()
-    put(camera, if (at.size == 6) 0x1E else 0x22, Item.Textured(at, paints.picture(own), entries))
+    put(corners[0].camera, if (at.size == 6) 0x1E else 0x22, Item.Textured(at, paints.picture(own), entries).of { Corners(places(*corners)) })
 }
 
 /** main:64e9. ORIGINAL BUG: with every corner nearer than 40h it never ends; here nothing is drawn then. */
@@ -117,5 +118,5 @@ private fun Program3D.cutSurface(corners: Array<Spot>, colour: Int) {
     }
     path.bytes += 4
     path.fill(ask(colour))
-    put(corners[0].camera, path.bytes, Item.Outlined(path))
+    put(corners[0].camera, path.bytes, Item.Outlined(path).of { Corners(places(*corners)) })
 }

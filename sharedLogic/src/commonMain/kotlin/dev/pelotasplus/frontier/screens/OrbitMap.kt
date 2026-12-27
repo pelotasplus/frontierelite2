@@ -254,6 +254,7 @@ class OrbitMap(private val side: MapSide, private val orbits: Orbits) : Page {
 
     /** The picture above the panel. */
     internal fun view(on: Framebuffer, leftovers: Leftovers) {
+        copy.world.rows = state.world.rows
         side.show(side.scenery.views.orbits(copy.world, eye(), leftovers, !map.hasNoOrbits, ::sign), on)
         words(on)
     }

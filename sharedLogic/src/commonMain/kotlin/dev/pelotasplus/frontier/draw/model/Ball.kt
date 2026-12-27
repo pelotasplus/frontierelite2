@@ -10,6 +10,9 @@ import dev.pelotasplus.frontier.numbers.Num
 /** 1f: a ball with a surface, air, rings, day and night. */
 internal fun Program3D.planet(w: IntArray) = Ball(this, kit.balls.getOrPut(w) { BallData.read(w) }).draw()
 
+/** Where the record of a planet holds the two seeds of its coasts. */
+private const val SEED = 0x76
+
 /** The least distance a planet counts for in the order. */
 private const val AFAR = 0x02625A00
 
@@ -24,10 +27,12 @@ private class Ball(private val program: Program3D, private val ball: BallData) {
     private var behindX = 0
     private var behindY = 0
     private var shade = 0
+    private var globe: Globe? = null
 
     fun draw() {
         val middle = program.point(ball.middle).camera
         limb = Limb.of(numbers, ball.radius, frame.fine, middle) ?: return
+        if (list.hasForms) globe = Globe(middle.copyOf(), limb, ball, frame.axes, frame.sky, frame.record.u16(SEED), frame.record.u16(SEED + 2), detail)
         val over = numbers.mul(limb.aside, limb.depth)
         val side = numbers.mul(limb.radius, limb.tangent)
         fun scaled(a: Num) = numbers.toWord(numbers.div(a, limb.before).up(8))
@@ -46,7 +51,7 @@ private class Ball(private val program: Program3D, private val ball: BallData) {
         item.entries = Ground(program, ball, limb, path).draw()
     }
 
-    private fun put(middle: IntArray) = program.put(program.distance(middle[0], middle[1], maxOf(middle[2], AFAR)), 2, item)
+    private fun put(middle: IntArray) = program.put(program.distance(middle[0], middle[1], maxOf(middle[2], AFAR)), 2, item.also { it.form = globe })
 
     /** Four points from the middle of the view. */
     private fun curve(vararg p: Int) {
@@ -122,6 +127,7 @@ private class Ball(private val program: Program3D, private val ball: BallData) {
     private fun air(four: IntArray) {
         airColour()
         var points = IntArray(8) { if (it and 1 == 0) s16(four[it] + MIDDLE_X) else s16(MIDDLE_Y - four[it]) }
+        var outer = Air.HORIZON
         for (ring in ball.air) {
             if (ring.size <= detail[2]) continue
             val inner = IntArray(8) {
@@ -134,8 +140,10 @@ private class Ball(private val program: Program3D, private val ball: BallData) {
             outline.line(inner[0], inner[1], points[0], points[1])
             outline.line(points[6], points[7], inner[6], inner[7])
             outline.fill(program.ask(ring.colour + shade))
-            program.put(-1, 0x3E, Item.Outlined(outline))
+            val low = outer * s16(ring.size) shr 14
+            program.put(-1, 0x3E, Item.Outlined(outline).also { it.form = globe?.let { globe -> Air(globe, outer, low) } })
             points = inner
+            outer = low
         }
     }
 }
@@ -155,8 +163,8 @@ private class Ground(private val program: Program3D, private val ball: BallData,
     private var base = 0
     private var closed = false
     private val big = s16((0x82C0 * (limb.size and 0xFFFF) shl 1) shr 16)
-    private var seedA = frame.record.u16(0x76)
-    private var seedB = frame.record.u16(0x78)
+    private var seedA = frame.record.u16(SEED)
+    private var seedB = frame.record.u16(SEED + 2)
     private var roughness = 0
     private var inside = false
     private var colour = 0

@@ -4,7 +4,6 @@ import dev.pelotasplus.frontier.data.Bytes
 import dev.pelotasplus.frontier.draw.Framebuffer
 import dev.pelotasplus.frontier.draw.model.ModelTable
 import dev.pelotasplus.frontier.draw.model.Sight
-import dev.pelotasplus.frontier.draw.paint.DrawList
 import dev.pelotasplus.frontier.galaxy.Leftovers
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 
@@ -20,7 +19,7 @@ class ShipPicture(private val side: MapSide) {
         for (n in 0..2) record.put32(PLACE + 4 * n, desk.shipPlace[n])
         record.put16(HOUR, world.clock ushr 10)
         val scenery = side.scenery
-        val list = DrawList(world.listTop, stacks[0])
+        val list = world.newList(stacks[0])
         val sight = Sight(IntArray(9), world.light, world.shades)
         for (stack in stacks) {
             list.stack = stack
@@ -30,9 +29,7 @@ class ShipPicture(private val side: MapSide) {
         }
         val canvas = side.canvas
         on.pixels.copyInto(canvas.pixels, 0, 0, MapSide.SIZE)
-        world.colours.settle()
-        scenery.painter.paint(list, world.colours, canvas)
-        world.colours.air = list.air ?: world.air
+        scenery.easel.paint(world, list, canvas, behind = null)
         canvas.pixels.copyInto(on.pixels, 0, 0, MapSide.SIZE)
     }
 

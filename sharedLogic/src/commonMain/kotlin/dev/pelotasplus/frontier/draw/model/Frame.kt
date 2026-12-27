@@ -2,6 +2,8 @@ package dev.pelotasplus.frontier.draw.model
 
 import dev.pelotasplus.frontier.data.Bytes
 import dev.pelotasplus.frontier.data.Program
+import dev.pelotasplus.frontier.draw.paint.Form
+import dev.pelotasplus.frontier.draw.paint.half
 import dev.pelotasplus.frontier.draw.paint.s16
 import dev.pelotasplus.frontier.galaxy.FrameLeftovers
 import dev.pelotasplus.frontier.numbers.Dice
@@ -34,7 +36,16 @@ internal class Spot {
     val camera = IntArray(3)
     val turned = IntArray(3)
     var mark = 0
+    /** Its place in finer parts, where [camera] does not tell it: half way between two others on the screen. */
+    var finer: LongArray? = null
     val depth get() = camera[2]
+
+    fun copyExact(to: LongArray, at: Int) {
+        val finer = finer
+        for (k in 0..2) to[at + k] = if (finer != null) finer[k] else camera[k].toLong() shl Form.FINER
+    }
+
+    fun exact() = LongArray(3).also { copyExact(it, 0) }
 }
 
 /** What all frames share. */
@@ -188,6 +199,7 @@ internal class Frame private constructor(private val kit: Kit, val shape: Shape,
 
     private fun place(p: Spot) {
         for (i in 0..2) p.camera[i] = place[i] + p.turned[i]
+        p.finer = null
         watch?.placed(p.camera, p.turned)
     }
 
@@ -333,6 +345,7 @@ internal class Frame private constructor(private val kit: Kit, val shape: Shape,
         p.x = first.x + second.x shr 1
         p.y = first.y + second.y shr 1
         p.camera[2] = minOf(first.depth, second.depth)
+        p.finer = half(first.exact(), second.exact(), NEAREST)
         watch?.between(p.x, p.y, p.depth)
     }
 
@@ -343,6 +356,7 @@ internal class Frame private constructor(private val kit: Kit, val shape: Shape,
         p.x = theirs.x
         p.y = theirs.y
         p.mark = theirs.mark
+        p.finer = theirs.finer
         for (k in 0..2) {
             p.camera[k] = theirs.camera[k]
             p.turned[k] = p.camera[k] - place[k]

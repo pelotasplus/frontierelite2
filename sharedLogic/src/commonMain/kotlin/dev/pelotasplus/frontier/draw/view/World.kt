@@ -3,6 +3,7 @@ package dev.pelotasplus.frontier.draw.view
 import dev.pelotasplus.frontier.data.Fields
 import dev.pelotasplus.frontier.data.I32
 import dev.pelotasplus.frontier.draw.Colours
+import dev.pelotasplus.frontier.draw.paint.DrawList
 import dev.pelotasplus.frontier.galaxy.SpaceObject
 import dev.pelotasplus.frontier.numbers.Dice
 import kotlin.reflect.KProperty
@@ -130,6 +131,12 @@ class World(val data: ByteArray, val things: Array<SpaceObject>, val colours: Co
     var outerSide by fields.array(0x56A1, 3)
 
     val self: SpaceObject get() = things[ship]
+
+    /** How many rows of the window stand for the 200 of the original; null when nobody wants the sharp picture. No rule sees it. */
+    var rows: Int? = null
+
+    /** A list for one picture of this world; [stack] is where that of the original stands. */
+    fun newList(stack: Int = 0x10000) = DrawList(listTop, stack).also { it.hasForms = rows != null }
 
     /** Who is where a far pointer in the data segment points. */
     fun pointer(at: Int) = Pointer(fields.i32(at))

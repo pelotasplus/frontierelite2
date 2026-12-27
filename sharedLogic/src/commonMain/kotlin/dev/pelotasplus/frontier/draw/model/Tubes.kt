@@ -7,6 +7,7 @@ import dev.pelotasplus.frontier.draw.model.Paints.Companion.tint
 import dev.pelotasplus.frontier.draw.paint.Item
 import dev.pelotasplus.frontier.draw.paint.NONE
 import dev.pelotasplus.frontier.draw.paint.Path
+import dev.pelotasplus.frontier.draw.paint.Tube
 import dev.pelotasplus.frontier.draw.paint.curveLines
 import dev.pelotasplus.frontier.draw.paint.idiv
 import dev.pelotasplus.frontier.draw.paint.s16
@@ -56,7 +57,7 @@ internal fun Program3D.ringAround(centre: IntArray, direction: IntArray, given: 
 }
 
 /** main:be67: a circle around the axis of a tube whose widest place is turned to the view. */
-private class TubeEnd(val radius: Int, val across: IntArray, val ring: Ring?)
+private class TubeEnd(val radius: Int, val across: IntArray, val ring: Ring?, val isFlat: Boolean = false)
 
 private fun Program3D.tubeEnd(axis: IntArray, centre: IntArray, size: Int): TubeEnd {
     val radius = size and 0xFFFF
@@ -64,7 +65,8 @@ private fun Program3D.tubeEnd(axis: IntArray, centre: IntArray, size: Int): Tube
     val across = cross(IntArray(3) { s16(right(centre[it], down)) }, axis)
     val n = numbers.length(across[0], across[1], across[2])
     val q = if (n == 0) NONE else idiv((radius shl 16 or n) shr 1, s16(n))
-    if (q == NONE) return TubeEnd(radius, intArrayOf(s16(radius), 0, 0), facingUs(centre, radius))
+    // ORIGINAL BUG: not only a tube that we look along ends like this, but every one so wide that the quotient has no room.
+    if (q == NONE) return TubeEnd(radius, intArrayOf(s16(radius), 0, 0), facingUs(centre, radius), isFlat = true)
     for (k in 0..2) across[k] = high(across[k], q)
     val up = cross(axis, across)
     for (k in 0..2) up[k] = third(up[k])
@@ -88,36 +90,44 @@ internal fun Program3D.tube(w: IntArray) {
     if (two.ring == null) return
     val middle = IntArray(3) { p.camera[it] + q.camera[it] shr 1 }
     val path = Path()
-    sides(path, one, one.ring, two.ring, axis, colour)
+    val parted = sides(path, one, one.ring, two.ring, axis, colour)
+    var lids = 0
     for (i in 0..<w.size - 4) {
         val flag = w[2 + i]
         if (flag and 0x80 == 0) continue
         val light = light(flag and 0x7F)
         if (light == UNSEEN) continue
         val ring = if (i == 0) one.ring else two.ring
+        lids = lids or (1 shl i)
         path.curve(ring.one)
         path.curve(ring.two)
         path.fill(ask(paints.flat(lit(deep(w[4 + i]), light, frame.bits))))
     }
-    put(middle, path.bytes, Item.Outlined(path))
+    put(middle, path.bytes, Item.Outlined(path).of {
+        Tube(p.exact(), q.exact(), axis, one.radius, two.radius, if (parted != null) frame.sky else null, lids, isWhole = parted == 0, flat = (if (one.isFlat) 1 else 0) or (if (two.isFlat) 2 else 0))
+    })
 }
 
-private fun Program3D.sides(path: Path, end: TubeEnd, one: Ring, two: Ring, axis: IntArray, colour: Int) {
+/** What share of it lies behind the border when light and dark part it, of 10000h; ORIGINAL BUG: all of it is none of it. */
+private fun Program3D.sides(path: Path, end: TubeEnd, one: Ring, two: Ring, axis: IntArray, colour: Int): Int? {
     val bright = paints.flat(tint(deep(colour) and 0xFFFFFEFE.toInt(), frame.bits))
     if (colour and 0x100 == 0) {
         val away = cross(axis, frame.sky)
         val n = numbers.length(away[0], away[1], away[2])
-        if (n >= 0x1000) return twoSides(path, end, one, two, away, n, bright)
+        if (n >= 0x1000) {
+            return twoSides(path, end, one, two, away, n, bright)
+        }
     }
     path.curve(one.one)
     path.to(two.farX, two.farY)
     path.curve(two.one)
     path.line(one.nearX, one.nearY, two.nearX, two.nearY)
     path.fill(ask(bright))
+    return null
 }
 
 /** Light from the side: the bright part ends where the surface looks along it. */
-private fun Program3D.twoSides(path: Path, end: TubeEnd, one: Ring, two: Ring, away: IntArray, n: Int, colour: Int) {
+private fun Program3D.twoSides(path: Path, end: TubeEnd, one: Ring, two: Ring, away: IntArray, n: Int, colour: Int): Int {
     val across = end.across
     var bright = colour
     var dark = colour + frame.shades[(n shr 11 xor 0xE) shr 1 and 7] and 0xFFFF
@@ -145,6 +155,7 @@ private fun Program3D.twoSides(path: Path, end: TubeEnd, one: Ring, two: Ring, a
     path.move(first.x, first.y)
     first.rest(path)
     path.fill(ask(dark))
+    return share
 }
 
 /** A curve drawn a part at a time. */

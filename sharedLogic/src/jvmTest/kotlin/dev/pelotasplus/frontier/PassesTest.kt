@@ -39,6 +39,19 @@ object Passes {
         return shapes[ModelTable.valueOf(table.uppercase()), case.int("model")]
     }
 
+    /** The same with forms, and [before] is told what the canvas held. */
+    fun drawn(set: String, case: Case, hasForms: Boolean, before: (ByteArray) -> Unit): Drawn {
+        this.hasForms = hasForms
+        this.before = before
+        return try { if (set == "star-maps") map(case) else drawn(case) } finally {
+            this.hasForms = false
+            this.before = {}
+        }
+    }
+
+    private var hasForms = false
+    private var before: (ByteArray) -> Unit = {}
+
     fun drawn(case: Case, watch: Watch? = null): Drawn {
         val stand = case.longs("place").let { Stand(it[0], it[1], it[2], Bytes(case.bytes("record"))) { IntArray(9) { i -> Bytes(case.bytes("record")).s16(2 * i) } } }
         val outer = FrameLeftovers(case.ints("left"), case.ints("second"), case.int("mirrored"))
@@ -64,11 +77,12 @@ object Passes {
         val colours = Colours().also { it.load(case.bytes("colours")) }
         val (a, b) = case.ints("dice")
         val dice = Dice(a, b)
-        val list = DrawList(top = case.int("top"))
+        val list = DrawList(top = case.int("top")).also { it.hasForms = hasForms }
         put(list, colours, dice)
         val canvas = Canvas(art, case.bytes("empty"))
         case.ints("edges").copyInto(canvas.edges)
         colours.settle()
+        before(canvas.pixels.copyOf())
         painter.paint(list, colours, canvas)
         list.air?.let { colours.air = it }
         return Drawn(canvas.pixels, colours, dice, list)

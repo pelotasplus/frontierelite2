@@ -5,9 +5,13 @@ import dev.pelotasplus.frontier.draw.model.Paints.Companion.deep
 import dev.pelotasplus.frontier.draw.model.Paints.Companion.lit
 import dev.pelotasplus.frontier.draw.model.Paints.Companion.unlit
 import dev.pelotasplus.frontier.draw.paint.Clip
+import dev.pelotasplus.frontier.draw.paint.Corners
 import dev.pelotasplus.frontier.draw.paint.Item
 import dev.pelotasplus.frontier.draw.paint.NONE
 import dev.pelotasplus.frontier.draw.paint.Path
+import dev.pelotasplus.frontier.draw.paint.Round
+import dev.pelotasplus.frontier.draw.paint.Spike
+import dev.pelotasplus.frontier.draw.paint.half
 import dev.pelotasplus.frontier.draw.paint.idiv
 import dev.pelotasplus.frontier.draw.paint.s16
 
@@ -31,7 +35,7 @@ internal fun Program3D.line(colour: Int, q: Spot, p: Spot) {
         }
         if (!cutEnd(first, second) || !cutEnd(second, first)) return
     }
-    put(depth.camera, 12, Item.Line(first.x, first.y, second.x, second.y, ask(colour)))
+    put(depth.camera, 12, Item.Line(first.x, first.y, second.x, second.y, ask(colour)).of { Corners(places(first.spot, second.spot)) })
 }
 
 private class End(val spot: Spot) {
@@ -64,7 +68,7 @@ internal fun Program3D.curve(w: IntArray) {
     val d = point(w[2])
     val b = point(w[2] shr 8)
     if (minOf(a.depth, b.depth, d.depth) < NEAREST) return
-    put(a.camera, 0x14, Item.Curve(intArrayOf(a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y), ask(colour)))
+    put(a.camera, 0x14, Item.Curve(intArrayOf(a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y), ask(colour)).of { Corners(places(a, b, c, d)) })
 }
 
 /** 09: a line that is thick where it begins and ends in a point. */
@@ -74,7 +78,8 @@ internal fun Program3D.spike(w: IntArray) {
     if (a.depth <= 0x200) return
     val b = point(w[1] shr 8)
     if (b.depth <= 0x200) return
-    val size = over(scaled(w[2], 5), a.depth)
+    val whole = scaled(w[2], 5)
+    val size = over(whole, a.depth)
     if (size == 0) return
     if (size <= 8) return line(colour, b, a)
     val dx = a.x - b.x
@@ -83,7 +88,7 @@ internal fun Program3D.spike(w: IntArray) {
     val length = numbers.squareRoot(dx * dx + dy * dy)
     val n = s16(length)
     if (n < size shr 4) {
-        round(a, s16((b.x shr 1) + (a.x shr 1) + 1), s16((b.y shr 1) + (a.y shr 1) + 1), size shr 2, colour or 0x100)
+        round(a, s16((b.x shr 1) + (a.x shr 1) + 1), s16((b.y shr 1) + (a.y shr 1) + 1), size shr 2, colour or 0x100, middle = { Round(half(a.exact(), b.exact(), NEAREST), whole ushr 2, a.depth, isNear = false, light = null) })
         if (n < size shr 6) return
     }
     fun part(v: Int): Int {
@@ -100,5 +105,5 @@ internal fun Program3D.spike(w: IntArray) {
     val path = Path()
     path.curve(intArrayOf(b.x, b.y, s16(outX - sideX), s16(outY - sideY), s16(outX + sideX), s16(outY + sideY), b.x, b.y))
     path.fill(ask(colour))
-    put(a.camera, 0x18, Item.Outlined(path))
+    put(a.camera, 0x18, Item.Outlined(path).of { Spike(a.exact(), b.exact(), whole) })
 }

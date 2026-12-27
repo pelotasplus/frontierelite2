@@ -101,7 +101,7 @@ class OpeningTest {
         }
     }
 
-    private companion object {
+    internal companion object {
         /** How far away the name was when the recording began; each pass takes 1,988 from it. */
         val FAR = mapOf("meant" to 0x3D090, "short" to 0x20000, "long" to 0x20000, "near" to 0x88B9, "nearest" to 0x88B8, "nearer" to 0x88B7,
             "past" to 1, "behind" to -5, "last" to -0xAAE5F)

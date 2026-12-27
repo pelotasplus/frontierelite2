@@ -228,7 +228,7 @@ class StarMap(private val side: MapSide, private val galaxyMap: GalaxyMap, priva
     /** One picture: a grid, nine squares of stars, and a mark at our place and one at the chosen star. */
     private inner class Drawing(private val leftovers: Leftovers) {
         private val world = state.world
-        private val list = DrawList(world.listTop)
+        private val list = world.newList()
         private val record = Record()
         private val sight = Sight(IntArray(9), world.light, world.shades)
         private val axes = cockpit.pointer.let { (up, across) -> state.numbers.spun(across shl 7 and 0xFFFF, up shl 7 and 0xFFFF) }.let { m -> IntArray(9) { m[ORDER[it]] } }

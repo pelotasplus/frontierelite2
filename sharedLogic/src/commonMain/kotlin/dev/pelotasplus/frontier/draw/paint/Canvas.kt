@@ -181,7 +181,8 @@ class Canvas(private val art: Art, val pixels: ByteArray = ByteArray(WIDTH * HEI
     companion object {
         const val WIDTH = 320
         const val HEIGHT = 168
-        private const val LARGEST = 0x3F0
+        /** ORIGINAL BUG: a disc as wide as this is not drawn at all. */
+        internal const val LARGEST = 0x3F0
 
         /** Discs below six pixels: across, down and length of each row. */
         private val SMALL = arrayOf(

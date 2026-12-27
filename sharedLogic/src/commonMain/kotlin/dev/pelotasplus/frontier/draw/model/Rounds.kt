@@ -7,6 +7,8 @@ import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.paint.Item
 import dev.pelotasplus.frontier.draw.paint.NONE
 import dev.pelotasplus.frontier.draw.paint.Path
+import dev.pelotasplus.frontier.draw.paint.Round
+import dev.pelotasplus.frontier.draw.paint.Rounds
 import dev.pelotasplus.frontier.draw.paint.idiv
 import dev.pelotasplus.frontier.draw.paint.s16
 
@@ -25,7 +27,7 @@ internal fun Program3D.ball(word: Int, size: Int, flags: Int) {
     if ((z shr 3) - (radius.toUInt().toLong()) >= 0) return round(p, p.x, p.y, over(radius, z), colour, flags, radius)
     radius = radius ushr 1
     if (z <= radius) return
-    close(x, y, z, radius)?.let { (x, y, size) -> round(p, x, y, size, colour, flags, radius) }
+    close(x, y, z, radius)?.let { (x, y, size) -> round(p, x, y, size, colour, flags, radius) { Round(p.exact(), 2 * radius, p.depth, isNear = true, light = null) } }
 }
 
 /** main:4a4e: a ball so near that its outline is wider than itself: x, y and size. */
@@ -47,8 +49,14 @@ private fun Program3D.close(x: Int, y: Int, z: Int, radius: Int): IntArray? {
     return intArrayOf(s16(px + MIDDLE_X), s16(MIDDLE_Y - py), (numbers.squareRoot(whole) shr 1) * s16(size.toInt()) shr 16)
 }
 
-/** main:4bd0: a ball on the screen: a disc, a dot, a star that shines, or two halves with the light from the side. */
-internal fun Program3D.round(p: Spot, atX: Int, atY: Int, given: Int, own: Int, flags: Int = 0, radius: Int = 0) {
+/**
+ * main:4bd0: a ball on the screen: a disc, a dot, a star that shines, or two halves with the light from the side. The [middle] tells where
+ * it is in space, when that is not simply at [p], [radius] wide.
+ */
+internal fun Program3D.round(
+    p: Spot, atX: Int, atY: Int, given: Int, own: Int, flags: Int = 0, radius: Int = 0,
+    middle: () -> Round = { Round(p.exact(), radius, p.depth, isNear = false, light = null) },
+) {
     val size = given and 0xFFFF
     val half = size shr 1
     if (atX < 0 && s16(atX + half) < 0 || atX >= Canvas.WIDTH && s16(atX - half) >= Canvas.WIDTH) return
@@ -57,7 +65,7 @@ internal fun Program3D.round(p: Spot, atX: Int, atY: Int, given: Int, own: Int, 
     if (own and 0x100 == 0) {
         val light = frame.sky[2]
         val small = s16(size) < 9
-        if (!small && light in -0x7D00..0x7D00) return twoTone(p, atX, atY, half, colour)
+        if (!small && light in -0x7D00..0x7D00) return twoTone(p, atX, atY, half, colour, middle)
         if (light > 0x7D00 || small && light >= -0x7000) colour = colour + frame.shades[0] and 0xFFFF
     }
     val x = s16(atX - 1)
@@ -65,21 +73,21 @@ internal fun Program3D.round(p: Spot, atX: Int, atY: Int, given: Int, own: Int, 
     val shines = flags and 0x80 != 0
     if (size == 0 && shines) {
         val tiny = over(radius, p.depth shr 8) and 0xFFFF
-        if (tiny != 0) return dot(p, x, y, kit.main.s8(0x50C4 + (tiny shr 3)), colour, true)
+        if (tiny != 0) return dot(p, x, y, kit.main.s8(0x50C4 + (tiny shr 3)), colour, true, middle)
     }
-    if (size != 0 && s16(size) <= 9) return dot(p, x, y, s16(size), colour, shines)
-    put(p.camera, 0xA, Item.Disc(x, y, size, ask(colour)))
+    if (size != 0 && s16(size) <= 9) return dot(p, x, y, s16(size), colour, shines, middle)
+    put(p.camera, 0xA, Item.Disc(x, y, size, ask(colour)).of(middle))
 }
 
-private fun Program3D.dot(p: Spot, x: Int, y: Int, size: Int, colour: Int, shines: Boolean) {
+private fun Program3D.dot(p: Spot, x: Int, y: Int, size: Int, colour: Int, shines: Boolean, middle: () -> Round) {
     if (!onView(x, y)) return
     val entry = ask(colour)
     val rim = ask((colour and 0xEEE shr 1) + 0x222)
-    put(p.camera, 12, if (shines) Item.Beacon(x - 1, y - 1, size, entry, rim) else Item.Dot(x, y, size, entry, rim))
+    put(p.camera, 12, (if (shines) Item.Beacon(x - 1, y - 1, size, entry, rim) else Item.Dot(x, y, size, entry, rim)).of(middle))
 }
 
 /** Light from the side: a curve parts the bright from the dark. */
-private fun Program3D.twoTone(p: Spot, x: Int, y: Int, half: Int, colour: Int) {
+private fun Program3D.twoTone(p: Spot, x: Int, y: Int, half: Int, colour: Int, middle: () -> Round) {
     val (lx, ly, lz) = frame.sky
     val n = s16(numbers.squareRoot(lx * lx + ly * ly) + 8)
     val bright = ask(colour)
@@ -89,7 +97,9 @@ private fun Program3D.twoTone(p: Spot, x: Int, y: Int, half: Int, colour: Int) {
         return high(if (q != NONE) q else if (sign < 0) -0x8000 else 0x7FFF, half)
     }
     val a = share(lx, lx)
+    // ORIGINAL BUG: when it comes straight from above or below and the quotient has no room, the wrong half is the bright one.
     val b = share(s16(-ly), ly)
+    val from = if (b < 0 != -ly < 0 && b != 0) intArrayOf(lx, -ly, lz) else frame.sky
     val sideX = third(a)
     val sideY = third(b)
     val flatX = high(sideX, s16(-lz))
@@ -106,13 +116,14 @@ private fun Program3D.twoTone(p: Spot, x: Int, y: Int, half: Int, colour: Int) {
     path.curve(intArrayOf(x1, y1, s16(x1 + sideX), s16(y1 + sideY), s16(x2 + sideX), s16(y2 + sideY), x2, y2))
     path.curve(back)
     path.fill(dark)
-    put(p.camera, 0x4A + 8, Item.Outlined(path))
+    put(p.camera, 0x4A + 8, Item.Outlined(path).of { middle().let { Round(it.middle, it.across, it.depth, it.isNear, from) } })
 }
 
 /** 18: many discs of one size and colour. */
 internal fun Program3D.row(w: IntArray) {
     val colour = paints.flat(unlit(deep(w[0] shr 4), frame.bits))
-    var size = wide(w[1])
+    val given = wide(w[1])
+    var size = given
     val z = frame.place[2]
     if (size and 0x8000 != 0) size = size and 0x7FFF else {
         if (z <= 0) return
@@ -120,6 +131,7 @@ internal fun Program3D.row(w: IntArray) {
     }
     val entry = ask(colour)
     val at = IntArray(4 * (w.size - 2))
+    val middles = LongArray(if (list.hasForms) 6 * (w.size - 2) else 0)
     var n = 0
     for (i in 0..<2 * (w.size - 2)) {
         val number = w[2 + (i shr 1)] shr (if (i and 1 == 0) 8 else 0) and 0xFF
@@ -128,8 +140,12 @@ internal fun Program3D.row(w: IntArray) {
         val x = p.x - 1
         val y = p.y - 1
         if (p.depth < NEAREST || x !in 0..<Canvas.WIDTH - 1 || y !in 0..<Canvas.HEIGHT - 1) continue
+        if (list.hasForms) p.copyExact(middles, n / 2 * 3)
         at[n++] = x
         at[n++] = y
     }
-    put(frame.place, 8 + 2 * n, Item.Discs(at.copyOf(n), size and 0xFFFF, entry))
+    put(frame.place, 8 + 2 * n, Item.Discs(at.copyOf(n), size and 0xFFFF, entry).of {
+        val isFixed = given and 0x8000 != 0
+        Rounds(middles.copyOf(n / 2 * 3), if (isFixed) size else scaled(given, 7), z, isFixed)
+    })
 }

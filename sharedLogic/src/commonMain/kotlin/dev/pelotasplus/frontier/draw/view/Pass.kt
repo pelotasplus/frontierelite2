@@ -13,7 +13,6 @@ import dev.pelotasplus.frontier.draw.model.Shapes
 import dev.pelotasplus.frontier.draw.model.Sight
 import dev.pelotasplus.frontier.draw.model.Stand
 import dev.pelotasplus.frontier.draw.model.What
-import dev.pelotasplus.frontier.draw.paint.DrawList
 import dev.pelotasplus.frontier.draw.paint.s16
 import dev.pelotasplus.frontier.galaxy.Leftovers
 import dev.pelotasplus.frontier.galaxy.SpaceObject
@@ -46,7 +45,7 @@ internal object Room {
 
 /** One view on its way: all of its things go into one list. */
 internal class ViewPass(internal val tools: Tools, private val world: World, private val leftovers: Leftovers) {
-    val list = DrawList(world.listTop, Room.OPEN).also { it.heard = world.heard }
+    val list = world.newList(Room.OPEN).also { it.heard = world.heard }
     internal val hour = world.clock ushr 10 and 0xFFFF
 
     /** Slot 00ec: a model that stands ready before the camera. */

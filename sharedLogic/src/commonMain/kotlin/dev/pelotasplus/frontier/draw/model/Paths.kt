@@ -4,6 +4,8 @@ import dev.pelotasplus.frontier.draw.model.Frame.Companion.UNSEEN
 import dev.pelotasplus.frontier.draw.model.Paints.Companion.deep
 import dev.pelotasplus.frontier.draw.model.Paints.Companion.lit
 import dev.pelotasplus.frontier.draw.paint.Item
+import dev.pelotasplus.frontier.draw.paint.Outline3D
+import dev.pelotasplus.frontier.draw.paint.Part
 import dev.pelotasplus.frontier.draw.paint.Path
 import dev.pelotasplus.frontier.draw.paint.s16
 
@@ -16,12 +18,15 @@ internal fun Program3D.outline(w: IntArray) {
     val made = Pieces(this, w, wholeOnly = w[1] and 0x80 != 0)
     if (!made.run()) return put(first.camera, 2, null)
     made.path.fill(ask(colour))
-    put(first.camera, made.path.bytes, Item.Outlined(made.path))
+    put(first.camera, made.path.bytes, Item.Outlined(made.path).of { Outline3D(made.parts) })
 }
 
 /** The pieces of an outline, cut where they go behind the view. */
 private class Pieces(private val program: Program3D, private val words: IntArray, private val wholeOnly: Boolean) {
     val path = Path()
+    /** The same in space, whole. */
+    val parts = ArrayList<Part>()
+    private var begun = false
     private var i = 2
     private var open = false
     private var behind = false
@@ -62,7 +67,13 @@ private class Pieces(private val program: Program3D, private val words: IntArray
 
     private fun cut(a: Spot, b: Spot) = program.projection.cut(a.camera, b.camera)
 
+    private fun piece(kind: Int, vararg spots: Spot) {
+        begun = true
+        if (program.list.hasForms) parts += Part(kind, program.places(*spots))
+    }
+
     private fun from(a: Spot, b: Spot) {
+        piece(Part.LINE, a, b)
         last = b
         open = true
         val projection = program.projection
@@ -90,6 +101,7 @@ private class Pieces(private val program: Program3D, private val words: IntArray
 
     private fun to(p: Spot) {
         val before = last
+        piece(Part.LINE, before, p)
         last = p
         val projection = program.projection
         if (behind) {
@@ -114,7 +126,11 @@ private class Pieces(private val program: Program3D, private val words: IntArray
     }
 
     private fun close() {
-        if (!open) return
+        // All of it so far is behind the view: only the whole one is closed.
+        if (!open) {
+            if (begun) piece(Part.LINE, last, first)
+            return
+        }
         to(first)
         if (behind) path.to(entryX, entryY)
     }
@@ -125,6 +141,7 @@ private class Pieces(private val program: Program3D, private val words: IntArray
         val c = program.point(two shr 8)
         val d = program.point(two)
         if (minOf(a.depth, b.depth, minOf(c.depth, d.depth)) < NEAREST) return from(a, d)
+        piece(Part.BEND, a, b, c, d)
         path.curve(intArrayOf(a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y))
         last = d
         open = true
@@ -135,6 +152,7 @@ private class Pieces(private val program: Program3D, private val words: IntArray
         val p = program.point(word)
         val more = words[i++]
         open = false
+        begun = false
         if (p.depth <= NEAREST) return
         val n = more and 0xFF
         if (around != n) {
@@ -146,7 +164,9 @@ private class Pieces(private val program: Program3D, private val words: IntArray
             around = n
             direction = turn(if (n and 1 != 0) s16(-x) else x, y, both(normal.z), program.frame.axes)
         }
-        val ring = program.ringAround(p.camera, direction, (more shr 8) shl program.frame.fine) ?: return
+        val radius = (more shr 8) shl program.frame.fine
+        val ring = program.ringAround(p.camera, direction, radius) ?: return
+        if (program.list.hasForms) parts += Part(Part.CIRCLE, program.places(p), direction, radius and 0xFFFF)
         path.curve(ring.one)
         path.curve(ring.two)
     }

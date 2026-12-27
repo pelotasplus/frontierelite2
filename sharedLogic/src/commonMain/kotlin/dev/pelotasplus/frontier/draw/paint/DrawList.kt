@@ -8,6 +8,9 @@ sealed class Item {
     /** Where it comes from in the model, before anything was rounded to pixels. */
     var source: Origin? = null
         internal set
+    /** The same before it was rounded, when the list wants that; never for a [Label], a [Group] or a [Branch]. */
+    var form: Form? = null
+        internal set
 
     class Line(val x1: Int, val y1: Int, val x2: Int, val y2: Int, val entry: Int) : Item()
     class Triangle(val corners: IntArray, val entry: Int) : Item()
@@ -173,6 +176,8 @@ class DrawList(var top: Int = 0, var stack: Int = 0x10000) {
     var heard: (effect: Int, loudness: Int) -> Unit = { _, _ -> }
     /** Whether a model held another one since this was last cleared. */
     var inner = false
+    /** Whether things are to tell what they were made from, for a sharper picture. */
+    var hasForms = false
 
     fun reset(top: Int = 0, stack: Int = 0x10000) {
         root.clear()

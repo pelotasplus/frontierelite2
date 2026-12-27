@@ -7,6 +7,7 @@ import dev.pelotasplus.frontier.draw.model.Paints.Companion.deep
 import dev.pelotasplus.frontier.draw.model.Paints.Companion.lit
 import dev.pelotasplus.frontier.draw.model.Paints.Companion.unlit
 import dev.pelotasplus.frontier.draw.paint.DrawList
+import dev.pelotasplus.frontier.draw.paint.Form
 import dev.pelotasplus.frontier.draw.paint.Item
 import dev.pelotasplus.frontier.draw.paint.Origin
 import dev.pelotasplus.frontier.draw.paint.s16
@@ -134,6 +135,14 @@ internal class Program3D(val pass: Pass, val frame: Frame, private val stack: In
         item?.source = source()
         list.put(key, size, item)
     }
+
+    /** What it was made from, for a list that wants to know. */
+    inline fun <T : Item> T.of(form: () -> Form): T {
+        if (list.hasForms) this.form = form()
+        return this
+    }
+
+    fun places(vararg spots: Spot) = LongArray(3 * spots.size).also { for (i in spots.indices) spots[i].copyExact(it, 3 * i) }
 
     private fun source(): Source {
         val points = IntArray(3 * asked.size)

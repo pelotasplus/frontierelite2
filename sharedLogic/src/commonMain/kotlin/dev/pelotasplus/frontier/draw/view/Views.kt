@@ -5,13 +5,12 @@ import dev.pelotasplus.frontier.draw.model.Models
 import dev.pelotasplus.frontier.draw.model.Shapes
 import dev.pelotasplus.frontier.draw.paint.Canvas
 import dev.pelotasplus.frontier.draw.paint.DrawList
-import dev.pelotasplus.frontier.draw.paint.Painter
 import dev.pelotasplus.frontier.draw.paint.s16
 import dev.pelotasplus.frontier.galaxy.Leftovers
 import dev.pelotasplus.frontier.numbers.Numbers
 
 /** The whole 3D view, entry 3 of el2m03 and main:02fb. */
-class Views(program: Program, private val numbers: Numbers, private val shapes: Shapes, models: Models, private val painter: Painter) {
+class Views(program: Program, private val numbers: Numbers, private val shapes: Shapes, models: Models, private val easel: Easel) {
     internal val tools = Tools(program, numbers, shapes, models)
 
     /**
@@ -54,10 +53,8 @@ class Views(program: Program, private val numbers: Numbers, private val shapes: 
      * so, and always under the scenes of a docking. Colours are freed elsewhere: once in a pass, before the next one is built.
      */
     fun paint(world: World, list: DrawList, canvas: Canvas) {
-        if (!world.keepsView && (world.state == CLOUDS || world.state in OUTDOORS)) canvas.clear(BEHIND_ALL)
-        world.colours.settle()
-        painter.paint(list, world.colours, canvas)
-        world.colours.air = list.air ?: world.air
+        val isNew = !world.keepsView && (world.state == CLOUDS || world.state in OUTDOORS)
+        easel.paint(world, list, canvas, if (isNew) BEHIND_ALL else null)
     }
 
     private companion object {

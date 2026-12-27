@@ -109,10 +109,8 @@ class MapSide(
     /** Paints a [list] on the upper part of the screen. */
     internal fun show(list: DrawList, on: Framebuffer) {
         val world = state.world
-        if (world.keepsView) on.pixels.copyInto(canvas.pixels, 0, 0, SIZE) else canvas.clear(BEHIND_ALL)
-        world.colours.settle()
-        scenery.painter.paint(list, world.colours, canvas)
-        world.colours.air = list.air ?: world.air
+        if (world.keepsView) on.pixels.copyInto(canvas.pixels, 0, 0, SIZE)
+        scenery.easel.paint(world, list, canvas, if (world.keepsView) null else BEHIND_ALL)
         canvas.pixels.copyInto(on.pixels, 0, 0, SIZE)
     }
 
