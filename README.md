@@ -236,8 +236,8 @@ you look at.
 - **Original:** 320 by 200 points, as the DOS game paints them.
 - **Sharp:** all that is made of models is drawn once more as fine as your window: ships, ports, cities, planets with their coasts, night and air, rings, the
   maps of the stars and the orbits, the ship on the pages about it, the opening. The coasts bend where the original's bend, with new bends of the same kind between.
-- **What stays in points,** with either: the panel, all letters, the pictures of people and goods, the pages, the milky way, the frames and lines that are laid over a view. The small
-  pictures on ships and houses have no more in them than they had; they only lie straight now, in true perspective.
+- **What stays in points,** with either: the panel, all letters, the pictures of people and goods, the pages, the frames and lines that are laid over a view. The small
+  pictures on ships and houses, and those of the milky way, have no more in them than they had; they only lie straight now, in true perspective.
 - **Colours are the original's:** 256 at once, no smoothing at the edges, no new light.
 - What is wrong in the original's models and in its order from far to near is wrong here too.
 - On Android the sharp picture needs Android 10. Before that there is no button.
